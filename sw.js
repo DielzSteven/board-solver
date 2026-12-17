@@ -7,7 +7,7 @@ const save=async url=>{const r=await fetch(url,{cache:'no-cache'});if(!r.ok)thro
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(Promise.all(FILES.map(save)))});
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 async function answer(req){const old=await(await caches.open(CACHE)).match(keyOf(req.url));return old||fetch(req)}
-const same=async(a,b)=>{if(!a)return false;const[x,y]=(await Promise.all([a.arrayBuffer(),b.arrayBuffer()])).map(v=>new Uint8Array(v));return x.length===y.length&&x.every((v,i)=>v===y[i])};
+const same=async(a,b)=>{if(!a)return false;const t=a.headers.get('etag');if(t&&t===b.headers.get('etag'))return true;const[x,y]=(await Promise.all([a.arrayBuffer(),b.arrayBuffer()])).map(v=>new Uint8Array(v));return x.length===y.length&&x.every((v,i)=>v===y[i])};
 async function check(){const c=await caches.open(CACHE),got=await Promise.all(FILES.map(async f=>{const r=await fetch(f,{cache:'no-cache'});if(!r.ok)throw Error(f);return[keyOf(new URL(f,BASE)),r]}));let diff=false;
  for(const[k,r]of got)if(!await same(await c.match(k),r.clone()))diff=true;
  if(diff){for(const[k,r]of got)await c.put(k,r);for(const p of await self.clients.matchAll())p.postMessage('updated')}}

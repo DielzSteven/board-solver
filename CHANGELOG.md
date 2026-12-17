@@ -2,6 +2,11 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.6 · 17 Dec 2026: fixes "Chrome isn't responding"
+- **Removed** the newest-screenshot popup on Android. Chrome has a known fault there: it stops responding when a page reads a folder with many files. It still works on computers.
+- **Changed** the app to point to the quickest way on Android: Send, then Board Solver.
+- **Changed** a shared screenshot to skip solving the previous board first, limited how long the Smart pick can think, and made the update check lighter.
+
 ## 0.5 · 17 Dec 2026: your newest screenshot pops up by itself
 - **Added** a popup with the newest screenshot when the app is opened or returned to. Choose the Screenshots folder once. Needs Chrome 132 or later on Android, or Chrome or Edge on a computer.
 - **Added** a grid of other recent screenshots, and a choice to solve the newest one without asking.

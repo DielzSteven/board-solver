@@ -1,0 +1,186 @@
+{
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let CL=[],RL=[];
+const LEVEL=3; // how hard Smart pick thinks
+const wbList=t=>[...new Set(String(t||'').toUpperCase().split(/[^A-Z]+/).filter(w=>w.length>1&&w.length<16))];
+const wbNum=v=>v===''||v==null||!Number.isFinite(+v)?null:Math.max(0,Math.min(2000,Math.round(+v)));
+const WB=(()=>{const s=store('board-solver')||{},o={n:s.n===11?11:15,b:{},q:{},r:String(s.r||'').toUpperCase().replace(/[^A-Z?]/g,'').slice(0,7),yes:wbList(s.yes),no:wbList(s.no),ex:s.ex!==false&&(!s.b||s.ex===true),me:wbNum(s.me),op:wbNum(s.op),by:s.by==='value'?'value':'points'};
+ for(const n of[15,11]){const b=s.b&&s.b[n],q=s.q&&s.q[n];o.b[n]=typeof b==='string'&&b.length===n*n?[...b].map(c=>/[A-Za-z]/.test(c)?c:''):Array(n*n).fill('');
+  o.q[n]=Array.isArray(q)&&q.length===n*n&&q.every(x=>['','DL','TL','DW','TW'].includes(x))?q:wbBonus(n)}return o})();
+let wbT=null,wbRun=0,wbAll=[],wbTimer=0,wbMoves=[],wbSel=-1,wbN=8,wbAt=-1,wbDown=0,wbTyped='',wbPaint=null,wbHist=[],wbBad=new Set(),wbSoft=new Set();
+const wbSave=()=>store('board-solver',{ex:WB.ex,me:WB.me,op:WB.op,by:WB.by,n:WB.n,b:{15:WB.b[15].map(c=>c||'.').join(''),11:WB.b[11].map(c=>c||'.').join('')},q:WB.q,r:WB.r,yes:WB.yes.join(' '),no:WB.no.join(' ')});
+const wbNow=()=>wbMoves[wbSel].all[wbMoves[wbSel].at];
+const wbMark=()=>{WB.ex=false;wbHist.push(JSON.stringify([WB.n,WB.b[WB.n],WB.r,WB.me,WB.op]));if(wbHist.length>40)wbHist.shift()};
+// the squares a typed word would cover, or null if it runs off the board
+const wbFit=()=>{const n=WB.n,L=wbDown?Math.floor(wbAt/n):wbAt%n;return L+wbTyped.length>n?null:[...wbTyped].map((c,i)=>[wbAt+i*(wbDown?n:1),c])};
+function wbDraw(){
+ const n=WB.n,b=WB.b[n],q=WB.q[n],mid=(n*n-1)/2,ghost=new Map();
+ if(wbAt>=0&&wbTyped)(wbFit()||[]).forEach(([i,c])=>{if((b[i]||'').toUpperCase()!==c)ghost.set(i,c)});else if(wbAt<0&&!wbPaint&&wbSel>=0&&wbMoves[wbSel])wbNow().put.forEach(([i,c])=>ghost.set(i,c));
+ const el=$('wbb');el.style.setProperty('--n',n);
+ if(el.children.length!==n*n)el.innerHTML=b.map((_,i)=>`<button data-i="${i}" tabindex="${i===mid?0:-1}"></button>`).join('');
+ b.forEach((t,i)=>{const e=el.children[i],g=ghost.get(i),c=g||t;e.className=c?'t'+(g?' new':wbBad.has(i)?' bad':'')+(c>='a'?' bl':''):q[i];if(wbSoft.has(i)&&!g)e.className+=' un';if(i===wbAt)e.className+=' sel';
+  e.textContent=c?c.toUpperCase():q[i]||(i===mid?'★':'');
+  e.setAttribute('aria-label',`Row ${Math.floor(i/n)+1}, column ${i%n+1}: ${c?c.toUpperCase()+(c>='a'?', blank tile':'')+(g?', suggested':''):{DL:'double letter',TL:'triple letter',DW:'double word',TW:'triple word'}[q[i]]||(i===mid?'start':'empty')}`)});
+ $('wb15').setAttribute('aria-pressed',n===15);$('wb11').setAttribute('aria-pressed',n===11);
+ $('wbundo').hidden=!wbHist.length;$('exnote').hidden=!WB.ex;$('wbbon').setAttribute('aria-pressed',!!wbPaint);$('wbtip').hidden=wbAt>=0||!!wbPaint||b.some(Boolean);$('wbex').hidden=b.some(Boolean);
+}
+function wbPanel(focus){
+ const p=$('wbpan');p.hidden=wbAt<0&&!wbPaint;if(p.hidden){p.innerHTML='';return}
+ if(wbPaint){p.innerHTML=`<p><b>Pick a bonus, then tap the squares that have it.</b></p><div class="ln">${['DL','TL','DW','TW',''].map(v=>`<button class="chip ${v}" data-v="${v}" aria-pressed="${wbPaint.v===v}">${v||'None'}</button>`).join('')}</div><div class="ln"><button class="btn" data-a="done">Done</button><button class="chip" data-a="std">Put the standard ones back</button></div>`;return}
+ const n=WB.n,t=WB.b[n][wbAt];
+ p.innerHTML=`<p>Row ${Math.floor(wbAt/n)+1}, column ${wbAt%n+1}${t?`: <b>${t.toUpperCase()}</b>`:''}</p>${t?`<div class="ln"><button class="chip" data-a="blank" aria-pressed="${t>='a'}">Blank tile (0 points)</button><button class="chip" data-a="del">Remove letter</button></div>`:''}
+<div class="ln"><button class="chip" data-a="across" aria-pressed="${!wbDown}">Across →</button><button class="chip" data-a="down" aria-pressed="${!!wbDown}">Down ↓</button></div>
+<form class="ln"><input type="text" id="wbword" maxlength="${n}" value="${wbTyped}" placeholder="Whole word" aria-label="Word starting on this square" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done"><button class="btn" id="wbadd">Add word</button></form><p id="wbfit" hidden>That runs off the board.</p>
+<div class="ln"><span class="sub">Wrong square?</span>${[['←',-1,0],['↑',0,-1],['↓',0,1],['→',1,0]].map(([s,x,y])=>`<button class="chip nud" data-x="${x}" data-y="${y}" aria-label="Move ${{'←':'left','↑':'up','↓':'down','→':'right'}[s]}">${s}</button>`).join('')}<button class="chip" data-a="close">Close</button></div>`;
+ wbTypedCheck();if(focus)$('wbword').focus();
+}
+const wbTypedCheck=()=>{const bad=!!wbTyped&&!wbFit();$('wbfit').hidden=!bad;$('wbadd').disabled=bad||!wbTyped};
+const wbClose=()=>{wbAt=-1;wbTyped='';wbPanel()};
+// words on the board that aren't in the word list are usually typing slips
+function wbCheck(){
+ const n=WB.n,b=WB.b[n],bad=new Map();wbBad=new Set();
+ if(wbT)for(let d=0;d<2;d++)for(let l=0;l<n;l++)for(let k=0;k<n;k++){const at=x=>d?x*n+l:l*n+x;if(!b[at(k)])continue;let w='',s=k;while(k<n&&b[at(k)])w+=b[at(k++)].toUpperCase();
+  if(w.length>1&&!wbT.has(w)){bad.set(w,1);for(let x=s;x<k;x++)wbBad.add(at(x))}}
+ const ws=[...bad.keys()];$('wbwarn').hidden=!ws.length&&!wbSoft.size;
+ $('wbwarn').innerHTML=(wbSoft.size?'<p><b>Check the squares outlined in red.</b> They were hard to read. Tap one to correct it.</p>':'')+(ws.length?`<p><b>${ws.length>1?'These words aren\'t':'This word isn\'t'} in the word list yet.</b> If ${ws.length>1?'they were':'it was'} read correctly, your game accepts ${ws.length>1?'them':'it'}, so add ${ws.length>1?'them':'it'}. If not, tap the wrong letter on the board.</p><div class="ln">${ws.length>1?'<button class="btn" data-all="1">Add all</button>':''}${ws.map(w=>`<button class="chip" data-w="${esc(w)}">Add ${esc(w)}</button>`).join('')}</div>`:'');
+}
+const wbGrow=()=>{const no=new Set(WB.no),yes=new Set([...WBPLUS,...WB.yes]),f=w=>!no.has(w),ws=[[...CL.filter(f),...[...yes].filter(f)],RL.filter(w=>f(w)&&!yes.has(w))];wbT=wbTree(ws[0],ws[1]);
+ if(typeof Worker!=='undefined'&&smW!==false)try{if(!smW){smW=new Worker('solver.js');smW.onmessage=e=>smTell(e.data);smW.onerror=e=>{e.preventDefault();smW=false;if(smAsk)smHere(smAsk)}}smW.postMessage({words:ws})}catch(e){smW=false}};
+// ---- Smart pick: looks ahead in the background, then shows the move that leaves you best off ----
+let smW=null,smId=0,smAsk=null,smR=null,smV=new Map(),smTimer=0,smEmpty=false;
+const smKey=m=>[m.w,m.d,m.r,m.c].join(),smOf=m=>smV.get(smKey(m));
+const smHere=ask=>{const id=smId;let t=performance.now();wbSmart(ask,wbT,async()=>{if(performance.now()-t>30){await new Promise(r=>setTimeout(r));t=performance.now()}return id!==smId},p=>smTell({id,p})).then(r=>smTell({id,r}))};
+function smStart(ms){smId++;smR=null;smAsk=null;smV=new Map();smDraw();if(WB.n!==15||!WB.r||WB.ex&&!ms.length){if(smW)smW.postMessage({id:smId});return}
+ smAsk={n:15,b:WB.b[15],bon:WB.q[15],rack:WB.r,moves:ms.slice(0,200),level:LEVEL,lead:WB.me!==null&&WB.op!==null?WB.me-WB.op:null};smDraw(0);if(smW)smW.postMessage({id:smId,ask:smAsk});else smHere(smAsk)}
+let smTouched=false; // once you've tapped a move yourself, it isn't changed under you
+const smTell=d=>{if(d.id!==smId)return;if(d.p!==undefined)return smDraw(d.p);smR=d.r;smAsk=null;smV=new Map(smR?smR.list.filter(x=>!x.m.swap).map(x=>[smKey(x.m),x]):[]);
+ // put the list in the new order, but keep the move that's open on the board
+ if(WB.by==='value'&&wbMoves.length){const on=wbSel>0&&wbNow();wbGroup();wbSel=0;if(on)wbOpen(on)}if(smR&&!smTouched&&!smR.list[0].m.swap)wbOpen(smR.list[0].m);smDraw();wbDraw();wbOut()};
+// one line per word, in the chosen order. Moves that were played forward come first when sorting by value
+function wbGroup(){const v=m=>{const x=WB.by==='value'&&smOf(m);return x?x.value:-1e6+m.score},by=new Map();for(const m of wbAll.slice().sort((a,b)=>v(b)-v(a)||b.score-a.score)){const g=by.get(m.w);if(g)g.all.push(m);else by.set(m.w,{w:m.w,all:[m],at:0})}wbMoves=[...by.values()]}
+function wbOpen(m){const i=wbMoves.findIndex(g=>g.w===m.w);if(i<0)return;wbMoves[i].at=Math.max(0,wbMoves[i].all.findIndex(x=>smKey(x)===smKey(m)));wbSel=i;wbN=Math.max(wbN,i+1)}
+const pct=w=>w>.99?'over 99%':w<.01?'under 1%':'about '+Math.round(w*100)+'%';
+function smDraw(p){const el=$('smart');el.hidden=p===undefined&&!smR;$('sort').hidden=!wbMoves.length||WB.n!==15;if(p!==undefined){el.disabled=true;el.innerHTML=`<small>Smart pick</small><span>Looking ahead… ${Math.round(p*100)}%</span>`;return}if(!smR)return;
+ const a=smR.list[0],m=a.m,top=wbAll[0],z=top&&smOf(top),R=Math.round,odds=a.win===null?'':` Against an equally strong player, you'd win ${pct(a.win)} of the time.`;el.disabled=!!m.swap;
+ if(m.swap){el.innerHTML=`<small>Smart pick</small><b>Swap ${m.swap.join(' ')}</b><span>${top?`Scoring nothing this turn looks better than ${top.w} for ${top.score}, because of the letters you'd keep${a.left.length?`: ${a.left.join(' ')}`:''}.`:a.left.length?`There's no move to play. Keep ${a.left.join(' ')} and swap the rest.`:`There's no move to play, so swap them all.`}${odds}</span>`;return}
+ const same=!z||z===a,gain=z?R(a.value-z.value):0;
+ el.innerHTML=`<small>Smart pick</small><b>${m.w}</b><em>${m.score} points</em><span>${same?`It scores the most, and nothing else looks clearly better when the game is played forward.${smR.endgame?'':` Their best answer averages ${R(a.reply)} points.`}`
+  :gain>0?`${top.score>m.score?`${top.score-m.score} fewer points than ${top.w} now`:'The same points as the top move'}, but worth about ${gain} more ${smR.endgame?'by the end of the game':'once you look ahead'}.${smR.endgame?'':R(z.reply-a.reply)>1?` Their best answer averages ${R(a.reply)} points, not ${R(z.reply)}.`:R(a.next-z.next)>1?` Your next turn averages ${R(a.next)} points, not ${R(z.next)}.`:''}`
+  :`It gives you the best chance of winning from this score, though ${top.w} is worth as much or more in points.`}${odds}</span>`}
+$('sort').onclick=e=>{smTouched=true;const c=e.target.closest('[data-by]');if(!c||c.dataset.by===WB.by)return;WB.by=c.dataset.by;wbSave();wbGroup();wbSel=wbMoves.length?0:-1;wbClose();wbDraw();wbOut()};
+function wbSolve(){
+ clearTimeout(wbTimer);const run=++wbRun;smTouched=false;wbMoves=[];wbAll=[];smEmpty=false;wbSel=-1;smId++;smR=null;smAsk=null;smV=new Map();smDraw();wbSave();wbCheck();wbDraw();wbOut();
+ if(!wbT)return;
+ if(!WB.r){$('wbst').textContent='Type your letters to see the best moves.';return}
+ $('wbst').textContent='Looking for moves…';
+ wbTimer=setTimeout(async()=>{let t=performance.now();
+  if(smW)smW.postMessage({id:smId});const ms=await wbFind(WB.n,WB.b[WB.n],WB.q[WB.n],WB.r,wbT,async()=>{if(performance.now()-t>30){await new Promise(r=>setTimeout(r));t=performance.now()}return run!==wbRun});
+  if(!ms||run!==wbRun)return;wbAll=ms;smEmpty=!ms.length;wbGroup();wbSel=ms.length?0:-1;wbN=8;
+  $('wbst').textContent=ms.length?`${ms[0].score} points is the highest score`:'No moves with these letters.';wbOut();wbDraw();smStart(ms)},250);
+}
+function wbTiles(){const el=$('wbleft'),b=WB.b[WB.n].filter(Boolean),left={...WBBAG};if(WB.n!==15||!b.length&&!WB.r){el.hidden=true;return}
+ for(const c of b)left[c>='a'?'?':c]--;for(const c of WB.r)left[c]--;const over=Object.keys(left).filter(c=>left[c]<0),n=Object.values(left).reduce((s,v)=>s+Math.max(0,v),0);el.hidden=false;
+ el.innerHTML=`<h2>${over.length?'Check the letters':n&&n<=7?'Your opponent holds':'Letters still to come'}</h2><p>${over.length?`There are more of these than the game has: ${over.map(c=>c==='?'?'blank':c).join(', ')}. One may be a blank tile or typed wrong.`:n?n<=7?'These are the only letters you can\'t see.':`${n} letters are in the bag or with your opponent.`:'Every letter has been played or is yours.'}</p>${n&&!over.length?`<div class="set">${Object.keys(left).filter(c=>left[c]>0).map(c=>`<span>${c==='?'?'Blank':c}${left[c]>1?` <small>× ${left[c]}</small>`:''}</span>`).join('')}</div>`:''}`}
+function smWhy(m){const x=smOf(m);if(!x)return'';const R=Math.round,li=[];
+ if(!smR.endgame){li.push(x.left.length?`Keeps ${x.left.map(c=>c==='?'?'a blank':c).join(' ')}${wbKeep(x.left)>3?', good letters to hold':wbKeep(x.left)<-9?', an awkward set to hold':''}`:'Uses every letter');li.push(`Their best answer averages ${R(x.reply)} points`);li.push(`Your next turn averages ${R(x.next)} points`)}else li.push(`Worth ${R(x.value)} once the game is played to the end`);
+ if(x.win!==null)li.push(`Wins ${pct(x.win)} of the time against an equally strong player`);return`<ul class="why">${li.map(t=>`<li>${t}</li>`).join('')}</ul>`}
+// the best few in a row under the board, so a move can be picked without scrolling
+function wbStrip(){const el=$('strip'),a=smR&&smR.list[0],now=wbSel>=0&&wbMoves[wbSel]?wbNow():null,chip=(m,x,t)=>`<button class="chip" ${x} aria-pressed="${!!now&&smKey(now)===smKey(m)}">${t?`<u>${t}</u>`:''}<b>${m.w}</b> ${m.score}</button>`;
+ el.hidden=!wbMoves.length;el.innerHTML=(a?a.m.swap?`<span class="chip sw"><u>Smart pick</u>Swap ${a.m.swap.join(' ')}</span>`:chip(a.m,'data-s="1"','Smart pick'):'')+wbMoves.slice(0,12).map((g,i)=>a&&!a.m.swap&&smKey(g.all[g.at])===smKey(a.m)?'':chip(g.all[g.at],`data-i="${i}"`)).join('')}
+$('strip').onclick=e=>{const c=e.target.closest('button');if(!c)return;const x=$('strip').scrollLeft;smTouched=true;wbPaint=null;wbClose();if(c.dataset.s)wbOpen(smR.list[0].m);else wbSel=+c.dataset.i;wbDraw();wbOut();$('strip').scrollLeft=x;$('strip').querySelector('[aria-pressed=true]')?.focus({preventScroll:true})};
+function wbOut(){
+ wbStrip();
+ $('sort').hidden=!wbMoves.length||WB.n!==15;$('sort').querySelectorAll('[data-by]').forEach(c=>c.setAttribute('aria-pressed',c.dataset.by===WB.by));
+ wbTiles();
+ $('wbmore').hidden=wbMoves.length<=wbN;
+ $('wbout').innerHTML=wbMoves.slice(0,wbN).map((g,i)=>{const on=i===wbSel,m=g.all[g.at],bl=new Set(m.put.filter(p=>p[1]>='a').map(p=>p[0])),go=m.d?WB.n:1,s=m.r*WB.n+m.c;
+  const name=[...m.w].map((c,k)=>bl.has(s+k*go)?`<i>${c}</i>`:c).join('');
+  let h=`<button class="wbm" data-i="${i}" aria-pressed="${on}"><span><b>${name}</b><small>${m.d?'Down':'Across'} from row ${m.r+1}, column ${m.c+1}${m.rare?' · less common':''}${smR&&g.all.some(x=>smKey(x)===smKey(smR.list[0].m))?'<u>Smart pick</u>':''}</small></span><em>${m.score} <small>points</small>${smOf(m)?`<small class="val">value ${Math.round(smOf(m).value)}</small>`:''}</em></button>`;
+  if(on){const ws=wbWords(WB.n,WB.b[WB.n],WB.q[WB.n],m.put,m.d);
+   h+=`<div class="wbx"><p>${ws.map(x=>`${x.w} ${x.p}`).join(' + ')}${m.put.length===7?` + all 7 letters ${WBALL}`:''}${bl.size?`. Blank used for ${m.put.filter(p=>p[1]>='a').map(p=>p[1].toUpperCase()).join(' and ')}`:''}</p>${smWhy(m)}<div class="ln"><button class="btn" data-a="play">I played this</button><button class="chip" data-a="see">See on board</button></div>${g.all.length>1?`<p class="sub">Other places for ${m.w}</p><div class="ln">${g.all.map((o,k)=>k>5&&k!==g.at?'':k===g.at?'':`<button class="chip" data-alt="${k}">${o.score} points, ${o.d?'down':'across'} from row ${o.r+1}, column ${o.c+1}</button>`).join('')}</div>`:''}<p class="sub">Did your game refuse a word?</p><div class="ln">${[...new Set(ws.map(x=>x.w))].map(w=>`<button class="chip" data-no="${w}">${w} was refused</button>`).join('')}</div></div>`}
+  return h}).join('');
+}
+$('wbout').onclick=e=>{smTouched=true;const m=e.target.closest('.wbm'),a=e.target.closest('[data-a]'),no=e.target.closest('[data-no]'),alt=e.target.closest('[data-alt]'),mv=wbMoves[wbSel]&&wbNow();
+ if(m){wbSel=+m.dataset.i;if(wbPaint)wbPaint=null;wbClose();wbDraw();wbOut();$('wbout').querySelector(`.wbm[data-i="${wbSel}"]`).focus({preventScroll:true})}
+ else if(alt){wbMoves[wbSel].at=+alt.dataset.alt;wbClose();wbDraw();wbOut();$('wbout').querySelector('.wbm[aria-pressed=true]').focus({preventScroll:true})}
+ else if(no){const w=no.dataset.no;WB.no=wbList([...WB.no,w].join(' '));WB.yes=WB.yes.filter(x=>x!==w);wbLists();wbGrow();wbSolve()}
+ else if(a&&a.dataset.a==='see'){wbClose();wbDraw();$('wbb').scrollIntoView({behavior:'smooth',block:'center'})}
+ else if(a&&mv){wbMark();let r=WB.r;mv.put.forEach(([i,c])=>{WB.b[WB.n][i]=c;r=r.replace(c>='a'?'?':c,'')});WB.r=r;$('wbr').value=r;if(WB.me!==null){WB.me+=mv.score;wbScores()}wbClose();wbSolve();$('wbb').scrollIntoView({behavior:'smooth',block:'center'})}};
+$('smart').onclick=()=>{smTouched=true;if(!smR||smR.list[0].m.swap)return;wbOpen(smR.list[0].m);wbPaint=null;wbClose();wbDraw();wbOut();const r=$('wbb').getBoundingClientRect();if(r.bottom<200)$('wbb').scrollIntoView({behavior:'smooth',block:'center'})};
+$('wbmore').onclick=()=>{wbN+=12;wbOut()};
+$('wbb').onclick=e=>{const c=e.target.closest('[data-i]');if(!c)return;const i=+c.dataset.i;
+ if(wbPaint){WB.q[WB.n][i]=wbPaint.v;wbSolve();return}
+ if(i===wbAt&&!wbTyped){wbClose();wbDraw();return}
+ wbAt=i;wbTyped='';wbDraw();wbPanel(!WB.b[WB.n][i])};
+// arrow keys move around the board
+$('wbb').onkeydown=e=>{const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key],c=e.target.closest('[data-i]');if(!k||!c)return;const n=WB.n,i=+c.dataset.i,x=i%n+k[0],y=Math.floor(i/n)+k[1];e.preventDefault();if(x<0||y<0||x>=n||y>=n)return;c.tabIndex=-1;const t=$('wbb').children[y*n+x];t.tabIndex=0;t.focus()};
+$('wbpan').oninput=e=>{if(e.target.id!=='wbword')return;wbTyped=e.target.value.toUpperCase().replace(/[^A-Z]/g,'');if(e.target.value!==wbTyped)e.target.value=wbTyped;wbTypedCheck();wbDraw()};
+$('wbpan').onsubmit=e=>{e.preventDefault();const f=wbTyped&&wbFit();if(!f)return;wbMark();const b=WB.b[WB.n];f.forEach(([i,c])=>{wbSoft.delete(i);if((b[i]||'').toUpperCase()!==c)b[i]=c});document.activeElement.blur();wbClose();wbSolve()};
+$('wbpan').onclick=e=>{const c=e.target.closest('button');if(!c||c.id==='wbadd')return;const n=WB.n,b=WB.b[n],a=c.dataset.a;
+ if(c.dataset.v!==undefined){wbPaint.v=c.dataset.v;wbPanel()}
+ else if(c.dataset.x){const x=Math.min(n-1,Math.max(0,wbAt%n+ +c.dataset.x)),y=Math.min(n-1,Math.max(0,Math.floor(wbAt/n)+ +c.dataset.y));wbAt=y*n+x;wbPanel();$('wbpan').querySelector(`[data-x="${c.dataset.x}"][data-y="${c.dataset.y}"]`).focus({preventScroll:true});wbDraw()}
+ else if(a==='across'||a==='down'){wbDown=a==='down'?1:0;wbPanel(true);wbDraw()}
+ else if(a==='done'){wbPaint=null;wbPanel();wbDraw()}
+ else if(a==='std'){WB.q[n]=wbBonus(n);wbSolve()}
+ else if(a==='close'){wbClose();wbDraw()}
+ else if(a==='blank'){wbMark();b[wbAt]=b[wbAt]>='a'?b[wbAt].toUpperCase():b[wbAt].toLowerCase();wbPanel();wbSolve()}
+ else if(a==='del'){wbMark();b[wbAt]='';wbSoft.delete(wbAt);wbPanel();wbSolve()}};
+$('wbwarn').onclick=e=>{const c=e.target.closest('button');if(!c)return;const ws=c.dataset.all?[...$('wbwarn').querySelectorAll('[data-w]')].map(x=>x.dataset.w):[c.dataset.w];WB.yes=wbList([...WB.yes,...ws].join(' '));WB.no=WB.no.filter(x=>!ws.includes(x));wbLists();wbGrow();wbSolve()};
+$('wbr').oninput=()=>{const v=$('wbr').value.toUpperCase().replace(/[^A-Z?]/g,'').slice(0,7);if(v!==$('wbr').value)$('wbr').value=v;WB.r=v;WB.ex=false;wbSolve()};
+$('wbundo').onclick=()=>{const h=wbHist.pop();if(!h)return;const[n,b,r,me,op]=JSON.parse(h);WB.me=me;WB.op=op;wbScores();WB.n=n;WB.b[n]=b;WB.r=r;$('wbr').value=r;wbClose();wbSolve()};
+$('wbbon').onclick=()=>{$('wbb').scrollIntoView({behavior:'smooth',block:'center'});wbPaint=wbPaint?null:{v:'DL'};wbAt=-1;wbTyped='';wbPanel();wbDraw()};
+$('wbclear').onclick=()=>{wbMark();wbSoft.clear();WB.me=WB.op=null;wbScores();WB.b[WB.n]=Array(WB.n*WB.n).fill('');WB.r='';$('wbr').value='';wbClose();wbSolve()};
+const wbSize=n=>{if(WB.n===n)return;wbSoft.clear();WB.n=n;wbPaint=null;wbClose();wbSolve();$('wbb').scrollIntoView({behavior:'smooth',block:'center'})};
+$('wb15').onclick=()=>wbSize(15);$('wb11').onclick=()=>wbSize(11);
+const wbExample=()=>{wbSoft.clear();wbPaint=null;WB.ex=true;WB.me=WB.op=null;wbScores();const n=WB.n,b=Array(n*n).fill(''),m=(n-1)/2,w=(s,r,c,d)=>[...s].forEach((x,i)=>b[(r+(d?i:0))*n+c+(d?0:i)]=x);
+ w('PLANET',m,m-2,0);w('GARDEN',m-4,m+2,1);WB.b[n]=b;WB.r='RAISIN?';$('wbr').value=WB.r;wbClose();wbSolve()};
+$('wbex').onclick=()=>{wbMark();wbExample()};
+const wbScores=()=>{$('sme').value=WB.me??'';$('sop').value=WB.op??''};
+$('sme').oninput=$('sop').oninput=()=>{WB.me=wbNum($('sme').value);WB.op=wbNum($('sop').value);WB.ex=false;wbSave();clearTimeout(smTimer);smTimer=setTimeout(()=>{if(wbAll.length||smEmpty)smStart(wbAll)},500)};
+const wbLists=()=>{$('wbyes').value=WB.yes.join(' ');$('wbno').value=WB.no.join(' ')};
+$('wbyes').onchange=$('wbno').onchange=()=>{WB.no=wbList($('wbno').value);WB.yes=wbList($('wbyes').value).filter(w=>!WB.no.includes(w));wbLists();if(wbT){wbGrow();wbSolve()}else wbSave()};
+$('wbr').value=WB.r;wbScores();wbLists();if(WB.ex)wbExample();else wbDraw();
+// the word list
+const unpack=s=>{let p='';return s.split(' ').map(t=>p=p.slice(0,parseInt(t[0],36))+t.slice(1))};
+function loadWords(){$('wbst').textContent='Loading the word list…';fetch('dict.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(([c,r])=>{CL=unpack(c);RL=unpack(r);wbGrow();wbSolve()}).catch(()=>{$('wbst').innerHTML='The word list did not load. <button class="chip" id="again">Try again</button>';$('again').onclick=loadWords})}
+loadWords();
+// ---- read a screenshot ----
+let scanNo=0;
+async function scanBoard(f){
+ if(!f)return;const my=++scanNo,say=t=>{$('scst').textContent=t};
+ if(f.type&&!/^image\//.test(f.type)){say('That file isn\'t a picture. Choose a screenshot of your game.');return}
+ say('Reading your board…');$('learnt').hidden=true;$('drop').classList.add('busy');
+ try{await new Promise(r=>setTimeout(r,30));const o=await SCAN.read(f,WBQ);if(my!==scanNo)return;
+  wbMark();wbPaint=null;WB.n=o.n;WB.b[o.n]=o.cells.slice();WB.r=o.rack.slice(0,7);$('wbr').value=WB.r;[WB.me,WB.op]=o.scores||[null,null];wbScores();wbSoft=new Set(o.soft.filter(i=>o.cells[i]));wbClose();
+  // every word on a real board was accepted by the game, so if all the letters were clear, learn the new ones
+  wbCheck();const fresh=[...$('wbwarn').querySelectorAll('[data-w]')].map(x=>x.dataset.w).filter(w=>!WB.no.includes(w));
+  if(wbT&&!wbSoft.size&&fresh.length&&fresh.length<9){WB.yes=wbList([...WB.yes,...fresh].join(' '));wbLists();wbGrow();$('learnt').hidden=false;$('learnt').innerHTML=`<p>Learned from your board: <b>${fresh.join(', ')}</b></p><button class="chip">Forget ${fresh.length>1?'them':'it'}</button>`;
+   $('learnt').querySelector('button').onclick=()=>{WB.yes=WB.yes.filter(w=>!fresh.includes(w));wbLists();wbGrow();$('learnt').hidden=true;wbSolve()}}
+  wbSolve();
+  const k=o.cells.filter(Boolean).length,bl=o.cells.filter(c=>c>='a').length;
+  say(`Read ${k?`${k} letters on the board`:'an empty board'}${bl?` (${bl} blank ${bl>1?'tiles':'tile'})`:''}${o.scores?`, the score (${o.scores[0]} to ${o.scores[1]})`:''} and ${o.rack?`your letters: ${o.rack}`:'no letters below it. Type yours in below'}.`);
+ }catch(e){if(my===scanNo)say('Couldn\'t find a board in that picture. Use a full screenshot that shows the whole board, with the coloured DL, TL, DW and TW squares. You can also type the words in below.')}
+ finally{if(my===scanNo)$('drop').classList.remove('busy')}
+}
+$('file').onchange=e=>{scanBoard(e.target.files[0]);e.target.value=''};
+for(const t of['dragover','dragleave','drop'])$('drop').addEventListener(t,e=>{e.preventDefault();$('drop').classList.toggle('over',t==='dragover');if(t==='drop')scanBoard(e.dataTransfer.files[0])});
+addEventListener('paste',e=>{const f=[...(e.clipboardData||{}).files||[]].find(x=>/^image\//.test(x.type));if(f)scanBoard(f)});
+// ---- on its own web address: installs like an app, works offline, and takes a screenshot shared from the game ----
+if('serviceWorker'in navigator&&/(^localhost|\.github\.io)$/.test(location.hostname)){
+ const link=(rel,href)=>{const l=document.createElement('link');l.rel=rel;l.href=href;document.head.appendChild(l)},app=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+ link('manifest','manifest.webmanifest');link('apple-touch-icon','icons/apple-180.png');navigator.serviceWorker.register('sw.js').catch(()=>{});
+ let ask=null;const tell=(t,b)=>{$('link').hidden=false;$('linkt').innerHTML=t;$('linkb').hidden=!b};
+ if(ios)tell(app?'After a screenshot, tap its preview, then Share and Copy. Come back here and tap Paste screenshot.':'<b>Add it to your phone.</b> Tap your browser\'s Share button, then Add to Home Screen.',false);
+ else if(app&&/Android/.test(navigator.userAgent))tell('After a screenshot, tap Share (or Send) and choose Board Solver. It reads the board straight away.',false);
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;tell('<b>Link it to your game.</b> Install it, then share a screenshot to Board Solver and it reads the board straight away.',true)});
+ addEventListener('appinstalled',()=>tell('Installed. After a screenshot, tap Share (or Send) and choose Board Solver.',false));
+ $('linkb').onclick=()=>{if(ask){ask.prompt();ask=null;$('linkb').hidden=true}};
+ // copy a screenshot, then one tap here
+ if(navigator.clipboard&&navigator.clipboard.read){$('paste').hidden=false;$('paste').onclick=async()=>{try{for(const it of await navigator.clipboard.read()){const t=it.types.find(x=>/^image\//.test(x));if(t)return scanBoard(await it.getType(t))}$('scst').textContent='There\'s no picture to paste. Copy your screenshot first.'}catch(e){$('scst').textContent='Your phone didn\'t allow pasting. Choose the screenshot instead.'}}}
+ // a screenshot shared from the game is read at once
+ const shared=async()=>{const c=await caches.open('board-solver'),k=new URL('shared-screenshot',location.href.split(/[?#]/)[0]).href,r=await c.match(k);if(!r)return;await c.delete(k);await scanBoard(await r.blob());$('wbb').scrollIntoView({block:'start'})};
+ if(/[?&]shared\b/.test(location.search)){history.replaceState(null,'',location.pathname);shared().catch(()=>{})}
+}
+}

@@ -148,11 +148,11 @@ function loadWords(){$('wbst').textContent='Loading the word list…';fetch('dic
 loadWords();
 // ---- read a screenshot ----
 let scanNo=0;
-async function scanBoard(f){
+async function scanBoard(f,ready){ // ready: the answer, if it's already being read
  if(!f)return;const my=++scanNo,say=t=>{$('scst').textContent=t};
  if(f.type&&!/^image\//.test(f.type)){say('That file isn\'t a picture. Choose a screenshot of your game.');return}
  say('Reading your board…');$('learnt').hidden=true;$('drop').classList.add('busy');
- try{await new Promise(r=>setTimeout(r,30));const o=await SCAN.read(f,WBQ);if(my!==scanNo)return;
+ try{await new Promise(r=>setTimeout(r,30));const o=await(ready||SCAN.read(f,WBQ));if(my!==scanNo)return;
   wbMark();wbPaint=null;WB.n=o.n;WB.b[o.n]=o.cells.slice();WB.r=o.rack.slice(0,7);$('wbr').value=WB.r;[WB.me,WB.op]=o.scores||[null,null];wbScores();wbSoft=new Set(o.soft.filter(i=>o.cells[i]));wbClose();
   // every word on a real board was accepted by the game, so if all the letters were clear, learn the new ones
   wbCheck();const fresh=[...$('wbwarn').querySelectorAll('[data-w]')].map(x=>x.dataset.w).filter(w=>!WB.no.includes(w));
@@ -174,13 +174,18 @@ if('serviceWorker'in navigator&&/(^localhost|\.github\.io)$/.test(location.hostn
  let ask=null;const tell=(t,b)=>{$('link').hidden=false;$('linkt').innerHTML=t;$('linkb').hidden=!b};
  if(ios)tell(app?'After a screenshot, tap its preview, then Share and Copy. Come back here and tap Paste screenshot.':'<b>Add it to your phone.</b> Tap your browser\'s Share button, then Add to Home Screen.',false);
  else if(app&&/Android/.test(navigator.userAgent))tell('After a screenshot, tap Share (or Send) and choose Board Solver. It reads the board straight away.',false);
+ if(typeof showDirectoryPicker==='function'&&app)$('link').hidden=true;
  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;tell('<b>Link it to your game.</b> Install it, then share a screenshot to Board Solver and it reads the board straight away.',true)});
  addEventListener('appinstalled',()=>tell('Installed. After a screenshot, tap Share (or Send) and choose Board Solver.',false));
  $('linkb').onclick=()=>{if(ask){ask.prompt();ask=null;$('linkb').hidden=true}};
  // copy a screenshot, then one tap here
  if(navigator.clipboard&&navigator.clipboard.read){$('paste').hidden=false;$('paste').onclick=async()=>{try{for(const it of await navigator.clipboard.read()){const t=it.types.find(x=>/^image\//.test(x));if(t)return scanBoard(await it.getType(t))}$('scst').textContent='There\'s no picture to paste. Copy your screenshot first.'}catch(e){$('scst').textContent='Your phone didn\'t allow pasting. Choose the screenshot instead.'}}}
  // a screenshot shared from the game is read at once
- const shared=async()=>{const c=await caches.open('board-solver'),k=new URL('shared-screenshot',location.href.split(/[?#]/)[0]).href,r=await c.match(k);if(!r)return;await c.delete(k);await scanBoard(await r.blob());$('wbb').scrollIntoView({block:'start'})};
- if(/[?&]shared\b/.test(location.search)){history.replaceState(null,'',location.pathname);shared().catch(()=>{})}
+ const shared=async()=>{const c=await caches.open('board-solver'),k=new URL('shared-screenshot',location.href.split(/[?#]/)[0]).href,r=await c.match(k);if(!r)return;await c.delete(k);await scanBoard(await r.blob());$('wbb').scrollIntoView({block:'start'})},wasShared=/[?&]shared\b/.test(location.search);
+ if(wasShared){history.replaceState(null,'',location.pathname);shared().catch(()=>{})}
+ SHOTS.start({q:WBQ,shared:wasShared,solve:async(f,r)=>{scrollTo(0,0);await scanBoard(f,r);if(/^Read/.test($('scst').textContent))$('wbb').scrollIntoView({block:'start'})}});
+ // it opens from the copy on this device, then checks for a newer version
+ navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='updated')$('upd').hidden=false});$('upd').onclick=()=>location.reload();
+ setTimeout(()=>{const c=navigator.serviceWorker.controller;if(c)c.postMessage('check')},2500);
 }
 }

@@ -1,0 +1,32 @@
+phone: Android 15 | web view (com.google.android.webview, 124.0.6367.219)
+screenshots on the phone: 3000
+Serving...
+Performing Incremental Install
+Success
+Install command complete in 219 ms
+PASS no internet permission
+start: ['TotalTime: 3212']
+PASS asks for screenshots first | Bring up your newest screenshot by itself. When Android asks, choose Allow all. This app has no internet access, so your pictures can't leave your phone.
+PASS the example is solved 107 points is the highest score
+tapped: Allow all
+PASS full access
+PASS the newest button shows
+asking for the newest 12 took 12 found in 10 ms
+PASS a new screenshot pops up while the app is open 0.1s
+PASS solved 0.3s after the tap | Read 65 letters on the board (2 blank tiles), the score (3 to 257) and your letters: THVHUSA.
+PASS right letters
+smart pick after 4.4s | Smart pick | SHAH | 54 points | 7 fewer points than HATH now, but worth about 10 more once you look ahead. Their best answer averages 37 points, not 54. Against an equally strong player, you'd win under 1% of the time.
+PASS pops up when you come back 0.6s
+PASS others show
+PASS small pictures load
+PASS an older one can be picked Reading your board…
+PASS Back closes the popup
+PASS nothing new, no popup
+PASS the phone's own screenshot button works 4.4s
+PASS a shared picture is solved Read 35 letters on the board, the score (44 to 38) and your letters: ?RSAERH.
+PASS Choose a screenshot opens the picker mCurrentFocus=Window{6c2689f u0 com.google.android.providers.media.module/com.android.providers.media.photopicker.PhotoPickerGetContentActivity}
+memory: TOTAL PSS:    81427 KB
+PASS only some photos allowed: says so part
+PASS and opens the settings
+PASS never stopped responding or crashed []
+RESULT: all passed

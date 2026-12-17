@@ -2,6 +2,12 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.5 · 17 Dec 2026: your newest screenshot pops up by itself
+- **Added** a popup with the newest screenshot when the app is opened or returned to. Choose the Screenshots folder once. Needs Chrome 132 or later on Android, or Chrome or Edge on a computer.
+- **Added** a grid of other recent screenshots, and a choice to solve the newest one without asking.
+- **Changed** reading to start while the popup is showing, so the answer is ready sooner.
+- **Changed** opening: the app starts from the copy on the device, then offers an update when there is one.
+
 ## 0.4 · 17 Dec 2026: fewer taps, steadier advice
 - **Added** a row of the best moves right under the board, with the Smart pick shown on the board by itself.
 - **Added** learning new words from a clearly read board.

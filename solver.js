@@ -1,0 +1,137 @@
+// Finds moves on a tile board, scores them, and looks ahead to pick the strongest
+const WBV={A:1,B:4,C:4,D:2,E:1,F:4,G:3,H:3,I:1,J:10,K:5,L:2,M:4,N:2,O:1,P:4,Q:10,R:1,S:1,T:1,U:2,V:5,W:4,X:8,Y:3,Z:10},WBVAL=[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(c=>WBV[c]),WBALL=35;
+// the top-left quarter of each board, middle row and column included. The rest is a mirror image. d=DL t=TL D=DW T=TW
+const WBQ={15:['...T..t.','..d..D..','.d..d...','T..t...D','..d...d.','.D...t..','t...d...','...D....'],11:['t.T...','.D...D','T.t.d.','...t..','..d...','.D....']};
+const wbBonus=n=>{const h=(n-1)/2,m={'.':'',d:'DL',t:'TL',D:'DW',T:'TW'};return Array.from({length:n*n},(_,i)=>{const r=Math.floor(i/n),c=i%n;return m[WBQ[n][r>h?n-1-r:r][c>h?n-1-c:c]]})};
+// words as a letter tree: kid = first next letter, sib = the next choice at the same spot, end = 1 common word, 2 less common
+function wbTree(com,rar){
+ const rare=new Set(rar),ws=[...new Set([...com,...rar])].sort();let size=1,p='';
+ const lcp=(a,b)=>{let n=0;while(n<a.length&&n<b.length&&a[n]===b[n])n++;return n};
+ for(const w of ws){size+=w.length-lcp(p,w);p=w}
+ const ch=new Uint8Array(size),end=new Uint8Array(size),kid=new Int32Array(size),sib=new Int32Array(size),path=[0];let id=1;p='';
+ for(const w of ws){let n=lcp(p,w);
+  for(let i=n;i<w.length;i++){if(i===n&&p.length>n)sib[path[n+1]]=id;else kid[path[i]]=id;ch[id]=w.charCodeAt(i)-65;path[i+1]=id++}
+  end[path[w.length]]=rare.has(w)?2:1;path.length=w.length+1;p=w}
+ const step=(nd,l)=>{let k=kid[nd];while(k&&ch[k]!==l)k=sib[k];return k};
+ return{ch,end,kid,sib,step,has:w=>{let nd=0;for(let i=0;i<w.length;i++)if(!(nd=step(nd,w.charCodeAt(i)-65)))return 0;return end[nd]}}}
+// b = squares ('' empty, 'A' a tile, 'a' a blank tile standing for A)
+// what each empty square allows because of the letters on its other two sides, and what those letters are worth. Worked out once per board
+function wbPrep(n,b,bon,T){
+ const N=n*n,L=new Int8Array(N),val=new Uint8Array(N),lm=new Uint8Array(N),wm=new Uint8Array(N);let empty=true;
+ for(let i=0;i<N;i++){const c=b[i];L[i]=c?c.toUpperCase().charCodeAt(0)-65:-1;if(c){empty=false;val[i]=c<'a'?WBVAL[L[i]]:0}const x=bon[i];lm[i]=x==='DL'?2:x==='TL'?3:1;wm[i]=x==='DW'?2:x==='TW'?3:1}
+ const dirs=[0,1].map(d=>{const go=d?n:1,side=d?1:n,mask=new Int32Array(N).fill(-1),sum=new Int32Array(N).fill(-1),near=new Uint8Array(N);
+  for(let i=0;i<N;i++){if(L[i]>=0)continue;
+   const p=d?Math.floor(i/n):i%n,o=d?i%n:Math.floor(i/n);if((p>0&&L[i-go]>=0)||(p<n-1&&L[i+go]>=0))near[i]=1;
+   let a=i,k=o;while(k>0&&L[a-side]>=0){a-=side;k--}
+   let z=i,q=o;while(q<n-1&&L[z+side]>=0){z+=side;q++}
+   if(a===z){if(empty&&i===(N-1)/2)near[i]=1;continue}
+   near[i]=1;let s=0,nd=0,ok=1;for(let x=a;x<i;x+=side){s+=val[x];if(ok&&!(nd=T.step(nd,L[x])))ok=0}
+   for(let x=i+side;x<=z;x+=side)s+=val[x];
+   let m=0;if(ok)for(let e=T.kid[nd];e;e=T.sib[e]){let y=e;for(let x=i+side;x<=z&&y;x+=side)y=T.step(y,L[x]);if(y&&T.end[y])m|=1<<T.ch[e]}
+   mask[i]=m;sum[i]=s}
+  return{go,mask,sum,near}});
+ return{n,L,val,lm,wm,dirs}}
+// tries every move that starts on one line. out(score,line,start,d,put,length,node) is called for each
+function wbLine(P,T,have,hand,d,line,out){
+ const{n,L,val,lm,wm}=P,{go,mask,sum,near}=P.dirs[d],{ch,end,kid,sib,step}=T,base=d?line:line*n,put=[];let x=0,s=0;
+ const walk=(nd,k,used,main,mult,extra)=>{
+  const i=base+k*go,open=k<n&&L[i]<0;
+  if((k===n||open)&&end[nd]&&used&&k>x&&k-s>1)out(main*mult+extra+(used===7?WBALL:0),line,s,d,put,k-s,nd);
+  if(k===n)return;
+  if(!open){const t=step(nd,L[i]);if(t)walk(t,k+1,used,main+val[i],mult,extra);return}
+  if(used===hand)return;const mk=mask[i],sm=sum[i],w=wm[i];
+  for(let e=kid[nd];e;e=sib[e]){const l=ch[e];if(!(mk>>l&1))continue;
+   if(have[l]){const v=WBVAL[l]*lm[i];have[l]--;put.push(i*64+l);walk(e,k+1,used+1,main+v,mult*w,extra+(sm>=0?(sm+v)*w:0));put.pop();have[l]++}
+   if(have[26]){have[26]--;put.push(i*64+32+l);walk(e,k+1,used+1,main,mult*w,extra+(sm>=0?sm*w:0));put.pop();have[26]++}}};
+ for(s=0;s<n;s++){
+  if(s>0&&L[base+(s-1)*go]>=0)continue;
+  // how many tiles until the word touches something? Skip starts that can't get there
+  let need=0;x=s;while(x<n&&L[base+x*go]<0&&!near[base+x*go]){need++;x++}
+  if(x===n||need+(L[base+x*go]<0?1:0)>hand)continue;
+  walk(0,s,0,0,1,0)}}
+const wbHand=rack=>{const h=new Int8Array(27);for(const c of rack)h[c==='?'?26:c.charCodeAt(0)-65]++;return h};
+const wbPut=put=>put.map(v=>[v>>6,String.fromCharCode((v&32?97:65)+(v&31))]);
+// all the good moves, best first. Calls rest() now and then so the page stays responsive, and stops if that gives true
+async function wbFind(n,b,bon,rack,T,rest){
+ const P=wbPrep(n,b,bon,T),have=wbHand(rack),best=new Map(),B=b.map(c=>c.toUpperCase());let min=0;
+ const out=(score,line,s,d,put,len,nd)=>{if(score<=min)return;const go=d?n:1,at=(d?line:line*n)+s*go,nw=new Map(put.map(v=>[v>>6,String.fromCharCode(65+(v&31))]));let w='';for(let k=0;k<len;k++)w+=nw.get(at+k*go)||B[at+k*go];
+  const key=d+','+at+','+w,o=best.get(key);if(o&&o.score>=score)return;best.set(key,{w,d,r:Math.floor(at/n),c:at%n,score,put:wbPut(put),rare:T.end[nd]===2});
+  if(best.size>1200){const z=[...best].sort((x,y)=>y[1].score-x[1].score).slice(0,300);best.clear();z.forEach(([k,v])=>best.set(k,v));min=z[299][1].score}};
+ for(let d=0;d<2;d++)for(let line=0;line<n;line++){if(rest&&await rest())return null;wbLine(P,T,have,rack.length,d,line,out)}
+ // one tile that makes words both ways is found twice. Keep one, with the longer word as its name
+ const seen=new Map();for(const m of best.values()){if(m.put.length>1){seen.set(m,m);continue}const k=m.put[0].join('').toUpperCase(),o=seen.get(k);if(!o||m.score>o.score||(m.score===o.score&&m.w.length>o.w.length))seen.set(k,m)}
+ return[...seen.values()].sort((a,z)=>z.score-a.score||z.w.length-a.w.length||(a.w<z.w?-1:1))}
+// only the single best move, as fast as possible
+function wbTop(P,rack,T){const have=wbHand(rack);let top=0,put=null;const out=(s,l,a,d,p)=>{if(s>top){top=s;put=p.slice()}};
+ for(let d=0;d<2;d++)for(let l=0;l<P.n;l++)wbLine(P,T,have,rack.length,d,l,out);return put&&{score:top,put:wbPut(put)}}
+// every word a move makes, with its points
+function wbWords(n,b,bon,put,d){
+ const nb=b.slice(),at=new Set(put.map(p=>p[0]));put.forEach(([i,c])=>nb[i]=c);const out=[];
+ const run=(i,d)=>{const go=d?n:1,L=x=>d?Math.floor(x/n):x%n;let a=i;while(L(a)>0&&nb[a-go])a-=go;let w='',s=0,m=1;
+  for(let x=a;;x+=go){const c=nb[x],v=c<'a'?WBV[c]:0,q=at.has(x)?bon[x]:'';w+=c.toUpperCase();s+=v*(q==='DL'?2:q==='TL'?3:1);m*=q==='DW'?2:q==='TW'?3:1;if(L(x)===n-1||!nb[x+go])break}
+  if(w.length>1)out.push({w,p:s*m})};
+ run(put[0][0],d);put.forEach(p=>run(p[0],d?0:1));return out}
+// words the game accepts that aren't in the public list: from Zynga's 2026 update and from real boards
+const WBPLUS=`BU DA DI EE EO EW FE FES FI FU GI GIS IO JA JE KI KIS OI OK OO OU PO QI QIS TE VU YI ZA ZAS ZEN
+HUGGY MUNSIF MUNSIFS TEJ
+ACH ATM COQ CUZ DUM DUX DZO ESQ GAH ICK IDE LOQ LUR MID NAI ONO QUO SAZ SEQ UMU WAH XES ZHO
+AAPA APPS AURA BESTIE BUROO COOKED FIQH FLEEK GRATA JAMUN LARP MIKVA OOER OPEX REGEX SEQQ TALAQ TITCH VAXX VIVAED WAQF
+ACQHIRE AGRION CAMBOZOLA DEQUEUE DIGERATI ENDZONE FEIJOADA HOTFIX IZAKAYA JETSKI KOOZIE MAFFLED NITROX PIQUILLO QAWWAL QIBLAH QUAMBY SNATCHED SOAPFISH TAQUITO TARIQA TARIQAT TEXTING UBIQUITIN VARIMAX XEROGRAPH YASSIFY ZOOMIES`.split(/\s+/);
+// the game has 104 tiles. Taking away the board and your letters leaves the ones your opponent and the bag hold
+const WBBAG={A:9,B:2,C:2,D:5,E:13,F:2,G:3,H:4,I:8,J:1,K:1,L:4,M:2,N:5,O:8,P:2,Q:1,R:6,S:5,T:7,U:4,V:2,W:2,X:1,Y:2,Z:1,'?':2};
+const wbWorth=r=>{let s=0;for(const c of r)s+=WBV[c]||0;return s};
+// the letters you can't see: in the bag or with the other player
+const wbUnseen=(b,rack)=>{const left={...WBBAG};for(const c of b)if(c)left[c>='a'?'?':c]--;for(const c of rack)left[c]--;return Object.keys(left).flatMap(c=>Array(Math.max(0,left[c])).fill(c))};
+const wbUse=(rack,put)=>{const r=[...rack];for(const[,c]of put){const i=r.indexOf(c>='a'?'?':c);if(i>=0)r.splice(i,1)}return r};
+// what the letters you keep are worth over your next two turns, compared with drawing new ones. Measured over 4,400 simulated games
+const WBKEPT={A:-.3,B:-.3,C:.4,D:-1.4,E:.7,F:-2.2,G:-2.2,H:-1.8,I:-1.7,J:5.1,K:-.5,L:-.5,M:1.5,N:-.1,O:-1.6,P:.2,Q:-5,R:-1.2,S:2.8,T:-2,U:-2.8,V:-3.1,W:-2.3,X:3.7,Y:-2.6,Z:4.8,'?':12.8};
+const wbKeep=r=>{let s=0,v=0,k=0;const n={};for(const c of r){n[c]=(n[c]||0)+1;s+=WBKEPT[c];if(c!=='?'){k++;if('AEIOU'.includes(c))v++}}for(const c in n)if(n[c]>1&&c!=='?')s-=('AEIOU'.includes(c)?4.9:5.4)*(n[c]-1);if(n.Q&&n.U)s+=9.1;return s-(k>1?3.8*Math.abs(v-.43*k):0)};
+// how far a lead can still swing with this many letters unseen, from the same games
+const WBSWING=[[0,12],[7,33],[10,33],[16,39],[25,47],[35,54],[48,63],[62,72],[78,80],[98,87]];
+const wbSwing=u=>{let i=1;while(i<WBSWING.length-1&&WBSWING[i][0]<u)i++;const[a,x]=WBSWING[i-1],[c,y]=WBSWING[i];return x+(y-x)*Math.min(1,(u-a)/(c-a))};
+const wbPhi=z=>{const t=1/(1+.2316419*Math.abs(z)),p=.3989423*Math.exp(-z*z/2)*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p};
+// every way to swap letters, best first by what's kept
+const wbSwaps=(rack,bag)=>{const r=[...rack],seen=new Map();for(let m=1;m<1<<r.length;m++){const out=r.filter((_,i)=>m>>i&1),kept=r.filter((_,i)=>!(m>>i&1));if(out.length<=bag&&!out.includes('?'))seen.set(out.slice().sort().join(''),[wbKeep(kept),out])}return[...seen.values()].sort((a,b)=>b[0]-a[0]).map(x=>x[1])};
+// Strategy: plays each good move forward many times. The unseen letters are dealt at random, the other player gives their best answer, then you take your next turn,
+// and the letters both of you would be left with are counted too. Once the bag is empty there's nothing to guess, so it plays the rest of the game out.
+// lead = your points minus theirs, if known: then it goes for the best chance of winning instead of the most points
+async function wbSmart({n,b,bon,rack,moves,level=1,lead=null},T,rest,tell){
+ if(n!==15||!rack)return null;
+ const unseen=wbUnseen(b,rack),mine=[...rack],endgame=unseen.length<=7;if(b.filter(Boolean).length+rack.length+unseen.length!==104||!unseen.length)return null;
+ const pick=new Set(moves.slice(0,endgame?22:10));[...moves].slice(0,200).map(m=>[m.score+wbKeep(wbUse(mine,m.put)),m]).sort((x,y)=>y[0]-x[0]).slice(0,endgame?10:11).forEach(x=>pick.add(x[1]));
+ if(!endgame)wbSwaps(rack,unseen.length-7).slice(0,moves.length?2:8).forEach(x=>pick.add({swap:x,put:[],score:0,w:''}));
+ if(!pick.size)return null;
+ const all=[...pick].map(m=>{const nb=b.slice();m.put.forEach(([i,c])=>nb[i]=c);return{m,nb,P:wbPrep(n,nb,bon,T),left:m.swap?wbUse(mine,m.swap.map(c=>[0,c==='?'?'a':c])):wbUse(mine,m.put),reply:0,next:0,win:0,rel:0,obj:0,sq:0,oq:0,k:0}});let live=all;
+ const top=all.find(c=>c.m===moves[0])||all[0]; // everything is measured against the highest score
+ let seed=12345;const rnd=()=>{seed=seed*1664525+1013904223|0;return(seed>>>0)/4294967296};
+ const deal=()=>{const u=unseen.slice();for(let i=u.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[u[i],u[j]]=[u[j],u[i]]}return u};
+ const play=(c,u)=>{ // how the game goes after this move with the letters dealt this way
+  const theirs=u.slice(0,Math.min(7,u.length)),bag=u.slice(theirs.length);let me=[...c.left,...bag.splice(0,mine.length-c.left.length)],you=theirs,diff=c.m.score,nb=c.nb,P=c.P,turn=1,pass=0,reply=0,next=0,over=false,kept=[0,0];
+  if(c.m.swap)bag.push(...c.m.swap);
+  if(!me.length){diff+=2*wbWorth(you);over=true}
+  for(let ply=0;!over&&(ply<2||!bag.length&&ply<24);ply++){const hand=turn?you:me,t=wbTop(P,hand,T);
+   if(!t){if(++pass>1)break}else{pass=0;diff+=turn?-t.score:t.score;if(ply===0)reply=t.score;if(ply===1)next=t.score;
+    const held=wbUse(hand,t.put);kept[turn]=bag.length?wbKeep(held):0;const rest=[...held,...bag.splice(0,t.put.length)];if(turn)you=rest;else me=rest;
+    if(!rest.length){diff+=(turn?-2:2)*wbWorth(turn?me:you);over=true;break}
+    if(ply<1||!bag.length){nb=nb===c.nb?nb.slice():nb;t.put.forEach(([i,x])=>nb[i]=x);P=wbPrep(n,nb,bon,T)}}
+   turn=1-turn}
+  if(bag.length)diff+=kept[0]-kept[1];
+  // the other player is usually about 19 points ahead of the count when it's their turn next
+  const u2=over?0:bag.length+(turn?me:you).length,win=lead===null?0:wbPhi((lead+diff-(over||!bag.length?0:turn?19:-19))/wbSwing(bag.length?u2:0));
+  return{diff,reply,next,win}};
+ // look at every move a little, drop the weaker ones, then look harder at the rest
+ const plan=endgame?[[99,1]]:[[99,5],[9,7],[4,12]].map(([a,k])=>[a,Math.round(k*level)]);let done=0;const total=plan.reduce((s,[a,k])=>s+Math.min(a+1,live.length)*k,0),rank=(x,y)=>y.obj/y.k-x.obj/x.k||y.rel/y.k-x.rel/x.k;
+ for(const[keep,k]of plan){if(live.length>keep){live=live.slice().sort(rank);live=live.slice(0,keep);if(!live.includes(top))live.push(top)}
+  for(let j=0;j<k;j++){const u=deal(),z=play(top,u);for(const c of live){if(rest&&await rest())return null;const r=c===top?z:play(c,u);const df=r.diff-z.diff,ob=lead===null?df:100*(r.win-z.win)+.02*df;c.rel+=df;c.sq+=df*df;c.obj+=ob;c.oq+=ob*ob;c.win+=r.win;c.reply+=r.reply;c.next+=r.next;c.k++;if(tell&&++done%5===0)tell(Math.min(1,done/total))}}}
+ // how unsure the average still is. If nothing is clearly better than the highest score, take the points
+ const err=(sum,sq,k)=>k<2?0:Math.sqrt(Math.max(0,sq/k-(sum/k)**2)/(k-1));
+ live=live.slice().sort(rank);if(live[0]!==top&&!top.m.swap&&live[0].obj/live[0].k<err(live[0].obj,live[0].oq,live[0].k))live=[top,...live.filter(c=>c!==top)];
+ const fair=c=>{const e=err(c.rel,c.sq,c.k);return c.rel/c.k*64/(64+e*e)},cap=Math.max(...live.map(fair)); // early averages are pulled toward zero, because the luckiest-looking one is usually partly luck
+ // value = points, adjusted for what the move leads to. The highest score keeps its own points as its value, so the others can be read against it
+ const item=c=>({m:c.m,value:top.m.score+(live.includes(c)||lead!==null?fair(c):Math.min(fair(c),cap-.5)),reply:c.reply/c.k,next:c.next/c.k,win:lead===null?null:c.win/c.k,left:c.left});
+ return{endgame,list:[...live,...all.filter(c=>!live.includes(c)).sort(rank)].map(item)}}
+// in the background: gets the words once, then one position at a time. A newer position stops the one before
+if(typeof document==='undefined'&&typeof importScripts==='function'){let T=null,now=0;
+ onmessage=e=>{const d=e.data;if(d.words){T=wbTree(d.words[0],d.words[1]);return}
+  now=d.id;let t=performance.now();const rest=async()=>{if(performance.now()-t>60){await new Promise(r=>setTimeout(r));t=performance.now()}return d.id!==now};
+  if(d.ask)wbSmart(d.ask,T,rest,p=>postMessage({id:d.id,p})).then(r=>postMessage({id:d.id,r}),()=>postMessage({id:d.id,r:null}))}}

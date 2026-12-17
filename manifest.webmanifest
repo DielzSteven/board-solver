@@ -1,0 +1,44 @@
+{
+  "id": "./",
+  "name": "Board Solver",
+  "short_name": "Board Solver",
+  "description": "Share a screenshot of your word board and see the strongest moves.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#5b4bff",
+  "theme_color": "#5b4bff",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "share_target": {
+    "action": "./share",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "files": [
+        {
+          "name": "shot",
+          "accept": [
+            "image/*"
+          ]
+        }
+      ]
+    }
+  }
+}

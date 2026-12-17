@@ -2,6 +2,12 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.7 · 17 Dec 2026: an Android app, and scores read properly on phones
+- **Added** an Android app (test version). Your newest screenshot pops up by itself when you open it, come back to it, or take a screenshot. One tap solves it. **Other screenshots** shows the rest, and Back or Close cancels. It asks Android for the newest few pictures instead of opening the folder, so a big folder can't freeze it. It has no internet access.
+- **Fixed** scores with a 1 in them being misread on Android phones: 319 was read as 3, which made the win chance wrong. The scanner now carries the game's own digit shapes instead of relying on the device's fonts.
+- **Fixed** the colours and the squashed board on phones with an old web browser part.
+- **Tested** the app on simulated Android 11 and Android 15 phones, each with 3,000 screenshots, every time it's built. Not yet tested on a real phone. A 6 in a score is the one digit not yet seen in a real screenshot.
+
 ## 0.6 · 17 Dec 2026: fixes "Chrome isn't responding"
 - **Removed** the newest-screenshot popup on Android. Chrome has a known fault there: it stops responding when a page reads a folder with many files. It still works on computers.
 - **Changed** the app to point to the quickest way on Android: Send, then Board Solver.

@@ -167,6 +167,8 @@ async function scanBoard(f,ready){ // ready: the answer, if it's already being r
 $('file').onchange=e=>{scanBoard(e.target.files[0]);e.target.value=''};
 for(const t of['dragover','dragleave','drop'])$('drop').addEventListener(t,e=>{e.preventDefault();$('drop').classList.toggle('over',t==='dragover');if(t==='drop')scanBoard(e.dataTransfer.files[0])});
 addEventListener('paste',e=>{const f=[...(e.clipboardData||{}).files||[]].find(x=>/^image\//.test(x.type));if(f)scanBoard(f)});
+const fromShot=async(f,r)=>{scrollTo(0,0);await scanBoard(f,r);if(/^Read/.test($('scst').textContent))$('wbb').scrollIntoView({block:'start'})};
+if(window.BoardApp)SHOTS.start({q:WBQ,solve:fromShot});
 // ---- on its own web address: installs like an app, works offline, and takes a screenshot shared from the game ----
 if('serviceWorker'in navigator&&/(^localhost|\.github\.io)$/.test(location.hostname)){
  const link=(rel,href)=>{const l=document.createElement('link');l.rel=rel;l.href=href;document.head.appendChild(l)},app=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
@@ -182,7 +184,7 @@ if('serviceWorker'in navigator&&/(^localhost|\.github\.io)$/.test(location.hostn
  // a screenshot shared from the game is read at once
  const shared=async()=>{const c=await caches.open('board-solver'),k=new URL('shared-screenshot',location.href.split(/[?#]/)[0]).href,r=await c.match(k);if(!r)return;await c.delete(k);await scanBoard(await r.blob());$('wbb').scrollIntoView({block:'start'})},wasShared=/[?&]shared\b/.test(location.search);
  if(wasShared){history.replaceState(null,'',location.pathname);shared().catch(()=>{}).finally(()=>{if(wbHold){wbHold=false;if(!wbAll.length)wbSolve()}})}
- SHOTS.start({q:WBQ,shared:wasShared,solve:async(f,r)=>{scrollTo(0,0);await scanBoard(f,r);if(/^Read/.test($('scst').textContent))$('wbb').scrollIntoView({block:'start'})}});
+ SHOTS.start({q:WBQ,shared:wasShared,solve:fromShot});
  // it opens from the copy on this device, then checks for a newer version
  navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='updated')$('upd').hidden=false});$('upd').onclick=()=>location.reload();
  setTimeout(()=>{const c=navigator.serviceWorker.controller;if(c)c.postMessage('check')},2500);

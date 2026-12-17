@@ -1,0 +1,75 @@
+name: Android app
+# Builds the app and tries it on a simulated phone. On main, a build that passes is put under Releases
+on:
+  push:
+    branches: [main, android]
+    paths: [index.html, app.js, shots.js, solver.js, scan.js, dict.json, 'android/**', .github/workflows/android.yml]
+permissions:
+  contents: write
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 35]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: {distribution: temurin, java-version: '17'}
+      - name: Build
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null 2>&1 || true
+          ls $ANDROID_HOME/platforms | grep -qE 'android-3[4-6]$' || $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager 'platforms;android-35' >/dev/null
+          VER=$(grep -m1 -oE '^## [0-9.]+' CHANGELOG.md | cut -c4-)
+          echo "VER=$VER" >> $GITHUB_ENV
+          android/build.sh out/board-solver.apk ${{ github.run_number }} "$VER"
+          android/build.sh out/test.apk ${{ github.run_number }} "$VER" debug
+      - name: Start a simulated phone
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p $ANDROID_AVD_HOME
+          SM=$ANDROID_HOME/cmdline-tools/latest/bin
+          IMG='system-images;android-${{ matrix.api }};google_apis;x86_64'
+          yes | $SM/sdkmanager "$IMG" emulator platform-tools > /dev/null
+          echo no | $SM/avdmanager create avd -n t -k "$IMG" -d pixel_6 --force
+          export PATH=$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH
+          echo "$ANDROID_HOME/platform-tools" >> $GITHUB_PATH
+          nohup emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 -cores 3 -partition-size 6000 > emu.log 2>&1 &
+          timeout 420 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          adb shell settings put global window_animation_scale 0; adb shell input keyevent 82
+          sleep 15
+      - name: Try the app
+        run: |
+          pip install -q websocket-client pillow
+          python3 android/test/run.py out/test.apk results 3000
+      - name: Keep the results
+        if: always() && github.ref != 'refs/heads/main'
+        run: |
+          mkdir -p results; tail -20 emu.log > results/emu.txt 2>/dev/null || true
+          ls -la out > results/files.txt 2>&1 || true
+          cd results && git init -q && git checkout -q -b ci-results-${{ matrix.api }} && git add -A
+          git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "Results ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-results-${{ matrix.api }}
+      - uses: actions/upload-artifact@v5
+        if: matrix.api == 35
+        with: {name: apk, path: out/board-solver.apk}
+  release:
+    needs: app
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v6
+        with: {name: apk, path: out}
+      - name: Put it under Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER=$(grep -m1 -oE '^## [0-9.]+' CHANGELOG.md | cut -c4-)
+          gh release create "app-$VER-${{ github.run_number }}" out/board-solver.apk --target "$GITHUB_SHA" --title "Board Solver $VER for Android" --notes "Open board-solver.apk on your phone to install it. This is a test version, so Android will warn that it isn't from the Play Store."

@@ -4,7 +4,7 @@
 <meta name="claude:search" content="A move finder for tile board games such as Words With Friends. Choose a screenshot and it reads the board and your letters, then lists the highest-scoring moves with bonus squares counted, a strategic value, swap advice and a win chance, and shows each move on the board. A violet header above a working game board, with a letters box and a list of moves. Also known as a word game helper or board solver.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#12111a);--ink:light-dark(#17162a,#f1effa);--mute:light-dark(#5b5970,#aeabc6);--soft:light-dark(#f0edff,#211f36);--line:light-dark(#dcd7ee,#34324a);--acc:#5b4bff;--link:light-dark(#4a3be0,#b5acff);--hot:#e4481f}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#12111a);--ink:light-dark(#17162a,#f1effa);--mute:light-dark(#5b5970,#aeabc6);--soft:light-dark(#f0edff,#211f36);--line:light-dark(#dcd7ee,#34324a);--acc:#5b4bff;--link:light-dark(#4a3be0,#b5acff);--hot:#e4481f}@supports not (color:light-dark(#000,#fff)){:root{--bg:#fff;--ink:#17162a;--mute:#5b5970;--soft:#f0edff;--line:#dcd7ee;--link:#4a3be0}}@supports not (color:light-dark(#000,#fff)){@media(prefers-color-scheme:dark){:root{--bg:#12111a;--ink:#f1effa;--mute:#aeabc6;--soft:#211f36;--line:#34324a;--link:#b5acff}}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
@@ -13,7 +13,7 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .btn,.chip{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border:0;border-radius:12px;padding:0 16px;font-weight:700;font-size:15px;text-align:center}
 .btn{background:var(--acc);color:#fff}.btn:disabled{opacity:.45;cursor:default}
 .chip{background:var(--bg);color:var(--ink);box-shadow:0 0 0 1.5px var(--line) inset}.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);box-shadow:none}
-:is(button,input,textarea,summary,a):focus-visible{outline:3px solid #ff9d2e;outline-offset:2px}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #ff9d2e;outline-offset:2px}
 .ln{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 input[type=text],textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 12px;font-size:16px;text-transform:uppercase}
 label{font-weight:700}
@@ -37,15 +37,15 @@ h1{font-size:clamp(32px,7vw,44px);margin-bottom:6px}header p{font-size:17px;max-
 <button id="paste" hidden>Paste screenshot</button></div>
 <p id="scst" aria-live="polite">Pictures are read on your device and never uploaded.</p>
 <button id="upd" hidden>New version ready. Tap to update</button>
-<div class="card" id="folder" hidden><p><b>Bring up your newest screenshot by itself.</b> Choose your Screenshots folder once. It's usually inside Pictures or DCIM. Pictures stay on your device.</p><button id="pickdir">Choose folder</button></div>
+<div class="card" id="folder" hidden><p id="foldert"><b>Bring up your newest screenshot by itself.</b> Choose your Screenshots folder once. It's usually inside Pictures or DCIM. Pictures stay on your device.</p><button id="pickdir">Choose folder</button></div>
 <div class="card" id="link" hidden><p id="linkt"></p><button id="linkb" hidden>Install</button></div></div></header>
 <style>
 main{max-width:1152px;margin:auto;padding:14px 8px 40px;display:grid;gap:22px}main>*>*{margin-inline:8px}
 @media(min-width:860px){main{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;padding:24px 16px 56px;align-items:start}}
-main .wbb{--n:15;margin-inline:0;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:2px;background:light-dark(#cbc4e6,#08070d);padding:3px;border-radius:10px;touch-action:manipulation}
-.wbb button{aspect-ratio:1;border:0;border-radius:4px;padding:0;display:grid;place-items:center;font-weight:800;font-size:clamp(9px,2.3vw,13px);line-height:1;background:light-dark(#f8f7fc,#262437);color:var(--mute);overflow:hidden}
+main .wbb{--n:15;margin-inline:0;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:2px;background:light-dark(#cbc4e6,#08070d);padding:3px;border-radius:10px;touch-action:manipulation}@supports not (color:light-dark(#000,#fff)){main .wbb{background:#cbc4e6}}@supports not (color:light-dark(#000,#fff)){@media(prefers-color-scheme:dark){main .wbb{background:#08070d}}}
+.wbb button{aspect-ratio:1;border:0;border-radius:4px;padding:0;display:grid;place-items:center;font-weight:800;font-size:clamp(9px,2.3vw,13px);line-height:1;background:light-dark(#f8f7fc,#262437);color:var(--mute);overflow:hidden}@supports not (color:light-dark(#000,#fff)){.wbb button{background:#f8f7fc}}@supports not (color:light-dark(#000,#fff)){@media(prefers-color-scheme:dark){.wbb button{background:#262437}}}
 .DL{--c:#bfe0fb;--k:#0b3d66}.TL{--c:#cfe6a9;--k:#2f4a05}.DW{--c:#ffc4ba;--k:#7a1505}.TW{--c:#ffcf94;--k:#6b3000}
-.wbb button:is(.DL,.TL,.DW,.TW),.wbpan .chip:is(.DL,.TL,.DW,.TW){background:var(--c);color:var(--k)}
+.wbb button.DL,.wbb button.TL,.wbb button.DW,.wbb button.TW,.wbpan .chip.DL,.wbpan .chip.TL,.wbpan .chip.DW,.wbpan .chip.TW{background:var(--c);color:var(--k)}
 .wbb button.t{background:#ffe08f;color:#2b1c00;font-size:clamp(14px,4.3vw,25px);box-shadow:0 -2px 0 #dfb146 inset}
 .wbb button.t.bl{color:#9a6a00}.wbb button.t.new{background:#5b4bff;color:#fff;box-shadow:0 -2px 0 #3a2cc4 inset}.wbb button.t.new.bl{color:#ffd45e}
 .wbb button.t.bad{background:#ffc9b8}.wbb .un{outline:3px solid var(--hot);outline-offset:-2px}.wbb .sel{outline:3px solid #ff7a00;outline-offset:-1px;z-index:1}
@@ -53,7 +53,7 @@ main .wbb{--n:15;margin-inline:0;display:grid;grid-template-columns:repeat(var(-
 #strip{display:flex;gap:8px;overflow-x:auto;margin:8px 0 0;padding:3px 8px 6px;scrollbar-width:none;overscroll-behavior-x:contain}#strip .chip{flex:none;gap:6px;min-height:52px}#strip b{letter-spacing:.5px}#strip u{text-decoration:none;font-size:13px;line-height:1.1;max-width:3.2em;text-align:left;color:var(--link)}#strip [aria-pressed=true]{background:var(--acc);color:#fff}#strip [aria-pressed=true] u{color:#ffd45e}
 .tip{color:var(--mute);margin-top:10px}.tools{margin-top:12px}
 .wbpan,.wbwarn{border-radius:14px;padding:12px 14px;margin-top:12px;display:grid;gap:10px;background:var(--soft)}
-.wbwarn{background:light-dark(#ffeeda,#3b2512)}.wbpan input{flex:1 1 130px;width:auto;min-height:44px;font-weight:800;letter-spacing:3px}.wbpan .nud{width:44px;padding:0;font-size:18px}
+.wbwarn{background:light-dark(#ffeeda,#3b2512)}@supports not (color:light-dark(#000,#fff)){.wbwarn{background:#ffeeda}}@supports not (color:light-dark(#000,#fff)){@media(prefers-color-scheme:dark){.wbwarn{background:#3b2512}}}.wbpan input{flex:1 1 130px;width:auto;min-height:44px;font-weight:800;letter-spacing:3px}.wbpan .nud{width:44px;padding:0;font-size:18px}
 </style>
 <main><div>
 <p class="tip" id="exnote" style="margin:0 8px 10px" hidden><b>This is an example.</b> Choose your own screenshot above, or tap Clear board to type one in.</p>
@@ -61,7 +61,7 @@ main .wbb{--n:15;margin-inline:0;display:grid;grid-template-columns:repeat(var(-
 <div class="scroll" id="strip" role="group" aria-label="Best moves" hidden></div>
 <p class="tip" id="wbtip">Tap the square where a word starts, then type the word.</p>
 <div class="wbpan" id="wbpan" hidden></div><div class="wbwarn" id="wbwarn" hidden></div><div class="wbpan" id="learnt" hidden></div>
-<div class="ln tools"><button class="chip" id="wbundo" hidden>Undo</button><button class="chip" id="wbclear">Clear board</button><button class="chip" id="wbex">Load example</button></div>
+<div class="ln tools"><button class="btn" id="game" hidden>Back to the game</button><button class="chip" id="wbundo" hidden>Undo</button><button class="chip" id="wbclear">Clear board</button><button class="chip" id="wbex">Load example</button></div>
 </div>
 <style>
 #wbr{font-weight:800;letter-spacing:8px;font-size:26px;margin-top:6px;min-height:58px;border:2px solid var(--acc)}#wbr::placeholder{letter-spacing:0;font-size:16px;text-transform:none;font-weight:500}
@@ -71,7 +71,7 @@ main .wbb{--n:15;margin-inline:0;display:grid;grid-template-columns:repeat(var(-
 .wbm[aria-pressed=true]{background:var(--soft);border-radius:14px 14px 0 0;border-top-color:transparent;padding-inline:14px}.wbx{background:var(--soft);border-radius:0 0 14px 14px;padding:0 14px 14px;display:grid;gap:10px}.sub{font-weight:700;font-size:14px;margin-top:4px}
 #wbmore{margin-top:8px}.val{display:block!important;text-align:right;font-weight:700!important;color:var(--link)!important}.why{margin:0;padding-left:18px;font-size:15px}.sc{margin-top:12px;gap:8px 16px}.sc label{display:flex;align-items:center;gap:8px}.sc input{width:84px;min-height:44px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);padding:8px 10px;font-weight:700}#sort{margin-top:16px}
 .wbm u{display:inline-block;text-decoration:none;font-weight:800;color:var(--link);margin-left:8px}
-#smart{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:baseline;width:calc(100% - 16px);text-align:left;border:0;border-radius:14px;background:light-dark(#17162a,#ffd45e);color:light-dark(#fff,#1d1600);padding:14px 16px;margin-top:14px}#smart small,#smart span{grid-column:1/-1;font-size:15px}#smart small{font-weight:800;color:light-dark(#ffd45e,#4a3a00)}#smart b{font-size:24px;font-weight:800;letter-spacing:1px}#smart em{font-style:normal;font-weight:800;font-size:20px}
+#smart{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:baseline;width:calc(100% - 16px);text-align:left;border:0;border-radius:14px;background:light-dark(#17162a,#ffd45e);color:light-dark(#fff,#1d1600);padding:14px 16px;margin-top:14px}@supports not (color:light-dark(#000,#fff)){#smart{background:#17162a;color:#fff}}@supports not (color:light-dark(#000,#fff)){@media(prefers-color-scheme:dark){#smart{background:#ffd45e;color:#1d1600}}}#smart small,#smart span{grid-column:1/-1;font-size:15px}#smart small{font-weight:800;color:light-dark(#ffd45e,#4a3a00)}@supports not (color:light-dark(#000,#fff)){#smart small{color:#ffd45e}}@supports not (color:light-dark(#000,#fff)){@media(prefers-color-scheme:dark){#smart small{color:#4a3a00}}}#smart b{font-size:24px;font-weight:800;letter-spacing:1px}#smart em{font-style:normal;font-weight:800;font-size:20px}
 .left{margin-top:24px}.left p{color:var(--mute);font-size:15px;margin-top:4px}.left .set{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-weight:700;color:var(--ink)}.left .set small{color:var(--mute);font-weight:700;font-size:14px}
 h2{font-size:19px}
 details{border-top:1.5px solid var(--line);margin-top:20px}details+details{margin-top:0}summary{min-height:52px;display:flex;align-items:center;font-weight:700;cursor:pointer}details ul{margin:0 0 14px;padding-left:20px}details li{margin-bottom:6px}textarea{min-height:76px;margin:6px 0 12px}
@@ -110,6 +110,8 @@ footer{border-top:1.5px solid var(--line);color:var(--mute);font-size:14px;paddi
 #sago{text-align:center;color:var(--mute);font-size:15px;margin:8px 0 10px}#sone .btn,#sask .btn{width:100%;min-height:56px;font-size:18px;border-radius:14px}#sone .chip,#smany .chip{width:100%;margin-top:8px}
 #shots label{display:flex;gap:10px;align-items:center;min-height:44px;margin-top:6px;font-weight:500;font-size:15px}#shots input{width:22px;height:22px;flex:none;accent-color:var(--acc)}
 #sgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#sgrid button{border:0;padding:0;border-radius:10px;overflow:hidden;background:var(--soft);aspect-ratio:9/16}#sgrid img{width:100%;height:100%;object-fit:cover;display:block}#sask p{margin-bottom:14px}
+/* "supports not" rules: older browsers, such as a phone whose web view was never updated. Same colours, square board */
+@supports not (aspect-ratio:1){.wbb button{height:calc((100vw - 50px)/var(--n))}#sgrid button{height:calc(min(100vw,420px)*.5)}}
 </style>
 <dialog id="shots" aria-labelledby="sh">
 <div class="top"><h2 id="sh">Your screenshots</h2><button class="chip" data-x>Close</button></div>

@@ -1,5 +1,6 @@
 // Brings up the newest screenshot by itself. You choose your Screenshots folder once; after that the app looks there, on your device, each time it's opened.
-// Needs Chrome 132 or later on Android (or Chrome or Edge on a computer). Elsewhere it stays hidden
+// Computers only (Chrome or Edge). On Android, Chrome stops responding when a page lists a folder with many files (crbug.com/376097630),
+// so there the app never touches the folder, and forgets one that was chosen in version 0.5
 const SHOTS=(()=>{
  const $=id=>document.getElementById(id),PIC=/\.(jpe?g|png|webp)$/i,get=k=>{try{return JSON.parse(localStorage.getItem('board-solver-shots')||'{}')[k]}catch(e){}},set=(k,v)=>{try{const o=JSON.parse(localStorage.getItem('board-solver-shots')||'{}');o[k]=v;localStorage.setItem('board-solver-shots',JSON.stringify(o))}catch(e){}};
  // the folder is remembered in the browser's own database: it's the only place that can hold one
@@ -35,7 +36,7 @@ const SHOTS=(()=>{
   dir=d;set('seen','');await db('readwrite',s=>s.put(d,'dir')).catch(()=>{});draw();look(true)}
  const draw=()=>{$('latest').hidden=!dir;$('folder').hidden=!!dir;$('drop').classList.toggle('second',!!dir);if(dir)$('paste').hidden=true};
  return{Q:null,seenNow:async()=>{try{if(dir&&await allowed(false)){const[f]=await newest(1);if(f)set('seen',f.name)}}catch(e){}},
-  async start(o){if(typeof showDirectoryPicker!=='function')return;solve=o.solve;SHOTS.Q=o.q;try{dir=await db('readonly',s=>s.get('dir'))||null}catch(e){}draw();
+  async start(o){if(typeof showDirectoryPicker!=='function')return;if(/Android/.test(navigator.userAgent)){if(localStorage.getItem('board-solver-shots')){localStorage.removeItem('board-solver-shots');db('readwrite',s=>s.delete('dir')).catch(()=>{})}return}solve=o.solve;SHOTS.Q=o.q;try{dir=await db('readonly',s=>s.get('dir'))||null}catch(e){}draw();
    $('pickdir').onclick=pick;$('latest').onclick=()=>look(true);$('suse').onclick=$('simgb').onclick=()=>use(list[0],ready);$('sother').onclick=()=>many(12);$('smore').onclick=()=>many(shown.length+18);$('schange').onclick=()=>{close();pick()};
    $('sok').onclick=()=>{close();look(true)};$('shots').onclose=()=>{free();$('simg').removeAttribute('src');$('sgrid').textContent=''};document.querySelectorAll('#shots [data-x]').forEach(b=>b.onclick=close);
    $('sauto').checked=!!get('auto');$('sauto').onchange=()=>set('auto',$('sauto').checked);

@@ -95,7 +95,7 @@ const wbSwaps=(rack,bag)=>{const r=[...rack],seen=new Map();for(let m=1;m<1<<r.l
 // Strategy: plays each good move forward many times. The unseen letters are dealt at random, the other player gives their best answer, then you take your next turn,
 // and the letters both of you would be left with are counted too. Once the bag is empty there's nothing to guess, so it plays the rest of the game out.
 // lead = your points minus theirs, if known: then it goes for the best chance of winning instead of the most points
-async function wbSmart({n,b,bon,rack,moves,level=1,lead=null},T,rest,tell){
+async function wbSmart({n,b,bon,rack,moves,level=1,lead=null,limit=5000},T,rest,tell){
  if(n!==15||!rack)return null;
  const unseen=wbUnseen(b,rack),mine=[...rack],endgame=unseen.length<=7;if(b.filter(Boolean).length+rack.length+unseen.length!==104||!unseen.length)return null;
  const pick=new Set(moves.slice(0,endgame?22:10));[...moves].slice(0,200).map(m=>[m.score+wbKeep(wbUse(mine,m.put)),m]).sort((x,y)=>y[0]-x[0]).slice(0,endgame?10:11).forEach(x=>pick.add(x[1]));
@@ -120,9 +120,9 @@ async function wbSmart({n,b,bon,rack,moves,level=1,lead=null},T,rest,tell){
   const u2=over?0:bag.length+(turn?me:you).length,win=lead===null?0:wbPhi((lead+diff-(over||!bag.length?0:turn?19:-19))/wbSwing(bag.length?u2:0));
   return{diff,reply,next,win}};
  // look at every move a little, drop the weaker ones, then look harder at the rest
- const plan=endgame?[[99,1]]:[[99,5],[9,7],[4,12]].map(([a,k])=>[a,Math.round(k*level)]);let done=0;const total=plan.reduce((s,[a,k])=>s+Math.min(a+1,live.length)*k,0),rank=(x,y)=>y.obj/y.k-x.obj/x.k||y.rel/y.k-x.rel/x.k;
+ const plan=endgame?[[99,1]]:[[99,5],[9,7],[4,12]].map(([a,k])=>[a,Math.round(k*level)]);const t0=performance.now(),share=[.3,.65,1];let done=0,step=0;const total=plan.reduce((s,[a,k])=>s+Math.min(a+1,live.length)*k,0),rank=(x,y)=>y.obj/y.k-x.obj/x.k||y.rel/y.k-x.rel/x.k;
  for(const[keep,k]of plan){if(live.length>keep){live=live.slice().sort(rank);live=live.slice(0,keep);if(!live.includes(top))live.push(top)}
-  for(let j=0;j<k;j++){const u=deal(),z=play(top,u);for(const c of live){if(rest&&await rest())return null;const r=c===top?z:play(c,u);const df=r.diff-z.diff,ob=lead===null?df:100*(r.win-z.win)+.02*df;c.rel+=df;c.sq+=df*df;c.obj+=ob;c.oq+=ob*ob;c.win+=r.win;c.reply+=r.reply;c.next+=r.next;c.k++;if(tell&&++done%5===0)tell(Math.min(1,done/total))}}}
+  const until=t0+limit*share[step++];for(let j=0;j<k&&(j<3||performance.now()<until);j++){const u=deal(),z=play(top,u);for(const c of live){if(rest&&await rest())return null;const r=c===top?z:play(c,u);const df=r.diff-z.diff,ob=lead===null?df:100*(r.win-z.win)+.02*df;c.rel+=df;c.sq+=df*df;c.obj+=ob;c.oq+=ob*ob;c.win+=r.win;c.reply+=r.reply;c.next+=r.next;c.k++;if(tell&&++done%5===0)tell(Math.min(1,done/total))}}}
  // how unsure the average still is. If nothing is clearly better than the highest score, take the points
  const err=(sum,sq,k)=>k<2?0:Math.sqrt(Math.max(0,sq/k-(sum/k)**2)/(k-1));
  live=live.slice().sort(rank);if(live[0]!==top&&!top.m.swap&&live[0].obj/live[0].k<err(live[0].obj,live[0].oq,live[0].k))live=[top,...live.filter(c=>c!==top)];

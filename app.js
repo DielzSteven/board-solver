@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let CL=[],RL=[];
+let CL=[],RL=[],wbHold=/[?&]shared\b/.test(location.search); // opened by a shared screenshot: wait for it instead of solving the last board
 const LEVEL=3; // how hard Smart pick thinks
 const wbList=t=>[...new Set(String(t||'').toUpperCase().split(/[^A-Z]+/).filter(w=>w.length>1&&w.length<16))];
 const wbNum=v=>v===''||v==null||!Number.isFinite(+v)?null:Math.max(0,Math.min(2000,Math.round(+v)));
@@ -144,7 +144,7 @@ $('wbyes').onchange=$('wbno').onchange=()=>{WB.no=wbList($('wbno').value);WB.yes
 $('wbr').value=WB.r;wbScores();wbLists();if(WB.ex)wbExample();else wbDraw();
 // the word list
 const unpack=s=>{let p='';return s.split(' ').map(t=>p=p.slice(0,parseInt(t[0],36))+t.slice(1))};
-function loadWords(){$('wbst').textContent='Loading the word list…';fetch('dict.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(([c,r])=>{CL=unpack(c);RL=unpack(r);wbGrow();wbSolve()}).catch(()=>{$('wbst').innerHTML='The word list did not load. <button class="chip" id="again">Try again</button>';$('again').onclick=loadWords})}
+function loadWords(){$('wbst').textContent='Loading the word list…';fetch('dict.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(([c,r])=>{CL=unpack(c);RL=unpack(r);wbGrow();if(!wbHold)wbSolve()}).catch(()=>{$('wbst').innerHTML='The word list did not load. <button class="chip" id="again">Try again</button>';$('again').onclick=loadWords})}
 loadWords();
 // ---- read a screenshot ----
 let scanNo=0;
@@ -173,16 +173,15 @@ if('serviceWorker'in navigator&&/(^localhost|\.github\.io)$/.test(location.hostn
  link('manifest','manifest.webmanifest');link('apple-touch-icon','icons/apple-180.png');navigator.serviceWorker.register('sw.js').catch(()=>{});
  let ask=null;const tell=(t,b)=>{$('link').hidden=false;$('linkt').innerHTML=t;$('linkb').hidden=!b};
  if(ios)tell(app?'After a screenshot, tap its preview, then Share and Copy. Come back here and tap Paste screenshot.':'<b>Add it to your phone.</b> Tap your browser\'s Share button, then Add to Home Screen.',false);
- else if(app&&/Android/.test(navigator.userAgent))tell('After a screenshot, tap Share (or Send) and choose Board Solver. It reads the board straight away.',false);
- if(typeof showDirectoryPicker==='function'&&app)$('link').hidden=true;
+ else if(app&&/Android/.test(navigator.userAgent))tell('<b>Quickest way:</b> after a screenshot, tap Send (or Share) under its preview, then Board Solver. It solves straight away, with no list to pick from.',false);
  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;tell('<b>Link it to your game.</b> Install it, then share a screenshot to Board Solver and it reads the board straight away.',true)});
- addEventListener('appinstalled',()=>tell('Installed. After a screenshot, tap Share (or Send) and choose Board Solver.',false));
+ addEventListener('appinstalled',()=>tell('<b>Installed.</b> After a screenshot, tap Send (or Share) under its preview, then Board Solver.',false));
  $('linkb').onclick=()=>{if(ask){ask.prompt();ask=null;$('linkb').hidden=true}};
  // copy a screenshot, then one tap here
  if(navigator.clipboard&&navigator.clipboard.read){$('paste').hidden=false;$('paste').onclick=async()=>{try{for(const it of await navigator.clipboard.read()){const t=it.types.find(x=>/^image\//.test(x));if(t)return scanBoard(await it.getType(t))}$('scst').textContent='There\'s no picture to paste. Copy your screenshot first.'}catch(e){$('scst').textContent='Your phone didn\'t allow pasting. Choose the screenshot instead.'}}}
  // a screenshot shared from the game is read at once
  const shared=async()=>{const c=await caches.open('board-solver'),k=new URL('shared-screenshot',location.href.split(/[?#]/)[0]).href,r=await c.match(k);if(!r)return;await c.delete(k);await scanBoard(await r.blob());$('wbb').scrollIntoView({block:'start'})},wasShared=/[?&]shared\b/.test(location.search);
- if(wasShared){history.replaceState(null,'',location.pathname);shared().catch(()=>{})}
+ if(wasShared){history.replaceState(null,'',location.pathname);shared().catch(()=>{}).finally(()=>{if(wbHold){wbHold=false;if(!wbAll.length)wbSolve()}})}
  SHOTS.start({q:WBQ,shared:wasShared,solve:async(f,r)=>{scrollTo(0,0);await scanBoard(f,r);if(/^Read/.test($('scst').textContent))$('wbb').scrollIntoView({block:'start'})}});
  // it opens from the copy on this device, then checks for a newer version
  navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='updated')$('upd').hidden=false});$('upd').onclick=()=>location.reload();

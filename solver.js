@@ -1,8 +1,10 @@
 // Finds moves on a tile board, scores them, and looks ahead to pick the strongest
 const WBV={A:1,B:4,C:4,D:2,E:1,F:4,G:3,H:3,I:1,J:10,K:5,L:2,M:4,N:2,O:1,P:4,Q:10,R:1,S:1,T:1,U:2,V:5,W:4,X:8,Y:3,Z:10},WBVAL=[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(c=>WBV[c]),WBALL=35;
 // the top-left quarter of each board, middle row and column included. The rest is a mirror image. d=DL t=TL D=DW T=TW
-const WBQ={15:['...T..t.','..d..D..','.d..d...','T..t...D','..d...d.','.D...t..','t...d...','...D....'],11:['t.T...','.D...D','T.t.d.','...t..','..d...','.D....']};
-const wbBonus=n=>{const h=(n-1)/2,m={'.':'',d:'DL',t:'TL',D:'DW',T:'TW'};return Array.from({length:n*n},(_,i)=>{const r=Math.floor(i/n),c=i%n;return m[WBQ[n][r>h?n-1-r:r][c>h?n-1-c:c]]})};
+// a quarter of each layout (the rest is mirrored). S is the Superscore board: W = QW, L = QL, M = a ? square (a surprise, no bonus of its own)
+const WBQ={15:['...T..t.','..d..D..','.d..d...','T..t...D','..d...d.','.D...t..','t...d...','...D....'],11:['t.T...','.D...D','T.t.d.','...t..','..d...','.D....'],
+ S:['..W...L.','.M...T..','W...d...','...M...D','..d...t.','.T...M..','L...t...','...D....']};
+const wbBonus=(n,lay=n)=>{const h=(n-1)/2,m={'.':'',d:'DL',t:'TL',D:'DW',T:'TW',W:'QW',L:'QL',M:'MY'},Q=WBQ[lay]||WBQ[n];return Array.from({length:n*n},(_,i)=>{const r=Math.floor(i/n),c=i%n;return m[Q[r>h?n-1-r:r][c>h?n-1-c:c]]})};
 // words as a letter tree: kid = first next letter, sib = the next choice at the same spot, end = 1 common word, 2 less common
 function wbTree(com,rar){
  const rare=new Set(rar),ws=[...new Set([...com,...rar])].sort();let size=1,p='';
@@ -17,7 +19,8 @@ function wbTree(com,rar){
 // b = squares ('' empty, 'A' a tile, 'a' a blank tile standing for A)
 // what each empty square allows because of the letters on its other two sides, and what those letters are worth. Worked out once per board
 // pts (optional): {cell:[points of a tile on the board, when it's worth more than usual], rack:{letter:points}, tiles:[[letter or ?, points or null], one per rack tile]}. ice (optional): squares your opponent can't play on
-const wbLM=x=>x==='DL'?2:x==='TL'?3:x==='QL'?4:1,wbWM=x=>x==='DW'?2:x==='TW'?3:x==='QW'?4:1;
+// a ? square becomes a random bonus when you play on it, from DL up to QW. It's counted as DL, the least it can give
+const wbLM=x=>x==='DL'||x==='MY'?2:x==='TL'?3:x==='QL'?4:1,wbWM=x=>x==='DW'?2:x==='TW'?3:x==='QW'?4:1;
 function wbPrep(n,b,bon,T,pts){
  const N=n*n,L=new Int8Array(N),val=new Uint8Array(N),lm=new Uint8Array(N),wm=new Uint8Array(N),cv=pts&&pts.cell,lv=WBVAL.slice();let empty=true;
  if(pts&&pts.rack)for(const c in pts.rack)if(c!=='?')lv[c.charCodeAt(0)-65]=pts.rack[c];const bv=pts&&pts.rack&&pts.rack['?']||0; // a blank can be boosted too

@@ -1,0 +1,98 @@
+12-18 02:54:28.217  1996  5818 I MediaProvider: Invalidating LocalCallingIdentity cache for package io.github.dielzsteven.boardsolver.beta. Reason: op android:read_external_storage
+12-18 02:54:28.217  1996  5818 I MediaProvider: Invalidating LocalCallingIdentity cache for package io.github.dielzsteven.boardsolver.beta. Reason: op android:read_external_storage
+12-18 02:54:28.224   513   571 V BackupManagerService: [UserID:0] restoreAtInstall pkg=io.github.dielzsteven.boardsolver.beta token=1 restoreSet=0
+12-18 02:54:28.259   715   715 D AvrcpMediaPlayerList: Name of package changed: io.github.dielzsteven.boardsolver.beta
+12-18 02:54:28.259  1996  1996 I MediaProvider: Invalidating LocalCallingIdentity cache for package io.github.dielzsteven.boardsolver.beta. Reason: package android.intent.action.PACKAGE_ADDED
+12-18 02:54:28.272   513   555 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:io.github.dielzsteven.boardsolver.beta flg=0x4000010 (has extras) } to com.google.android.packageinstaller/com.android.packageinstaller.PackageInstalledReceiver
+12-18 02:54:28.272   513   555 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:io.github.dielzsteven.boardsolver.beta flg=0x4000010 (has extras) } to com.google.android.gms/.games.chimera.GamesSystemBroadcastReceiverProxy
+12-18 02:54:28.272   513   555 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:io.github.dielzsteven.boardsolver.beta flg=0x4000010 (has extras) } to com.google.android.gms/.gass.chimera.PackageChangeBroadcastReceiver
+12-18 02:54:28.272   513   555 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:io.github.dielzsteven.boardsolver.beta flg=0x4000010 (has extras) } to com.google.android.gms/.chimera.GmsIntentOperationService$PersistentTrustedReceiver
+12-18 02:54:28.272   513   555 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:io.github.dielzsteven.boardsolver.beta flg=0x4000010 (has extras) } to com.google.android.googlequicksearchbox/com.google.android.apps.gsa.googlequicksearchbox.GelStubAppWatcher
+12-18 02:54:28.272   513   555 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:io.github.dielzsteven.boardsolver.beta flg=0x4000010 (has extras) } to com.google.android.ims/.receivers.RcsAutoStartReceiver
+12-18 02:54:28.273  1638  1638 I GsaVoiceInteractionSrv: O received Intent { act=android.intent.action.PACKAGE_ADDED dat=package:io.github.dielzsteven.boardsolver.beta flg=0x4000010 (has extras) }
+12-18 02:54:28.357  1173  6508 W GCM     : Unexpected forwarded intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:io.github.dielzsteven.boardsolver.beta flg=0x4000010 cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) }
+12-18 02:54:28.363  1173  6499 W GCM     : Unexpected forwarded intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:io.github.dielzsteven.boardsolver.beta flg=0x4000010 cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) }
+12-18 02:54:28.391  1319  6522 I ChromeSync: [Sync,SyncIntentOperation] Handling the intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:io.github.dielzsteven.boardsolver.beta flg=0x4000010 cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }.
+12-18 02:54:28.434  1319  4817 I FontsPackageChangeOp: Package io.github.dielzsteven.boardsolver.beta has no metadata
+12-18 02:54:28.443  1319  6522 I ChromeSync: [Persistence,AffiliationManager] One of affiliation or grouping data for android://BzTQb7bHFc1UCyvCAX9UsAwc1tHISDgyyWvCTKB50JkrO99gmtCPIbGJy1zaVH43kKK1a01idjqaiZRIwZuJYA==@io.github.dielzsteven.boardsolver.beta/ was not found. Marking affiliation data as stale...
+12-18 02:54:28.616   513  1798 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=io.github.dielzsteven.boardsolver.beta/io.github.dielzsteven.boardsolver.MainActivity} from uid 2000
+12-18 02:54:28.660   513   556 I ActivityManager: Start proc 6560:io.github.dielzsteven.boardsolver.beta/u0a167 for pre-top-activity {io.github.dielzsteven.boardsolver.beta/io.github.dielzsteven.boardsolver.MainActivity}
+12-18 02:54:28.918   513   556 I ActivityManager: Start proc 6589:com.google.android.webview:webview_service/u0a144 for service {com.google.android.webview/org.chromium.android_webview.services.VariationsSeedServer}
+12-18 02:54:28.993   513   556 I ActivityManager: Start proc 6613:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {io.github.dielzsteven.boardsolver.beta/org.chromium.content.app.SandboxedProcessService0:0}
+12-18 02:54:29.005  6560  6560 E chromium: [ERROR:filesystem_posix.cc(62)] mkdir /data/user/0/io.github.dielzsteven.boardsolver.beta/cache/WebView/Crashpad: No such file or directory (2)
+12-18 02:54:29.038  6560  6560 I TetheringManager: registerTetheringEventCallback:io.github.dielzsteven.boardsolver.beta
+12-18 02:54:29.048  6560  6632 W chromium: [WARNING:dns_config_service_posix.cc(341)] Failed to read DnsConfig.
+12-18 02:54:29.740   513   554 D ArtManagerInternalImpl: /data/misc/iorapd/io.github.dielzsteven.boardsolver.beta/15/io.github.dielzsteven.boardsolver.MainActivity/compiled_traces/compiled_trace.pb doesn't exist
+12-18 02:54:29.807   513   554 I ActivityTaskManager: Displayed io.github.dielzsteven.boardsolver.beta/io.github.dielzsteven.boardsolver.MainActivity: +1s123ms
+12-18 02:54:33.673   439  6556 I iorapd  : Perfetto TraceBuffer saved to file: /data/misc/iorapd/io.github.dielzsteven.boardsolver.beta/15/io.github.dielzsteven.boardsolver.MainActivity/raw_traces/1797562473670113852.perfetto_trace.pb
+12-18 02:54:34.076   513   571 I AppsFilter: interaction: PackageSetting{81cfbd7 io.github.dielzsteven.boardsolver.beta/10167} -> PackageSetting{519dbd0 com.google.android.googlequicksearchbox/10123} BLOCKED
+12-18 02:54:40.409  6793  6793 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-18 02:54:40.413  6793  6793 I AndroidRuntime: Using default boot image
+12-18 02:54:40.413  6793  6793 I AndroidRuntime: Leaving lock profiling enabled
+12-18 02:54:40.492  6793  6793 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-18 02:54:41.515  6793  6793 D AndroidRuntime: Shutting down VM
+12-18 02:54:41.993  6814  6814 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-18 02:54:41.995  6814  6814 I AndroidRuntime: Using default boot image
+12-18 02:54:41.995  6814  6814 I AndroidRuntime: Leaving lock profiling enabled
+12-18 02:54:42.057  6814  6814 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-18 02:54:42.062  6814  6814 D AndroidRuntime: Shutting down VM
+12-18 02:54:42.073   758   758 V GrantPermissionsActivity: Logged buttons presented and clicked permissionGroupName=android.permission-group.STORAGE uid=10167 package=io.github.dielzsteven.boardsolver.beta presentedButtons=9 clickedButton=1 sessionId=5735268287181304796
+12-18 02:54:42.076  1996  6266 I MediaProvider: Invalidating LocalCallingIdentity cache for package io.github.dielzsteven.boardsolver.beta. Reason: op android:read_external_storage
+12-18 02:54:42.088   758   758 V GrantPermissionsActivity: Permission grant result requestId=5735268287181304796 callingUid=10167 callingPackage=io.github.dielzsteven.boardsolver.beta permission=android.permission.READ_EXTERNAL_STORAGE isImplicit=false result=4
+12-18 02:54:45.491  6848  6848 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-18 02:54:45.493  6848  6848 I AndroidRuntime: Using default boot image
+12-18 02:54:45.493  6848  6848 I AndroidRuntime: Leaving lock profiling enabled
+12-18 02:54:45.562  6848  6848 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+12-18 02:54:45.572  6848  6848 D AndroidRuntime: Shutting down VM
+12-18 02:54:56.754  6912  6912 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-18 02:54:56.756  6912  6912 I AndroidRuntime: Using default boot image
+12-18 02:54:56.756  6912  6912 I AndroidRuntime: Leaving lock profiling enabled
+12-18 02:54:56.803  6912  6912 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-18 02:54:56.810  6912  6912 D AndroidRuntime: Shutting down VM
+12-18 02:54:58.339  6938  6938 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-18 02:54:58.340  6938  6938 I AndroidRuntime: Using default boot image
+12-18 02:54:58.340  6938  6938 I AndroidRuntime: Leaving lock profiling enabled
+12-18 02:54:58.408  6938  6938 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+12-18 02:54:58.419  6938  6938 D AndroidRuntime: Shutting down VM
+12-18 02:54:59.862   513   812 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=io.github.dielzsteven.boardsolver.beta/io.github.dielzsteven.boardsolver.MainActivity} from uid 2000
+12-18 02:55:00.205   513   554 D ArtManagerInternalImpl: /data/misc/iorapd/io.github.dielzsteven.boardsolver.beta/15/io.github.dielzsteven.boardsolver.MainActivity/compiled_traces/compiled_trace.pb doesn't exist
+12-18 02:55:02.233  6560  6560 I chromium: [INFO:CONSOLE(0)] "An <img> element was lazyloaded with loading=lazy, but had no dimensions specified. Specifying dimensions improves performance. See https://crbug.com/954323", source: https://boardsolver.app/index.html (0)
+12-18 02:55:07.842  6996  6996 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-18 02:55:07.855  6996  6996 I AndroidRuntime: Using default boot image
+12-18 02:55:07.856  6996  6996 I AndroidRuntime: Leaving lock profiling enabled
+12-18 02:55:08.020  6996  6996 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-18 02:55:08.209  6996  6996 D AndroidRuntime: Shutting down VM
+12-18 02:55:10.276  7013  7013 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-18 02:55:10.278  7013  7013 I AndroidRuntime: Using default boot image
+12-18 02:55:10.278  7013  7013 I AndroidRuntime: Leaving lock profiling enabled
+12-18 02:55:10.454  7013  7013 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-18 02:55:10.465  7013  7013 D AndroidRuntime: Shutting down VM
+12-18 02:55:11.959   513  2334 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=io.github.dielzsteven.boardsolver.beta/io.github.dielzsteven.boardsolver.MainActivity} from uid 2000
+12-18 02:55:12.510   513   554 D ArtManagerInternalImpl: /data/misc/iorapd/io.github.dielzsteven.boardsolver.beta/15/io.github.dielzsteven.boardsolver.MainActivity/compiled_traces/compiled_trace.pb doesn't exist
+12-18 02:55:15.044  7045  7045 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-18 02:55:15.045  7045  7045 I AndroidRuntime: Using default boot image
+12-18 02:55:15.045  7045  7045 I AndroidRuntime: Leaving lock profiling enabled
+12-18 02:55:15.100  7045  7045 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-18 02:55:15.103  7045  7045 D AndroidRuntime: Shutting down VM
+12-18 02:55:19.113  7124  7124 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-18 02:55:19.114  7124  7124 I AndroidRuntime: Using default boot image
+12-18 02:55:19.114  7124  7124 I AndroidRuntime: Leaving lock profiling enabled
+12-18 02:55:19.190  7124  7124 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+12-18 02:55:19.197  7124  7124 D AndroidRuntime: Shutting down VM
+12-18 02:55:19.779  7145  7145 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-18 02:55:19.791  7145  7145 I AndroidRuntime: Using default boot image
+12-18 02:55:19.791  7145  7145 I AndroidRuntime: Leaving lock profiling enabled
+12-18 02:55:19.915  7145  7145 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+12-18 02:55:19.935  7145  7145 D AndroidRuntime: Shutting down VM
+12-18 02:55:20.717   513  1824 I ActivityTaskManager: START u0 {act=android.intent.action.SEND typ=image/jpeg flg=0x10000001 cmp=io.github.dielzsteven.boardsolver.beta/io.github.dielzsteven.boardsolver.MainActivity (has extras)} from uid 2000
+12-18 02:55:23.856  7188  7188 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-18 02:55:23.858  7188  7188 I AndroidRuntime: Using default boot image
+12-18 02:55:23.858  7188  7188 I AndroidRuntime: Leaving lock profiling enabled
+12-18 02:55:23.969  7188  7188 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-18 02:55:24.127  7188  7188 D AndroidRuntime: Shutting down VM
+12-18 02:55:24.596  7207  7207 D Documents: shouldRestrictStorageAccessFramework = true, packageName = io.github.dielzsteven.boardsolver.beta
+12-18 02:55:28.500  7346  7346 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-18 02:55:28.501  7346  7346 I AndroidRuntime: Using default boot image
+12-18 02:55:28.501  7346  7346 I AndroidRuntime: Leaving lock profiling enabled
+12-18 02:55:28.547  7346  7346 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-18 02:55:28.573  7346  7346 D AndroidRuntime: Shutting down VM

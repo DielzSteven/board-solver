@@ -176,7 +176,7 @@ async function readBoard(file,quarters,dim){
   if(t.ds>=GOOD)soft.push(cells.length);bon[cells.length]='';cells.push(t.ch)}
  if(bon[(n*n-1)/2]==='?')bon[(n*n-1)/2]=''; // the purple start square
  const ice=underLayers(n,cells,bon,mc);
- // event games (the pink board, Superscore) show how many moves you have left just above the board, on the left: "5 Moves". Normal games show other things there
+ // event games (the 11 by 11 boards: 5 moves each; Superscore: 10 each) show how many moves you have left just above the board, on the left: "5 Moves". Normal games show other things there
  const moves=(()=>{const top=y0-.5*p,q=W;
   const at=yc=>{const pv=[];for(let j=Math.round(yc-.005*q);j<=yc+.005*q;j++)for(let i=Math.round(.012*q);i<.03*q;i++){const k=(j*W+i)*4;pv.push([D[k],D[k+1],D[k+2]])}if(!pv.length)return null;
    const pc=[0,1,2].map(z=>median(pv.map(x=>x[z]))),a=0,b=Math.max(0,Math.round(yc-.032*q)),c=Math.round(.45*q),d=Math.min(H,Math.round(yc+.032*q)),w=c-a,h=d-b;if(h<10)return null;
@@ -206,7 +206,7 @@ async function readBoard(file,quarters,dim){
  const placed=/10+1/.test(used);
  // the board runs off the sides of the picture when it's zoomed in
  const zoomed=x0-.5*p<-.02*W||x0+(n-.5)*p>1.02*W;
- return{n,cells,rack,soft,scores,placed,used,zoomed,vals,rv,bon,ice,lay:best.lay,moves,vd,rd,bd,mc:self.VDUMP!==undefined?mc.map(m=>m&&m.map(Math.round)):undefined,geo:[x0/W,y0/W,p/W]};
+ return{n,cells,rack,soft,scores,placed,used,zoomed,vals,rv,bon,ice,lay:best.lay,moves:moves&&moves<=(n===11?5:best.lay==='S'?10:20)?moves:null,vd,rd,bd,mc:self.VDUMP!==undefined?mc.map(m=>m&&m.map(Math.round)):undefined,geo:[x0/W,y0/W,p/W]};
 }
 const DIMS=[[.394,[7,34,62]],[.245,[0,11,50]]];
 // a dimmed screen is only tried when the normal reading finds no board

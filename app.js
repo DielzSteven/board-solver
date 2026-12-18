@@ -26,7 +26,7 @@ const wbFromScan=o=>{const n=o.n;WB.lay[n]=o.lay==='S'?'S':n;const std=wbBonus(n
  if(o.bon)for(let i=0;i<n*n;i++){if(o.cells[i])continue;const k=o.bon[i];if(k==='?'){unk++;continue}if(k===undefined)continue;q[i]=k;if(k==='CT')ct++;else if(k!==std[i])moved++}
  WB.q[n]=q;WB.ice[n]=(o.ice||[]).filter(i=>i>=0&&i<n*n);WB.v[n]={};const up=[];(o.vals||[]).forEach((p,i)=>{if(p&&o.cells[i]&&o.cells[i]<'a'){WB.v[n][i]=[o.cells[i],p];up.push(o.cells[i]+' '+p)}});
  WB.rt=[];(o.rv||[]).forEach((p,j)=>{const c=o.rack[j];if(p&&c){WB.rt.push([c,p]);up.push((c==='?'?'blank':c)+' '+p)}});
- WB.ml=o.moves||null;let t=WB.lay[n]==='S'?'Superscore board. ':'';if(o.moves)t+=o.moves===1?'Your last move, so Smart pick goes for points. ':`${o.moves} moves left. `;if(up.length)t+=`Letters worth more than usual: ${up.join(', ')}. `;
+ WB.ml=o.moves||null;let t=WB.lay[n]==='S'?'Superscore board. ':'';const all=n===11?5:WB.lay[n]==='S'?10:0;if(o.moves)t+=o.moves===1?'Your last move, so Smart pick goes for points. ':`${o.moves}${all?` of ${all}`:''} moves left. `;if(up.length)t+=`Letters worth more than usual: ${up.join(', ')}. `;
  if(moved)t+='This board has its own bonus squares, so I used the ones in the picture. ';if(ct)t+=`${ct} CT square${ct>1?'s give':' gives'} no bonus. `;
  if(WB.ice[n].length)t+=`${WB.ice[n].length} frozen squares (shown in blue). `;
  if(unk)t+=`${unk} square${unk>1?'s have a colour':' has a colour'} I don't know yet, so check them with Change bonus squares (under Board size and bonus squares). `;return t};

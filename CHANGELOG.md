@@ -2,6 +2,14 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.8 · 18 Dec 2026: tested on 164 of your screenshots
+- **Tested** every Words With Friends screenshot from two days of play: 137 boards, 25 other game screens and 2 special cases. Every board, rack, blank and score is now read correctly. Where the same game appeared twice, every move's points matched the game's score change.
+- **Fixed** scores misread at full phone size: bits of the avatar, back arrow or key icon were taken for digits. 319 was read as 4, 86 as 861 and 147 as 1471. Only shapes that match the game's own digits are kept now.
+- **Added** about 100 words the game accepted on your boards that the word list didn't have, such as ZOUK, DROID, BENTO, OUTIE, TFW and EEW.
+- **Added** a message when letters are placed on the board but not played yet. Before, those letters were read as part of the board. It asks you to tap Recall first.
+- **Added** a message when the board is zoomed in and part of it is cut off.
+- **Checked** that the dice "Roll" mode, Guess the Word and other screens are turned down as not being a board. The pink special-event board (11 by 11) reads correctly.
+
 ## 0.7 · 17 Dec 2026: an Android app, and scores read properly on phones
 - **Added** an Android app (test version). Your newest screenshot pops up by itself when you open it, come back to it, or take a screenshot. One tap solves it. **Other screenshots** shows the rest, and Back or Close cancels. It asks Android for the newest few pictures instead of opening the folder, so a big folder can't freeze it. It has no internet access.
 - **Fixed** scores with a 1 in them being misread on Android phones: 319 was read as 3, which made the win chance wrong. The scanner now carries the game's own digit shapes instead of relying on the device's fonts.

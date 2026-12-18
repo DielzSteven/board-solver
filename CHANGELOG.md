@@ -2,6 +2,14 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.13 · 18 Dec 2026: boosted letters checked on your examples, and dimmed screens
+- **Tested** on 8 screenshots of pink boards with boosted letters. Every boost the game made was +1 point (Z 10 to 11, K 5 to 6, R 1 to 2 and so on), and all of them are read now: 10 on the board and 18 in the rack.
+- **Fixed** missing boosted rack letters. A boosted rack tile shows its points in a cream circle, and the circle itself is now the sign: 27–29% of the corner is cream on a boosted tile and 0% on a normal one.
+- **Fixed** missing boosted board letters such as V 6. A board tile now counts as boosted when its number clearly looks more like "usual + 1" than its usual value. The app also learnt a real 6 from your V and K tiles (and a 9, which is the same shape turned over).
+- **Checked** again on 398 normal boards: 0 of 25,749 board tiles and 0 of 2,292 rack tiles were taken for boosted.
+- **Added** boosted blanks. A blank in a cream circle is worth 1 point, and moves using it count that point.
+- **Added** reading of dimmed screenshots. While a CT is placing its new squares, the game darkens the whole screen. The app now takes the darkening off and reads the board, including the new squares (for example the TW that appeared under a CT).
+
 ## 0.12 · 18 Dec 2026: boosted letters, the pink board's own squares, CT and Frozen
 - **Added** reading of the points printed on each tile, on the board and in your rack, so a letter worth more than usual (for example D boosted from 2) is scored at its real value. It was taught on 5,600 tile numbers from 70 of your boards. Tested on 398 other boards, it never once mistook a normal tile for a boosted one. A boosted tile shows its points in a small red badge on the board, and the message after a scan lists them.
 - **Added** reading of the bonus squares from the picture, instead of assuming where they are. The pink 11 by 11 board has its own layout: for example, the third row has DL squares where the usual 11 by 11 board has TL. Those boards are now scored on the squares they really have. On 72 normal boards every empty square matched the usual layout.

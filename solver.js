@@ -20,7 +20,7 @@ function wbTree(com,rar){
 const wbLM=x=>x==='DL'?2:x==='TL'?3:x==='QL'?4:1,wbWM=x=>x==='DW'?2:x==='TW'?3:x==='QW'?4:1;
 function wbPrep(n,b,bon,T,pts){
  const N=n*n,L=new Int8Array(N),val=new Uint8Array(N),lm=new Uint8Array(N),wm=new Uint8Array(N),cv=pts&&pts.cell,lv=WBVAL.slice();let empty=true;
- if(pts&&pts.rack)for(const c in pts.rack)lv[c.charCodeAt(0)-65]=pts.rack[c];
+ if(pts&&pts.rack)for(const c in pts.rack)if(c!=='?')lv[c.charCodeAt(0)-65]=pts.rack[c];const bv=pts&&pts.rack&&pts.rack['?']||0; // a blank can be boosted too
  for(let i=0;i<N;i++){const c=b[i];L[i]=c?c.toUpperCase().charCodeAt(0)-65:-1;if(c){empty=false;val[i]=c<'a'?(cv&&cv[i]||WBVAL[L[i]]):0}const x=bon[i];lm[i]=wbLM(x);wm[i]=wbWM(x)}
  const dirs=[0,1].map(d=>{const go=d?n:1,side=d?1:n,mask=new Int32Array(N).fill(-1),sum=new Int32Array(N).fill(-1),near=new Uint8Array(N);
   for(let i=0;i<N;i++){if(L[i]>=0)continue;
@@ -33,9 +33,9 @@ function wbPrep(n,b,bon,T,pts){
    let m=0;if(ok)for(let e=T.kid[nd];e;e=T.sib[e]){let y=e;for(let x=i+side;x<=z&&y;x+=side)y=T.step(y,L[x]);if(y&&T.end[y])m|=1<<T.ch[e]}
    mask[i]=m;sum[i]=s}
   return{go,mask,sum,near}});
- return{n,L,val,lm,wm,dirs,lv}}
+ return{n,L,val,lm,wm,dirs,lv,bv}}
 // tries every move that starts on one line. out(score,line,start,d,put,length,node) is called for each
-function wbLine(P,T,have,hand,d,line,out,lv=P.lv,ice=null){
+function wbLine(P,T,have,hand,d,line,out,lv=P.lv,ice=null,bv=lv===P.lv?P.bv:0){
  const{n,L,val,lm,wm}=P,{go,mask,sum,near}=P.dirs[d],{ch,end,kid,sib,step}=T,base=d?line:line*n,put=[];let x=0,s=0;
  const walk=(nd,k,used,main,mult,extra)=>{
   const i=base+k*go,open=k<n&&L[i]<0;
@@ -45,7 +45,7 @@ function wbLine(P,T,have,hand,d,line,out,lv=P.lv,ice=null){
   if(used===hand||ice&&ice[i])return;const mk=mask[i],sm=sum[i],w=wm[i];
   for(let e=kid[nd];e;e=sib[e]){const l=ch[e];if(!(mk>>l&1))continue;
    if(have[l]){const v=lv[l]*lm[i];have[l]--;put.push(i*64+l);walk(e,k+1,used+1,main+v,mult*w,extra+(sm>=0?(sm+v)*w:0));put.pop();have[l]++}
-   if(have[26]){have[26]--;put.push(i*64+32+l);walk(e,k+1,used+1,main,mult*w,extra+(sm>=0?sm*w:0));put.pop();have[26]++}}};
+   if(have[26]){const v=bv*lm[i];have[26]--;put.push(i*64+32+l);walk(e,k+1,used+1,main+v,mult*w,extra+(sm>=0?(sm+v)*w:0));put.pop();have[26]++}}};
  for(s=0;s<n;s++){
   if(s>0&&L[base+(s-1)*go]>=0)continue;
   // how many tiles until the word touches something? Skip starts that can't get there
@@ -73,7 +73,7 @@ function wbWords(n,b,bon,put,d,pts){
  const cv=pts&&pts.cell,rv=pts&&pts.rack||{};
  const nb=b.slice(),at=new Set(put.map(p=>p[0]));put.forEach(([i,c])=>nb[i]=c);const out=[];
  const run=(i,d)=>{const go=d?n:1,L=x=>d?Math.floor(x/n):x%n;let a=i;while(L(a)>0&&nb[a-go])a-=go;let w='',s=0,m=1;
-  for(let x=a;;x+=go){const c=nb[x],v=c<'a'?(at.has(x)?rv[c]||WBV[c]:cv&&cv[x]||WBV[c]):0,q=at.has(x)?bon[x]:'';w+=c.toUpperCase();s+=v*wbLM(q);m*=wbWM(q);if(L(x)===n-1||!nb[x+go])break}
+  for(let x=a;;x+=go){const c=nb[x],v=c<'a'?(at.has(x)?rv[c]||WBV[c]:cv&&cv[x]||WBV[c]):at.has(x)?rv['?']||0:0,q=at.has(x)?bon[x]:'';w+=c.toUpperCase();s+=v*wbLM(q);m*=wbWM(q);if(L(x)===n-1||!nb[x+go])break}
   if(w.length>1)out.push({w,p:s*m})};
  run(put[0][0],d);put.forEach(p=>run(p[0],d?0:1));return out}
 // words the game accepts that aren't in the public list: from Zynga's 2026 update and from real boards (the last lines: 437 boards from December 2026, where every tile was read clearly)

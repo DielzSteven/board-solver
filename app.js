@@ -8,7 +8,7 @@ const WBKINDS=['','DL','TL','DW','TW','QL','QW','CT']; // CT squares give no bon
 const wbList=t=>[...new Set(String(t||'').toUpperCase().split(/[^A-Z]+/).filter(w=>w.length>1&&w.length<16))];
 const wbNum=v=>v===''||v==null||!Number.isFinite(+v)?null:Math.max(0,Math.min(2000,Math.round(+v)));
 const WB=(()=>{const s=store('board-solver')||{},o={n:s.n===11?11:15,b:{},q:{},r:String(s.r||'').toUpperCase().replace(/[^A-Z?]/g,'').slice(0,7),yes:wbList(s.yes),no:wbList(s.no),ex:s.ex!==false&&(!s.b||s.ex===true),me:wbNum(s.me),op:wbNum(s.op),by:s.by==='value'?'value':'points',v:{},ice:{},rv:{}};
- if(s.rv&&typeof s.rv==='object')for(const c in s.rv)if(/^[A-Z]$/.test(c)&&wbNum(s.rv[c]))o.rv[c]=wbNum(s.rv[c]);
+ if(s.rv&&typeof s.rv==='object')for(const c in s.rv)if(/^[A-Z?]$/.test(c)&&wbNum(s.rv[c]))o.rv[c]=wbNum(s.rv[c]);
  for(const n of[15,11]){const b=s.b&&s.b[n],q=s.q&&s.q[n];o.b[n]=typeof b==='string'&&b.length===n*n?[...b].map(c=>/[A-Za-z]/.test(c)?c:''):Array(n*n).fill('');
   o.q[n]=Array.isArray(q)&&q.length===n*n&&q.every(x=>WBKINDS.includes(x))?q:wbBonus(n);
   // letters worth more than usual on the board (square: [letter, points]) and squares frozen for your opponent
@@ -23,7 +23,7 @@ const wbPts=()=>{const n=WB.n,b=WB.b[n],cell=[];let any=false;for(const i in WB.
 const wbFromScan=o=>{const n=o.n,std=wbBonus(n),q=std.slice();let unk=0,ct=0,moved=0;
  if(o.bon)for(let i=0;i<n*n;i++){if(o.cells[i])continue;const k=o.bon[i];if(k==='?'){unk++;continue}if(k===undefined)continue;q[i]=k;if(k==='CT')ct++;else if(k!==std[i])moved++}
  WB.q[n]=q;WB.ice[n]=[];WB.v[n]={};const up=[];(o.vals||[]).forEach((p,i)=>{if(p&&o.cells[i]&&o.cells[i]<'a'){WB.v[n][i]=[o.cells[i],p];up.push(o.cells[i]+' '+p)}});
- WB.rv={};(o.rv||[]).forEach((p,j)=>{const c=o.rack[j];if(p&&c&&c!=='?'){WB.rv[c]=p;up.push(c+' '+p)}});
+ WB.rv={};(o.rv||[]).forEach((p,j)=>{const c=o.rack[j];if(p&&c){WB.rv[c]=p;up.push((c==='?'?'blank':c)+' '+p)}});
  let t='';if(up.length)t+=`Letters worth more than usual: ${[...new Set(up)].join(', ')}. `;
  if(moved)t+='This board has its own bonus squares, so I used the ones in the picture. ';if(ct)t+=`${ct} CT square${ct>1?'s give':' gives'} no bonus. `;
  if(unk)t+=`${unk} square${unk>1?'s have a colour':' has a colour'} I don't know yet, so check them with Change bonus squares (under Board size and bonus squares). `;return t};

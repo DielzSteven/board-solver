@@ -2,6 +2,10 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.22 · 18 Dec 2026: new squares from Confetti Tiles
+- **Added** the Solo Challenge layout. It's the usual 11 by 11 board with DL in place of the four inner TL squares, so pink boards no longer say "This board has its own bonus squares".
+- **Added** a yellow ring on bonus squares a Confetti Tile has added, and a line in the scan message such as "2 bonus squares from Confetti Tiles". Whoever didn't play the Confetti Tile gets the first chance at them, so when your opponent sets them off, they're yours to use first. They come in pairs: 2 for each Confetti Tile played, on all your screenshots.
+
 ## 0.21 · 18 Dec 2026: Confetti Tiles
 - **Added** what CT means: a Confetti Tile. Playing on one gives no bonus for the word, but it scatters 2 new bonus squares (DL, TL, DW or TW) onto the board, as your screenshots show. Moves that use one now say "on a Confetti Tile". Their details explain that your opponent gets the first chance at the new squares, and suggest a fresh screenshot after playing. The scan message calls them Confetti Tiles too.
 

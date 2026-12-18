@@ -28,7 +28,7 @@ const SHOTS=(()=>{
  async function look(asked){if(!(dir||APP)||(busy&&!asked))return;const my=++busy;
   try{if(!await allowed(asked)){if(APP){if(asked)APP.ask();return}if(asked)$('scst').textContent='Without your OK, the app can\'t see that folder. You can still choose a screenshot.';else if(!denied){denied=true;view('sask');open()}return}
    // a screenshot can take a few seconds to be saved, so look again a couple of times
-   for(const wait of asked||APP?[0]:[0,1200,3000]){if(wait)await new Promise(r=>setTimeout(r,wait));if(my!==busy||document.hidden||$('shots').open&&!asked)return;
+   for(const wait of asked?[0]:[0,1200,3000]){if(wait)await new Promise(r=>setTimeout(r,wait));if(my!==busy||document.hidden||$('shots').open&&!asked)return;
     const[f]=await newest(1);if(!f){if(asked)$('scst').textContent='There are no pictures in that folder yet.';continue}
     if(asked||f.name!==get('seen')&&Date.now()-f.lastModified<36e5){if(!asked&&get('auto'))use(f);else one(f);return}}
   }catch(e){if(asked||e&&e.name==='NotFoundError')lost(e)}finally{if(my===busy)busy=0}}

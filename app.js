@@ -26,10 +26,13 @@ const wbFromScan=o=>{const n=o.n;WB.lay[n]=o.lay==='S'?'S':n;const std=wbBonus(n
  if(o.bon)for(let i=0;i<n*n;i++){if(o.cells[i])continue;const k=o.bon[i];if(k==='?'){unk++;continue}if(k===undefined)continue;q[i]=k;if(k==='CT')ct++;else if(k!==std[i])moved++}
  WB.q[n]=q;WB.ice[n]=(o.ice||[]).filter(i=>i>=0&&i<n*n);WB.v[n]={};const up=[];(o.vals||[]).forEach((p,i)=>{if(p&&o.cells[i]&&o.cells[i]<'a'){WB.v[n][i]=[o.cells[i],p];up.push(o.cells[i]+' '+p)}});
  WB.rt=[];(o.rv||[]).forEach((p,j)=>{const c=o.rack[j];if(p&&c){WB.rt.push([c,p]);up.push((c==='?'?'blank':c)+' '+p)}});
- WB.ml=o.moves||null;let t=WB.lay[n]==='S'?'Superscore board. ':'';const all=n===11?5:WB.lay[n]==='S'?10:0;if(o.moves)t+=o.moves===1?'Your last move, so Smart pick goes for points. ':`${o.moves}${all?` of ${all}`:''} moves left. `;if(up.length)t+=`Letters worth more than usual: ${up.join(', ')}. `;
+ WB.ml=o.moves||null;const odd11=n===11&&q.some(x=>x==='QL'||x==='QW');let t=WB.lay[n]==='S'?'Superscore board. ':'';const all=n===11?5:WB.lay[n]==='S'?10:0;if(o.moves)t+=o.moves===1?'Your last move, so Smart pick goes for points. ':`${o.moves}${all?` of ${all}`:''} moves left. `;if(up.length)t+=`Letters worth more than usual: ${up.join(', ')}. `;
  if(moved)t+='This board has its own bonus squares, so I used the ones in the picture. ';if(ct)t+=`${ct} CT square${ct>1?'s give':' gives'} no bonus. `;
  if(WB.ice[n].length)t+=`${WB.ice[n].length} frozen squares (shown in blue). `;
+ if(odd11)t+='This 11 by 11 game isn\'t Solo Challenge, and its tile set isn\'t known yet, so Smart pick is off. A screenshot of its Tile Bag at the start of a game would turn it on. ';
  if(unk)t+=`${unk} square${unk>1?'s have a colour':' has a colour'} I don't know yet, so check them with Change bonus squares (under Board size and bonus squares). `;return t};
+// the 64-tile set is Solo Challenge's (the pink 11 by 11 board). Other 11 by 11 games, like the one with QL squares, use a set that isn't known yet
+const wbKnownBag=()=>WB.n!==11||!WB.q[11].some(x=>x==='QL'||x==='QW');
 const wbNow=()=>wbMoves[wbSel].all[wbMoves[wbSel].at];
 const wbMark=()=>{WB.ex=false;wbHist.push(JSON.stringify([WB.n,WB.b[WB.n],WB.r,WB.me,WB.op]));if(wbHist.length>40)wbHist.shift()};
 // the squares a typed word would cover, or null if it runs off the board
@@ -72,7 +75,7 @@ const wbGrow=()=>{const no=new Set(WB.no),yes=new Set([...WBPLUS,...XL,...WB.yes
 let smW=null,smId=0,smAsk=null,smR=null,smV=new Map(),smTimer=0,smEmpty=false;
 const smKey=m=>[m.w,m.d,m.r,m.c].join(),smOf=m=>smV.get(smKey(m));
 const smHere=ask=>{const id=smId;let t=performance.now();wbSmart(ask,wbT,async()=>{if(performance.now()-t>30){await new Promise(r=>setTimeout(r));t=performance.now()}return id!==smId},p=>smTell({id,p})).then(r=>smTell({id,r}))};
-function smStart(ms){smId++;smR=null;smAsk=null;smV=new Map();smDraw();if(!WB.r||WB.ex&&!ms.length){if(smW)smW.postMessage({id:smId});return}
+function smStart(ms){smId++;smR=null;smAsk=null;smV=new Map();smDraw();if(!WB.r||WB.ex&&!ms.length||!wbKnownBag()){if(smW)smW.postMessage({id:smId});return}
  smAsk={n:WB.n,b:WB.b[WB.n],bon:WB.q[WB.n],rack:WB.r,left:WB.ml,pts:wbPts(),ice:WB.ice[WB.n],moves:ms.slice(0,200),level:LEVEL,lead:WB.me!==null&&WB.op!==null?WB.me-WB.op:null};smDraw(0);if(smW)smW.postMessage({id:smId,ask:smAsk});else smHere(smAsk)}
 let smTouched=false; // once you've tapped a move yourself, it isn't changed under you
 const smTell=d=>{if(d.id!==smId)return;if(d.p!==undefined)return smDraw(d.p);smR=d.r;smAsk=null;smV=new Map(smR?smR.list.filter(x=>!x.m.swap).map(x=>[smKey(x.m),x]):[]);
@@ -100,7 +103,7 @@ function wbSolve(){
   if(!ms||run!==wbRun)return;wbAll=ms;smEmpty=!ms.length;wbGroup();wbSel=ms.length?0:-1;wbN=8;
   $('wbst').textContent=ms.length?`${ms[0].score} points is the highest score`:'No moves with these letters.';wbOut();wbDraw();smStart(ms)},250);
 }
-function wbTiles(){const el=$('wbleft'),b=WB.b[WB.n].filter(Boolean),left={...wbBagOf(WB.n)};if(!b.length&&!WB.r){el.hidden=true;return}
+function wbTiles(){const el=$('wbleft'),b=WB.b[WB.n].filter(Boolean),left={...wbBagOf(WB.n)};if(!b.length&&!WB.r||!wbKnownBag()){el.hidden=true;return}
  for(const c of b)left[c>='a'?'?':c]--;for(const c of WB.r)left[c]--;const over=Object.keys(left).filter(c=>left[c]<0),n=Object.values(left).reduce((s,v)=>s+Math.max(0,v),0);el.hidden=false;
  el.innerHTML=`<h2>${over.length?'Check the letters':n&&n<=7?'Your opponent holds':'Letters still to come'}</h2><p>${over.length?`There are more of these than the game has: ${over.map(c=>c==='?'?'blank':c).join(', ')}. One may be a blank tile or typed wrong.`:n?n<=7?'These are the only letters you can\'t see.':`${n} letters are in the bag or with your opponent.`:'Every letter has been played or is yours.'}</p>${n&&!over.length?`<div class="set">${Object.keys(left).filter(c=>left[c]>0).map(c=>`<span>${c==='?'?'Blank':c}${left[c]>1?` <small>× ${left[c]}</small>`:''}</span>`).join('')}</div>`:''}`}
 function smWhy(m){const x=smOf(m);if(!x)return'';const R=Math.round,li=[];

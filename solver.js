@@ -16,7 +16,7 @@ function wbTree(com,rar){
  return{ch,end,kid,sib,step,has:w=>{let nd=0;for(let i=0;i<w.length;i++)if(!(nd=step(nd,w.charCodeAt(i)-65)))return 0;return end[nd]}}}
 // b = squares ('' empty, 'A' a tile, 'a' a blank tile standing for A)
 // what each empty square allows because of the letters on its other two sides, and what those letters are worth. Worked out once per board
-// pts (optional): {cell:[points of a tile on the board, when it's worth more than usual], rack:{letter:points}}. ice (optional): squares your opponent can't play on
+// pts (optional): {cell:[points of a tile on the board, when it's worth more than usual], rack:{letter:points}, tiles:[[letter or ?, points or null], one per rack tile]}. ice (optional): squares your opponent can't play on
 const wbLM=x=>x==='DL'?2:x==='TL'?3:x==='QL'?4:1,wbWM=x=>x==='DW'?2:x==='TW'?3:x==='QW'?4:1;
 function wbPrep(n,b,bon,T,pts){
  const N=n*n,L=new Int8Array(N),val=new Uint8Array(N),lm=new Uint8Array(N),wm=new Uint8Array(N),cv=pts&&pts.cell,lv=WBVAL.slice();let empty=true;
@@ -35,17 +35,23 @@ function wbPrep(n,b,bon,T,pts){
   return{go,mask,sum,near}});
  return{n,L,val,lm,wm,dirs,lv,bv}}
 // tries every move that starts on one line. out(score,line,start,d,put,length,node) is called for each
-function wbLine(P,T,have,hand,d,line,out,lv=P.lv,ice=null,bv=lv===P.lv?P.bv:0){
+// tv (your own hand only): for each letter, the different values its copies have, as [points, how many]. Each is tried, so a boosted copy goes where it scores most
+function wbLine(P,T,have,hand,d,line,out,lv=P.lv,ice=null,bv=lv===P.lv?P.bv:0,tv=lv===P.lv?P.tv:null){
+ const pv=[];
  const{n,L,val,lm,wm}=P,{go,mask,sum,near}=P.dirs[d],{ch,end,kid,sib,step}=T,base=d?line:line*n,put=[];let x=0,s=0;
  const walk=(nd,k,used,main,mult,extra)=>{
   const i=base+k*go,open=k<n&&L[i]<0;
-  if((k===n||open)&&end[nd]&&used&&k>x&&k-s>1)out(main*mult+extra+(used===7?WBALL:0),line,s,d,put,k-s,nd);
+  if((k===n||open)&&end[nd]&&used&&k>x&&k-s>1)out(main*mult+extra+(used===7?WBALL:0),line,s,d,put,k-s,nd,pv);
   if(k===n)return;
   if(!open){const t=step(nd,L[i]);if(t)walk(t,k+1,used,main+val[i],mult,extra);return}
   if(used===hand||ice&&ice[i])return;const mk=mask[i],sm=sum[i],w=wm[i];
   for(let e=kid[nd];e;e=sib[e]){const l=ch[e];if(!(mk>>l&1))continue;
-   if(have[l]){const v=lv[l]*lm[i];have[l]--;put.push(i*64+l);walk(e,k+1,used+1,main+v,mult*w,extra+(sm>=0?(sm+v)*w:0));put.pop();have[l]++}
-   if(have[26]){const v=bv*lm[i];have[26]--;put.push(i*64+32+l);walk(e,k+1,used+1,main+v,mult*w,extra+(sm>=0?(sm+v)*w:0));put.pop();have[26]++}}};
+   if(have[l])use(l,i*64+l,lv[l],e,i,k,used,main,mult,extra,sm,w);
+   if(have[26])use(26,i*64+32+l,bv,e,i,k,used,main,mult,extra,sm,w)}};
+ // puts one tile (letter h) on square i: once, or once for each different value its copies have
+ const one=(h,code,p,e,i,k,used,main,mult,extra,sm,w)=>{const v=p*lm[i];have[h]--;put.push(code);pv.push(p);walk(e,k+1,used+1,main+v,mult*w,extra+(sm>=0?(sm+v)*w:0));pv.pop();put.pop();have[h]++};
+ const use=(h,code,p,e,i,k,used,main,mult,extra,sm,w)=>{const opts=tv&&tv[h];if(!opts){one(h,code,p,e,i,k,used,main,mult,extra,sm,w);return}
+  for(const o of opts)if(o[1]){o[1]--;one(h,code,o[0],e,i,k,used,main,mult,extra,sm,w);o[1]++}};
  for(s=0;s<n;s++){
   if(s>0&&L[base+(s-1)*go]>=0)continue;
   // how many tiles until the word touches something? Skip starts that can't get there
@@ -57,8 +63,11 @@ const wbPut=put=>put.map(v=>[v>>6,String.fromCharCode((v&32?97:65)+(v&31))]);
 // all the good moves, best first. Calls rest() now and then so the page stays responsive, and stops if that gives true
 async function wbFind(n,b,bon,rack,T,rest,pts){
  const P=wbPrep(n,b,bon,T,pts),have=wbHand(rack),best=new Map(),B=b.map(c=>c.toUpperCase());let min=0;
- const out=(score,line,s,d,put,len,nd)=>{if(score<=min)return;const go=d?n:1,at=(d?line:line*n)+s*go,nw=new Map(put.map(v=>[v>>6,String.fromCharCode(65+(v&31))]));let w='';for(let k=0;k<len;k++)w+=nw.get(at+k*go)||B[at+k*go];
-  const key=d+','+at+','+w,o=best.get(key);if(o&&o.score>=score)return;best.set(key,{w,d,r:Math.floor(at/n),c:at%n,score,put:wbPut(put),rare:T.end[nd]===2});
+ // the values of each copy in your rack, when some copies are boosted differently from others
+ if(pts&&pts.tiles){const left=pts.tiles.slice(),tv=Array.from({length:27},()=>new Map());for(const c of rack){const j=left.findIndex(t=>t[0]===c),h=c==='?'?26:c.charCodeAt(0)-65,v=j>=0&&left[j][1]!=null?left[j][1]:h===26?0:WBVAL[h];if(j>=0)left.splice(j,1);tv[h].set(v,(tv[h].get(v)||0)+1)}
+  P.tv=tv.map(m=>m.size>1?[...m].sort((a,z)=>z[0]-a[0]):null)}
+ const out=(score,line,s,d,put,len,nd,pv)=>{if(score<=min)return;const go=d?n:1,at=(d?line:line*n)+s*go,nw=new Map(put.map(v=>[v>>6,String.fromCharCode(65+(v&31))]));let w='';for(let k=0;k<len;k++)w+=nw.get(at+k*go)||B[at+k*go];
+  const key=d+','+at+','+w,o=best.get(key);if(o&&o.score>=score)return;best.set(key,{w,d,r:Math.floor(at/n),c:at%n,score,put:wbPut(put),pv:pv.slice(),rare:T.end[nd]===2});
   if(best.size>1200){const z=[...best].sort((x,y)=>y[1].score-x[1].score).slice(0,300);best.clear();z.forEach(([k,v])=>best.set(k,v));min=z[299][1].score}};
  for(let d=0;d<2;d++)for(let line=0;line<n;line++){if(rest&&await rest())return null;wbLine(P,T,have,rack.length,d,line,out)}
  // one tile that makes words both ways is found twice. Keep one, with the longer word as its name
@@ -69,11 +78,11 @@ async function wbFind(n,b,bon,rack,T,rest,pts){
 function wbTop(P,rack,T,lv=P.lv,ice=null){const have=wbHand(rack);let top=0,put=null;const out=(s,l,a,d,p)=>{if(s>top){top=s;put=p.slice()}};
  for(let d=0;d<2;d++)for(let l=0;l<P.n;l++)wbLine(P,T,have,rack.length,d,l,out,lv,ice);return put&&{score:top,put:wbPut(put)}}
 // every word a move makes, with its points
-function wbWords(n,b,bon,put,d,pts){
- const cv=pts&&pts.cell,rv=pts&&pts.rack||{};
+function wbWords(n,b,bon,put,d,pts,pv){
+ const cv=pts&&pts.cell,rv=pts&&pts.rack||{},own=new Map(pv?put.map((p,j)=>[p[0],pv[j]]):[]);
  const nb=b.slice(),at=new Set(put.map(p=>p[0]));put.forEach(([i,c])=>nb[i]=c);const out=[];
  const run=(i,d)=>{const go=d?n:1,L=x=>d?Math.floor(x/n):x%n;let a=i;while(L(a)>0&&nb[a-go])a-=go;let w='',s=0,m=1;
-  for(let x=a;;x+=go){const c=nb[x],v=c<'a'?(at.has(x)?rv[c]||WBV[c]:cv&&cv[x]||WBV[c]):at.has(x)?rv['?']||0:0,q=at.has(x)?bon[x]:'';w+=c.toUpperCase();s+=v*wbLM(q);m*=wbWM(q);if(L(x)===n-1||!nb[x+go])break}
+  for(let x=a;;x+=go){const c=nb[x],v=own.has(x)?own.get(x):c<'a'?(at.has(x)?rv[c]||WBV[c]:cv&&cv[x]||WBV[c]):at.has(x)?rv['?']||0:0,q=at.has(x)?bon[x]:'';w+=c.toUpperCase();s+=v*wbLM(q);m*=wbWM(q);if(L(x)===n-1||!nb[x+go])break}
   if(w.length>1)out.push({w,p:s*m})};
  run(put[0][0],d);put.forEach(p=>run(p[0],d?0:1));return out}
 // words the game accepts that aren't in the public list: from Zynga's 2026 update and from real boards (the last lines: 437 boards from December 2026, where every tile was read clearly)

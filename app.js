@@ -7,25 +7,28 @@ const LEVEL=3; // how hard Smart pick thinks
 const WBKINDS=['','DL','TL','DW','TW','QL','QW','CT']; // CT squares give no bonus themselves
 const wbList=t=>[...new Set(String(t||'').toUpperCase().split(/[^A-Z]+/).filter(w=>w.length>1&&w.length<16))];
 const wbNum=v=>v===''||v==null||!Number.isFinite(+v)?null:Math.max(0,Math.min(2000,Math.round(+v)));
-const WB=(()=>{const s=store('board-solver')||{},o={n:s.n===11?11:15,b:{},q:{},r:String(s.r||'').toUpperCase().replace(/[^A-Z?]/g,'').slice(0,7),yes:wbList(s.yes),no:wbList(s.no),ex:s.ex!==false&&(!s.b||s.ex===true),me:wbNum(s.me),op:wbNum(s.op),by:s.by==='value'?'value':'points',v:{},ice:{},rv:{}};
- if(s.rv&&typeof s.rv==='object')for(const c in s.rv)if(/^[A-Z?]$/.test(c)&&wbNum(s.rv[c]))o.rv[c]=wbNum(s.rv[c]);
+const WB=(()=>{const s=store('board-solver')||{},o={n:s.n===11?11:15,b:{},q:{},r:String(s.r||'').toUpperCase().replace(/[^A-Z?]/g,'').slice(0,7),yes:wbList(s.yes),no:wbList(s.no),ex:s.ex!==false&&(!s.b||s.ex===true),me:wbNum(s.me),op:wbNum(s.op),by:s.by==='value'?'value':'points',v:{},ice:{},rt:[]};
+ // boosted rack tiles from the last screenshot, as [letter or ?, points]
+ if(Array.isArray(s.rt))o.rt=s.rt.filter(t=>Array.isArray(t)&&/^[A-Z?]$/.test(t[0])&&wbNum(t[1])).map(t=>[t[0],wbNum(t[1])]).slice(0,7);
  for(const n of[15,11]){const b=s.b&&s.b[n],q=s.q&&s.q[n];o.b[n]=typeof b==='string'&&b.length===n*n?[...b].map(c=>/[A-Za-z]/.test(c)?c:''):Array(n*n).fill('');
   o.q[n]=Array.isArray(q)&&q.length===n*n&&q.every(x=>WBKINDS.includes(x))?q:wbBonus(n);
   // letters worth more than usual on the board (square: [letter, points]) and squares frozen for your opponent
   const v=s.v&&s.v[n];o.v[n]={};if(v&&typeof v==='object')for(const i in v){const[c,p]=v[i]||[];if(+i>=0&&+i<n*n&&/^[A-Z]$/.test(c)&&wbNum(p))o.v[n][i]=[c,wbNum(p)]}
   const ice=s.ice&&s.ice[n];o.ice[n]=Array.isArray(ice)?ice.filter(i=>Number.isInteger(i)&&i>=0&&i<n*n):[]}return o})();
 let wbT=null,wbRun=0,wbAll=[],wbTimer=0,wbMoves=[],wbSel=-1,wbN=8,wbAt=-1,wbDown=0,wbTyped='',wbPaint=null,wbHist=[],wbBad=new Set(),wbSoft=new Set();
-const wbSave=()=>store('board-solver',{ex:WB.ex,me:WB.me,op:WB.op,by:WB.by,n:WB.n,b:{15:WB.b[15].map(c=>c||'.').join(''),11:WB.b[11].map(c=>c||'.').join('')},q:WB.q,v:WB.v,ice:WB.ice,rv:WB.rv,r:WB.r,yes:WB.yes.join(' '),no:WB.no.join(' ')});
+const wbSave=()=>store('board-solver',{ex:WB.ex,me:WB.me,op:WB.op,by:WB.by,n:WB.n,b:{15:WB.b[15].map(c=>c||'.').join(''),11:WB.b[11].map(c=>c||'.').join('')},q:WB.q,v:WB.v,ice:WB.ice,rt:WB.rt,r:WB.r,yes:WB.yes.join(' '),no:WB.no.join(' ')});
 // what the tiles are worth right now, for the solver: boosted tiles still on the board, and boosted letters still in your rack
 const wbPts=()=>{const n=WB.n,b=WB.b[n],cell=[];let any=false;for(const i in WB.v[n]){const[c,p]=WB.v[n][i];if(b[i]===c){cell[i]=p;any=true}}
- const rack={};for(const c in WB.rv)if(WB.r.includes(c)){rack[c]=WB.rv[c];any=true}return any?{cell,rack}:null};
+ const rack={},tiles=[],left=WB.rt.slice();for(const c of WB.r){const j=left.findIndex(t=>t[0]===c);if(j<0){tiles.push([c,null]);continue}const p=left.splice(j,1)[0][1];tiles.push([c,p]);rack[c]=Math.max(rack[c]||0,p);any=true}
+ return any?{cell,rack,tiles}:null};
 // takes the bonus squares and tile points from a scan. Returns a note about anything unusual, for the message
 const wbFromScan=o=>{const n=o.n,std=wbBonus(n),q=std.slice();let unk=0,ct=0,moved=0;
  if(o.bon)for(let i=0;i<n*n;i++){if(o.cells[i])continue;const k=o.bon[i];if(k==='?'){unk++;continue}if(k===undefined)continue;q[i]=k;if(k==='CT')ct++;else if(k!==std[i])moved++}
- WB.q[n]=q;WB.ice[n]=[];WB.v[n]={};const up=[];(o.vals||[]).forEach((p,i)=>{if(p&&o.cells[i]&&o.cells[i]<'a'){WB.v[n][i]=[o.cells[i],p];up.push(o.cells[i]+' '+p)}});
- WB.rv={};(o.rv||[]).forEach((p,j)=>{const c=o.rack[j];if(p&&c){WB.rv[c]=p;up.push((c==='?'?'blank':c)+' '+p)}});
- let t='';if(up.length)t+=`Letters worth more than usual: ${[...new Set(up)].join(', ')}. `;
+ WB.q[n]=q;WB.ice[n]=(o.ice||[]).filter(i=>i>=0&&i<n*n);WB.v[n]={};const up=[];(o.vals||[]).forEach((p,i)=>{if(p&&o.cells[i]&&o.cells[i]<'a'){WB.v[n][i]=[o.cells[i],p];up.push(o.cells[i]+' '+p)}});
+ WB.rt=[];(o.rv||[]).forEach((p,j)=>{const c=o.rack[j];if(p&&c){WB.rt.push([c,p]);up.push((c==='?'?'blank':c)+' '+p)}});
+ let t='';if(up.length)t+=`Letters worth more than usual: ${up.join(', ')}. `;
  if(moved)t+='This board has its own bonus squares, so I used the ones in the picture. ';if(ct)t+=`${ct} CT square${ct>1?'s give':' gives'} no bonus. `;
+ if(WB.ice[n].length)t+=`${WB.ice[n].length} frozen squares (shown in blue). `;
  if(unk)t+=`${unk} square${unk>1?'s have a colour':' has a colour'} I don't know yet, so check them with Change bonus squares (under Board size and bonus squares). `;return t};
 const wbNow=()=>wbMoves[wbSel].all[wbMoves[wbSel].at];
 const wbMark=()=>{WB.ex=false;wbHist.push(JSON.stringify([WB.n,WB.b[WB.n],WB.r,WB.me,WB.op]));if(wbHist.length>40)wbHist.shift()};
@@ -115,7 +118,7 @@ function wbOut(){
  $('wbout').innerHTML=wbMoves.slice(0,wbN).map((g,i)=>{const on=i===wbSel,m=g.all[g.at],bl=new Set(m.put.filter(p=>p[1]>='a').map(p=>p[0])),go=m.d?WB.n:1,s=m.r*WB.n+m.c;
   const name=[...m.w].map((c,k)=>bl.has(s+k*go)?`<i>${c}</i>`:c).join('');
   let h=`<button class="wbm" data-i="${i}" aria-pressed="${on}"><span><b>${name}</b><small>${m.d?'Down':'Across'} from row ${m.r+1}, column ${m.c+1}${m.rare?' · less common':''}${smR&&g.all.some(x=>smKey(x)===smKey(smR.list[0].m))?'<u>Smart pick</u>':''}</small></span><em>${m.score} <small>points</small>${smOf(m)?`<small class="val">value ${Math.round(smOf(m).value)}</small>`:''}</em></button>`;
-  if(on){const ws=wbWords(WB.n,WB.b[WB.n],WB.q[WB.n],m.put,m.d,wbPts());
+  if(on){const ws=wbWords(WB.n,WB.b[WB.n],WB.q[WB.n],m.put,m.d,wbPts(),m.pv);
    h+=`<div class="wbx"><p>${ws.map(x=>`${x.w} ${x.p}`).join(' + ')}${m.put.length===7?` + all 7 letters ${WBALL}`:''}${bl.size?`. Blank used for ${m.put.filter(p=>p[1]>='a').map(p=>p[1].toUpperCase()).join(' and ')}`:''}</p>${smWhy(m)}<div class="ln"><button class="btn" data-a="play">I played this</button><button class="chip" data-a="see">See on board</button></div>${g.all.length>1?`<p class="sub">Other places for ${m.w}</p><div class="ln">${g.all.map((o,k)=>k>5&&k!==g.at?'':k===g.at?'':`<button class="chip" data-alt="${k}">${o.score} points, ${o.d?'down':'across'} from row ${o.r+1}, column ${o.c+1}</button>`).join('')}</div>`:''}<p class="sub">Did your game refuse a word?</p><div class="ln">${[...new Set(ws.map(x=>x.w))].map(w=>`<button class="chip" data-no="${w}">${w} was refused</button>`).join('')}</div></div>`}
   return h}).join('');
 }
@@ -148,7 +151,7 @@ $('wbwarn').onclick=e=>{const c=e.target.closest('button');if(!c)return;const ws
 $('wbr').oninput=()=>{const v=$('wbr').value.toUpperCase().replace(/[^A-Z?]/g,'').slice(0,7);if(v!==$('wbr').value)$('wbr').value=v;WB.r=v;WB.ex=false;wbSolve()};
 $('wbundo').onclick=()=>{const h=wbHist.pop();if(!h)return;const[n,b,r,me,op]=JSON.parse(h);WB.me=me;WB.op=op;wbScores();WB.n=n;WB.b[n]=b;WB.r=r;$('wbr').value=r;wbClose();wbSolve()};
 $('wbbon').onclick=()=>{$('wbb').scrollIntoView({behavior:'smooth',block:'center'});wbPaint=wbPaint?null:{v:'DL'};wbAt=-1;wbTyped='';wbPanel();wbDraw()};
-$('wbclear').onclick=()=>{wbMark();wbSoft.clear();WB.me=WB.op=null;wbScores();WB.b[WB.n]=Array(WB.n*WB.n).fill('');WB.v[WB.n]={};WB.ice[WB.n]=[];WB.rv={};WB.r='';$('wbr').value='';wbClose();wbSolve()};
+$('wbclear').onclick=()=>{wbMark();wbSoft.clear();WB.me=WB.op=null;wbScores();WB.b[WB.n]=Array(WB.n*WB.n).fill('');WB.v[WB.n]={};WB.ice[WB.n]=[];WB.rt=[];WB.r='';$('wbr').value='';wbClose();wbSolve()};
 const wbSize=n=>{if(WB.n===n)return;wbSoft.clear();WB.n=n;wbPaint=null;wbClose();wbSolve();$('wbb').scrollIntoView({behavior:'smooth',block:'center'})};
 $('wb15').onclick=()=>wbSize(15);$('wb11').onclick=()=>wbSize(11);
 const wbExample=()=>{wbSoft.clear();wbPaint=null;WB.ex=true;WB.me=WB.op=null;wbScores();const n=WB.n,b=Array(n*n).fill(''),m=(n-1)/2,w=(s,r,c,d)=>[...s].forEach((x,i)=>b[(r+(d?i:0))*n+c+(d?0:i)]=x);

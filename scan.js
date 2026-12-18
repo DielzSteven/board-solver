@@ -79,13 +79,13 @@ function readScores(L,W,H,yEnd){
 // what an empty square is, from its colour: a bonus, a CT (many colours, no bonus of its own), plain, or '?' for a colour we don't know yet
 const BNAME={t:'TL',d:'DL',D:'DW',T:'TW'};
 function squareKind(m,px,tot){let bd=1e9,k='';for(const c of BCOL){const e=Math.hypot(m[0]-c[0],m[1]-c[1],m[2]-c[2]);if(e<bd){bd=e;k=c[3]}}
- if(bd<40)return BNAME[k];if(Math.hypot(m[0]-8,m[1]-163,m[2]-151)<40)return'QL';if(Math.max(...m)-Math.min(...m)<30)return'';
+ if(bd<40)return BNAME[k];if(Math.hypot(m[0]-8,m[1]-163,m[2]-151)<40)return'QL';if(Math.hypot(m[0]-196,m[1]-63,m[2]-162)<40)return'QW';if(Math.hypot(m[0]-152,m[1]-87,m[2]-226)<35)return'MY';if(Math.max(...m)-Math.min(...m)<30)return'';
  let hue=new Set();for(let i=0;i<tot;i++){const r=px[0][i],g=px[1][i],b=px[2][i],hi=Math.max(r,g,b),lo=Math.min(r,g,b);if(hi-lo<60)continue;
   const h=hi===r?((g-b)/(hi-lo)+6)%6:hi===g?(b-r)/(hi-lo)+2:(r-g)/(hi-lo)+4;hue.add(Math.floor(h))}
  return hue.size>=4?'CT':'?'}
 // squares under a see-through layer: ice (a freeze, 36% light blue, always a plus shape) or the green of a power-up's highlight (43%).
 // Each empty square is matched as it looks and with the layer taken off; the closer match wins. Returns the frozen squares
-const KC=[['',238,237,235],['TL',171,193,112],['DL',98,164,216],['DW',225,119,103],['TW',240,160,104],['QL',8,163,151]],ICE=[42,225,244,.36],GRN=[129,187,9,.43];
+const KC=[['',238,237,235],['TL',171,193,112],['DL',98,164,216],['DW',225,119,103],['TW',240,160,104],['QL',8,163,151],['QW',196,63,162],['MY',152,87,226]],ICE=[42,225,244,.36],GRN=[129,187,9,.43];
 const near=c=>{let b=['',1e9];for(const[k,r,g,u]of KC){const e=Math.hypot(c[0]-r,c[1]-g,c[2]-u);if(e<b[1])b=[k,e]}return b};
 const lift=(m,L)=>m.map((v,z)=>(v-L[3]*L[z])/(1-L[3]));
 function underLayers(n,cells,bon,mc){const N=n*n,cand=L=>{const o=new Map();for(let i=0;i<N;i++){if(cells[i]||!mc[i]||bon[i]==='CT')continue;const d=near(mc[i]),u=near(lift(mc[i],L));if(u[1]<25&&u[1]<d[1]-15)o.set(i,u[0])}return o};
@@ -93,25 +93,25 @@ function underLayers(n,cells,bon,mc){const N=n*n,cand=L=>{const o=new Map();for(
  const c=cand(ICE);if(c.size<2)return[];
  const plus=i=>{const r=Math.floor(i/n),k=i%n,o=[i];if(r>0)o.push(i-n);if(r<n-1)o.push(i+n);if(k>0)o.push(i-1);if(k<n-1)o.push(i+1);return o};
  let best=null,bs=-1;for(let i=0;i<N;i++){const p=plus(i),s=p.filter(j=>c.has(j)).length*10-p.filter(j=>!c.has(j)&&!cells[j]&&mc[j]&&near(lift(mc[j],ICE))[1]>40).length;if(s>bs){bs=s;best=p}}
- if(bs<20)return[];for(const j of best)if(!cells[j]&&mc[j]){const u=near(lift(mc[j],ICE)),d=near(mc[j]);bon[j]=u[1]<d[1]?u[0]:d[1]<40?d[0]:bon[j]}
+ if(bs<20)return[];for(const j of best)if(!cells[j]&&mc[j]&&bon[j]!=='CT'&&bon[j]!=='MY'){const u=near(lift(mc[j],ICE)),d=near(mc[j]);bon[j]=u[1]<d[1]?u[0]:d[1]<40?d[0]:bon[j]}
  return best.sort((a,b)=>a-b)}
 const BCOL=[[171,193,112,'t'],[98,164,216,'d'],[225,119,103,'D'],[240,160,104,'T']];
 async function readBoard(file,quarters,dim){
  await templates();digitTemplates();
  const img=await createImageBitmap(file),sc=Math.min(2.4,Math.max(1,1200/img.width),1400/img.width),W=Math.round(img.width*sc),H=Math.round(img.height*sc),cv=canvas(W,H),cx=cv.getContext('2d',{willReadFrequently:true});
  cx.drawImage(img,0,0,W,H);if(img.close)img.close();const D=cx.getImageData(0,0,W,H).data,N=W*H;
- // the game sometimes dims the whole screen with a dark blue layer (39%), for example while a CT is placing squares. Take it off
- if(dim)for(let i=0;i<N*4;i+=4)for(let z=0;z<3;z++)D[i+z]=Math.max(0,Math.min(255,Math.round((D[i+z]-.394*DIM[z])/.606)));
+ // the game sometimes dims the whole screen with a dark blue layer: 39% while a CT is placing squares, 25% when a game is over. Take it off
+ if(dim){const[a,c]=dim;for(let i=0;i<N*4;i+=4)for(let z=0;z<3;z++)D[i+z]=Math.max(0,Math.min(255,Math.round((D[i+z]-a*c[z])/(1-a))))}
  const kind=new Uint8Array(N),L=new Float32Array(N);
  for(let i=0;i<N;i++){const r=D[i*4],g=D[i*4+1],b=D[i*4+2];L[i]=.299*r+.587*g+.114*b;let bd=900,k=0;for(let j=0;j<4;j++){const c=BCOL[j],e=(r-c[0])**2+(g-c[1])**2+(b-c[2])**2;if(e<bd){bd=e;k=j+1}}kind[i]=k}
  const sq=[];for(let k=1;k<5;k++){const m=new Uint8Array(N);for(let i=0;i<N;i++)m[i]=kind[i]===k?1:0;
   for(const c of comps(m,W,H,0,0,W,H).out)if(c.w>.02*W&&c.w<.14*W&&c.w/c.h>.82&&c.w/c.h<1.22&&c.n>.4*c.w*c.h)sq.push({x:c.x+c.w/2,y:c.y+c.h/2,s:(c.w+c.h)/2,t:BCOL[k-1][3]})}
  // every square votes for where the top-left corner would be. The right size and place collects the most votes
  let best=null;const size=sq.length?median(sq.map(q=>q.s)):0;
- if(size)for(const n of[15,11]){const Q=quarters[n],h=(n-1)/2,spots={t:[],d:[],D:[],T:[]};for(let r=0;r<n;r++)for(let c=0;c<n;c++){const t=Q[r>h?n-1-r:r][c>h?n-1-c:c];if(spots[t])spots[t].push([r,c])}
+ if(size)for(const lay of Object.keys(quarters)){const n=lay==='S'?15:+lay,Q=quarters[lay],h=(n-1)/2,spots={t:[],d:[],D:[],T:[]};for(let r=0;r<n;r++)for(let c=0;c<n;c++){const t=Q[r>h?n-1-r:r][c>h?n-1-c:c];if(spots[t])spots[t].push([r,c])}
   for(let p=size*1.02;p<size*1.3;p+=size*.01){const bin=new Map(),u=p*.2;
    sq.forEach((q,i)=>{for(const[r,c]of spots[q.t]){const X=Math.round((q.x-c*p)/u),Y=Math.round((q.y-r*p)/u);for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const k=(X+a)*1e5+Y+b;let z=bin.get(k);if(!z)bin.set(k,z=new Map());if(!z.has(i))z.set(i,[r,c])}}});
-   for(const z of bin.values())if(z.size>3&&(!best||z.size>=best.z.size)){let err=0;const it=[...z];const mx=it.reduce((s,[i,[,c]])=>s+sq[i].x-c*p,0)/it.length,my=it.reduce((s,[i,[r]])=>s+sq[i].y-r*p,0)/it.length;for(const[i,[r,c]]of it)err+=Math.abs(sq[i].x-c*p-mx)+Math.abs(sq[i].y-r*p-my);err/=it.length*p;if(!best||z.size>best.z.size||err<best.err)best={n,p,z,mx,my,err}}}}
+   for(const z of bin.values())if(z.size>3&&(!best||z.size>=best.z.size)){let err=0;const it=[...z];const mx=it.reduce((s,[i,[,c]])=>s+sq[i].x-c*p,0)/it.length,my=it.reduce((s,[i,[r]])=>s+sq[i].y-r*p,0)/it.length;for(const[i,[r,c]]of it)err+=Math.abs(sq[i].x-c*p-mx)+Math.abs(sq[i].y-r*p-my);err/=it.length*p;if(!best||z.size>best.z.size||err<best.err)best={n,lay,p,z,mx,my,err}}}}
  if(!best||best.z.size<.5*sq.length)throw new Error('No board found');
  const n=best.n;let p=best.p,x0=best.mx,y0=best.my;
  {const it=[...best.z],m=it.length,mc=it.reduce((s,[,[,c]])=>s+c,0)/m,mr=it.reduce((s,[,[r]])=>s+r,0)/m,ax=it.reduce((s,[i])=>s+sq[i].x,0)/m,ay=it.reduce((s,[i])=>s+sq[i].y,0)/m;let a=0,b=0;for(const[i,[r,c]]of it){a+=(c-mc)*(sq[i].x-ax)+(r-mr)*(sq[i].y-ay);b+=(c-mc)**2+(r-mr)**2}if(b)p=a/b;x0=ax-mc*p;y0=ay-mr*p}
@@ -192,11 +192,12 @@ async function readBoard(file,quarters,dim){
  const placed=/10+1/.test(used);
  // the board runs off the sides of the picture when it's zoomed in
  const zoomed=x0-.5*p<-.02*W||x0+(n-.5)*p>1.02*W;
- return{n,cells,rack,soft,scores,placed,used,zoomed,vals,rv,bon,ice,vd,rd,bd,mc:self.VDUMP!==undefined?mc.map(m=>m&&m.map(Math.round)):undefined,geo:[x0/W,y0/W,p/W]};
+ return{n,cells,rack,soft,scores,placed,used,zoomed,vals,rv,bon,ice,lay:best.lay,vd,rd,bd,mc:self.VDUMP!==undefined?mc.map(m=>m&&m.map(Math.round)):undefined,geo:[x0/W,y0/W,p/W]};
 }
-const DIM=[7,34,62];
+const DIMS=[[.394,[7,34,62]],[.245,[0,11,50]]];
 // a dimmed screen is only tried when the normal reading finds no board
-async function read(file,quarters){try{return await readBoard(file,quarters)}catch(e){if(e.message!=='No board found')throw e;const o=await readBoard(file,quarters,true);o.dimmed=true;return o}}
+async function read(file,quarters){try{return await readBoard(file,quarters)}catch(e){if(e.message!=='No board found')throw e;
+ for(const d of DIMS){try{const o=await readBoard(file,quarters,d);o.dimmed=true;return o}catch(e){if(e.message!=='No board found')throw e}}throw e}}
 return{read};
 })();
 if(!PAGE)onmessage=async e=>{try{postMessage({ok:await SCAN.read(e.data.file,e.data.q)})}catch(err){postMessage({err:err.message})}};

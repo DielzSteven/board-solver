@@ -2,6 +2,14 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.15 · 18 Dec 2026: Superscore boards, ? squares and more dimmed screens
+- **Added** the Superscore board (15 by 15, with QW, QL and ? squares in their own places). All 10 of your Superscore screenshots are now read, and every empty square matched the layout. Before, half of them weren't found at all.
+- **Added** QW squares (magenta).
+- **Added** ? squares. The game turns one into a random bonus when you play on it, anything from DL to QW. A move is counted with DL there, the least it can give. Moves that use one say "on a ? square", and their details show the score if it turns out to be QW. For example, PONDER scores 72 as a DL and 240 as a QW.
+- **Added** reading of the dimmed screen at the end of a game (a lighter darkening than the CT one).
+- **Fixed** a CT square under ice being read as a DW.
+- **Checked** on 146 normal boards: every one was read exactly as before.
+
 ## 0.14 · 18 Dec 2026: big boosts, QL, ice and the green highlight
 - **Fixed** big boosts on the rack, such as E 15, Z 17 and X 15. Boosts aren't always +1. The number in the cream circle is now read by its own reader: it finds the circle (joining it back up when two digits split it), keeps only the digits inside, and matches them against 59 circled digits from your screenshots. All 47 boosted rack tiles in your 18 example screenshots now read correctly.
 - **Added** boosted blanks of any value (16 and 11 in one of your screenshots), not just 1.

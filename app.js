@@ -162,7 +162,7 @@ async function scanBoard(f,ready){ // ready: the answer, if it's already being r
    $('learnt').querySelector('button').onclick=()=>{WB.yes=WB.yes.filter(w=>!fresh.includes(w));wbLists();wbGrow();$('learnt').hidden=true;wbSolve()}}
   wbSolve();
   const k=o.cells.filter(Boolean).length,bl=o.cells.filter(c=>c>='a').length;
-  say(`Read ${k?`${k} letters on the board`:'an empty board'}${bl?` (${bl} blank ${bl>1?'tiles':'tile'})`:''}${o.scores?`, the score (${o.scores[0]} to ${o.scores[1]})`:''} and ${o.rack?`your letters: ${o.rack}`:'no letters below it. Type yours in below'}.`);
+  say(`Read ${k?`${k} letters on the board`:'an empty board'}${bl?` (${bl} blank ${bl>1?'tiles':'tile'})`:''}${o.scores?`, the score (${o.scores[0]} to ${o.scores[1]})`:''} and ${o.rack?`your letters: ${o.rack}`:'no letters below it. Type yours in below'}.${o.scores?'':' The scores were hidden, maybe by a banner, so type them in below for the win chance.'}`);
  }catch(e){if(my===scanNo)say('Couldn\'t find a board in that picture. Use a full screenshot that shows the whole board, with the coloured DL, TL, DW and TW squares. You can also type the words in below.')}
  finally{if(my===scanNo)$('drop').classList.remove('busy')}
 }

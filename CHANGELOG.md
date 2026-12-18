@@ -2,6 +2,12 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.9 · 18 Dec 2026: 306 more words from 300 late-game boards
+- **Tested** the 300 largest screenshots from 3–16 December, which are mostly boards near the end of a game. All 300 were read with no unclear tiles. Every single move that could be traced between two screenshots (16 of them) scored exactly what the game added.
+- **Added** 306 words the game accepted on those boards that the word list didn't have, such as WEBINAR, EMOJI, GOTCHA, NOOB, WIKI, HANGRY and VAPE. There are 512 extra words now.
+- **Fixed** Smart pick switching itself off when a board shows one more of a letter than the usual set of 104 tiles. That happened on 11 of the 300 boards, all read correctly.
+- **Added** a note when the scores are hidden, usually by a "Your move with…" banner or a phone notification. That happened on 26 of the 300. Type them in for the win chance, or wait a moment before taking the screenshot.
+
 ## 0.8 · 18 Dec 2026: tested on 164 of your screenshots
 - **Tested** every Words With Friends screenshot from two days of play: 137 boards, 25 other game screens and 2 special cases. Every board, rack, blank and score is now read correctly. Where the same game appeared twice, every move's points matched the game's score change.
 - **Fixed** scores misread at full phone size: bits of the avatar, back arrow or key icon were taken for digits. 319 was read as 4, 86 as 861 and 147 as 1471. Only shapes that match the game's own digits are kept now.

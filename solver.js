@@ -113,10 +113,12 @@ TIG TIX TIZ TOCO TOEY TONK TREYFA TRIXIES TUM TUR TWAITE UAN UNICA VAPE VATO VEY
 VIP VIVAT VON WAAH WABI WEBINAR WEI WERF WETA WETSUITS WHIFFY WHIRRA WIFIE WIKI WOOT WORLDE XED YAGNAS YARAK YEOW
 YER YEZ ZES ZHOS ZINE ZOOT`.split(/\s+/);
 // the game has 104 tiles. Taking away the board and your letters leaves the ones your opponent and the bag hold
+// the 11 by 11 game (Solo Challenge) has 64 tiles: from the game's own Tile Bag at the start of a game, plus the board and rack
+const WBBAG11={A:5,B:2,C:2,D:2,E:7,F:2,G:2,H:2,I:4,J:1,K:2,L:2,M:2,N:2,O:4,P:2,Q:1,R:2,S:4,T:2,U:2,V:2,W:2,X:1,Y:2,Z:1,'?':2},wbBagOf=n=>n===11?WBBAG11:WBBAG;
 const WBBAG={A:9,B:2,C:2,D:5,E:13,F:2,G:3,H:4,I:8,J:1,K:1,L:4,M:2,N:5,O:8,P:2,Q:1,R:6,S:5,T:7,U:4,V:2,W:2,X:1,Y:2,Z:1,'?':2};
 const wbWorth=r=>{let s=0;for(const c of r)s+=WBV[c]||0;return s};
 // the letters you can't see: in the bag or with the other player
-const wbUnseen=(b,rack)=>{const left={...WBBAG};for(const c of b)if(c)left[c>='a'?'?':c]--;for(const c of rack)left[c]--;return Object.keys(left).flatMap(c=>Array(Math.max(0,left[c])).fill(c))};
+const wbUnseen=(b,rack,n=15)=>{const left={...wbBagOf(n)};for(const c of b)if(c)left[c>='a'?'?':c]--;for(const c of rack)left[c]--;return Object.keys(left).flatMap(c=>Array(Math.max(0,left[c])).fill(c))};
 const wbUse=(rack,put)=>{const r=[...rack];for(const[,c]of put){const i=r.indexOf(c>='a'?'?':c);if(i>=0)r.splice(i,1)}return r};
 // what the letters you keep are worth over your next two turns, compared with drawing new ones. Measured over 4,400 simulated games
 const WBKEPT={A:-.3,B:-.3,C:.4,D:-1.4,E:.7,F:-2.2,G:-2.2,H:-1.8,I:-1.7,J:5.1,K:-.5,L:-.5,M:1.5,N:-.1,O:-1.6,P:.2,Q:-5,R:-1.2,S:2.8,T:-2,U:-2.8,V:-3.1,W:-2.3,X:3.7,Y:-2.6,Z:4.8,'?':12.8};
@@ -133,9 +135,9 @@ const wbSwaps=(rack,bag)=>{const r=[...rack],seen=new Map();for(let m=1;m<1<<r.l
 // left (optional): how many moves you have left in an event game (the pink board, Superscore). Your opponent is assumed to have as many,
 // so after this move the game has 2*left-1 turns to go, and letters still held at the end are worth nothing
 async function wbSmart({n,b,bon,rack,moves,level=1,lead=null,limit=5000,pts=null,ice=null,left=null},T,rest,tell){
- if(n!==15||!rack)return null;
+ if(!rack)return null;
  const cold=ice&&ice.length?new Uint8Array(n*n):null;if(cold)ice.forEach(i=>cold[i]=1); // frozen squares: only you can play there for now
- const unseen=wbUnseen(b,rack),mine=[...rack],endgame=unseen.length<=7;if(b.filter(Boolean).length+rack.length+unseen.length<104||!unseen.length)return null; // more than 104 is fine: real games sometimes show one more of a letter than the usual set
+ const tiles=Object.values(wbBagOf(n)).reduce((s,v)=>s+v,0),unseen=wbUnseen(b,rack,n),mine=[...rack],endgame=unseen.length<=7;if(b.filter(Boolean).length+rack.length+unseen.length<tiles||!unseen.length)return null; // more than 104 is fine: real games sometimes show one more of a letter than the usual set
  const pick=new Set(moves.slice(0,endgame?22:10));[...moves].slice(0,200).map(m=>[m.score+wbKeep(wbUse(mine,m.put)),m]).sort((x,y)=>y[0]-x[0]).slice(0,endgame?10:11).forEach(x=>pick.add(x[1]));
  if(!endgame)wbSwaps(rack,unseen.length-7).slice(0,moves.length?2:8).forEach(x=>pick.add({swap:x,put:[],score:0,w:''}));
  if(!pick.size)return null;

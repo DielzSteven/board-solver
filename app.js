@@ -72,8 +72,8 @@ const wbGrow=()=>{const no=new Set(WB.no),yes=new Set([...WBPLUS,...XL,...WB.yes
 let smW=null,smId=0,smAsk=null,smR=null,smV=new Map(),smTimer=0,smEmpty=false;
 const smKey=m=>[m.w,m.d,m.r,m.c].join(),smOf=m=>smV.get(smKey(m));
 const smHere=ask=>{const id=smId;let t=performance.now();wbSmart(ask,wbT,async()=>{if(performance.now()-t>30){await new Promise(r=>setTimeout(r));t=performance.now()}return id!==smId},p=>smTell({id,p})).then(r=>smTell({id,r}))};
-function smStart(ms){smId++;smR=null;smAsk=null;smV=new Map();smDraw();if(WB.n!==15||!WB.r||WB.ex&&!ms.length){if(smW)smW.postMessage({id:smId});return}
- smAsk={n:15,b:WB.b[15],bon:WB.q[15],rack:WB.r,left:WB.ml,pts:WB.n===15?wbPts():null,ice:WB.ice[15],moves:ms.slice(0,200),level:LEVEL,lead:WB.me!==null&&WB.op!==null?WB.me-WB.op:null};smDraw(0);if(smW)smW.postMessage({id:smId,ask:smAsk});else smHere(smAsk)}
+function smStart(ms){smId++;smR=null;smAsk=null;smV=new Map();smDraw();if(!WB.r||WB.ex&&!ms.length){if(smW)smW.postMessage({id:smId});return}
+ smAsk={n:WB.n,b:WB.b[WB.n],bon:WB.q[WB.n],rack:WB.r,left:WB.ml,pts:wbPts(),ice:WB.ice[WB.n],moves:ms.slice(0,200),level:LEVEL,lead:WB.me!==null&&WB.op!==null?WB.me-WB.op:null};smDraw(0);if(smW)smW.postMessage({id:smId,ask:smAsk});else smHere(smAsk)}
 let smTouched=false; // once you've tapped a move yourself, it isn't changed under you
 const smTell=d=>{if(d.id!==smId)return;if(d.p!==undefined)return smDraw(d.p);smR=d.r;smAsk=null;smV=new Map(smR?smR.list.filter(x=>!x.m.swap).map(x=>[smKey(x.m),x]):[]);
  // put the list in the new order, but keep the move that's open on the board
@@ -82,7 +82,7 @@ const smTell=d=>{if(d.id!==smId)return;if(d.p!==undefined)return smDraw(d.p);smR
 function wbGroup(){const v=m=>{const x=WB.by==='value'&&smOf(m);return x?x.value:-1e6+m.score},by=new Map();for(const m of wbAll.slice().sort((a,b)=>v(b)-v(a)||b.score-a.score)){const g=by.get(m.w);if(g)g.all.push(m);else by.set(m.w,{w:m.w,all:[m],at:0})}wbMoves=[...by.values()]}
 function wbOpen(m){const i=wbMoves.findIndex(g=>g.w===m.w);if(i<0)return;wbMoves[i].at=Math.max(0,wbMoves[i].all.findIndex(x=>smKey(x)===smKey(m)));wbSel=i;wbN=Math.max(wbN,i+1)}
 const pct=w=>w>.99?'over 99%':w<.01?'under 1%':'about '+Math.round(w*100)+'%';
-function smDraw(p){const el=$('smart');el.hidden=p===undefined&&!smR;$('sort').hidden=!wbMoves.length||WB.n!==15;if(p!==undefined){el.disabled=true;el.innerHTML=`<small>Smart pick</small><span>Looking ahead… ${Math.round(p*100)}%</span>`;return}if(!smR)return;
+function smDraw(p){const el=$('smart');el.hidden=p===undefined&&!smR;$('sort').hidden=!wbMoves.length;if(p!==undefined){el.disabled=true;el.innerHTML=`<small>Smart pick</small><span>Looking ahead… ${Math.round(p*100)}%</span>`;return}if(!smR)return;
  const a=smR.list[0],m=a.m,top=wbAll[0],z=top&&smOf(top),R=Math.round,odds=a.win===null?'':` Against an equally strong player, you'd win ${pct(a.win)} of the time.`;el.disabled=!!m.swap;
  if(m.swap){el.innerHTML=`<small>Smart pick</small><b>Swap ${m.swap.join(' ')}</b><span>${top?`Scoring nothing this turn looks better than ${top.w} for ${top.score}, because of the letters you'd keep${a.left.length?`: ${a.left.join(' ')}`:''}.`:a.left.length?`There's no move to play. Keep ${a.left.join(' ')} and swap the rest.`:`There's no move to play, so swap them all.`}${odds}</span>`;return}
  const same=!z||z===a,gain=z?R(a.value-z.value):0;
@@ -100,7 +100,7 @@ function wbSolve(){
   if(!ms||run!==wbRun)return;wbAll=ms;smEmpty=!ms.length;wbGroup();wbSel=ms.length?0:-1;wbN=8;
   $('wbst').textContent=ms.length?`${ms[0].score} points is the highest score`:'No moves with these letters.';wbOut();wbDraw();smStart(ms)},250);
 }
-function wbTiles(){const el=$('wbleft'),b=WB.b[WB.n].filter(Boolean),left={...WBBAG};if(WB.n!==15||!b.length&&!WB.r){el.hidden=true;return}
+function wbTiles(){const el=$('wbleft'),b=WB.b[WB.n].filter(Boolean),left={...wbBagOf(WB.n)};if(!b.length&&!WB.r){el.hidden=true;return}
  for(const c of b)left[c>='a'?'?':c]--;for(const c of WB.r)left[c]--;const over=Object.keys(left).filter(c=>left[c]<0),n=Object.values(left).reduce((s,v)=>s+Math.max(0,v),0);el.hidden=false;
  el.innerHTML=`<h2>${over.length?'Check the letters':n&&n<=7?'Your opponent holds':'Letters still to come'}</h2><p>${over.length?`There are more of these than the game has: ${over.map(c=>c==='?'?'blank':c).join(', ')}. One may be a blank tile or typed wrong.`:n?n<=7?'These are the only letters you can\'t see.':`${n} letters are in the bag or with your opponent.`:'Every letter has been played or is yours.'}</p>${n&&!over.length?`<div class="set">${Object.keys(left).filter(c=>left[c]>0).map(c=>`<span>${c==='?'?'Blank':c}${left[c]>1?` <small>× ${left[c]}</small>`:''}</span>`).join('')}</div>`:''}`}
 function smWhy(m){const x=smOf(m);if(!x)return'';const R=Math.round,li=[];
@@ -112,7 +112,7 @@ function wbStrip(){const el=$('strip'),a=smR&&smR.list[0],now=wbSel>=0&&wbMoves[
 $('strip').onclick=e=>{const c=e.target.closest('button');if(!c)return;const x=$('strip').scrollLeft;smTouched=true;wbPaint=null;wbClose();if(c.dataset.s)wbOpen(smR.list[0].m);else wbSel=+c.dataset.i;wbDraw();wbOut();$('strip').scrollLeft=x;$('strip').querySelector('[aria-pressed=true]')?.focus({preventScroll:true})};
 function wbOut(){
  wbStrip();
- $('sort').hidden=!wbMoves.length||WB.n!==15;$('sort').querySelectorAll('[data-by]').forEach(c=>c.setAttribute('aria-pressed',c.dataset.by===WB.by));
+ $('sort').hidden=!wbMoves.length;$('sort').querySelectorAll('[data-by]').forEach(c=>c.setAttribute('aria-pressed',c.dataset.by===WB.by));
  wbTiles();
  $('wbmore').hidden=wbMoves.length<=wbN;
  $('wbout').innerHTML=wbMoves.slice(0,wbN).map((g,i)=>{const on=i===wbSel,m=g.all[g.at],bl=new Set(m.put.filter(p=>p[1]>='a').map(p=>p[0])),go=m.d?WB.n:1,s=m.r*WB.n+m.c;

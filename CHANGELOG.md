@@ -2,6 +2,11 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.17 · 18 Dec 2026: moves left in event games
+- **Added** reading of the moves counter in event games ("5 Moves" on the pink board, "6 moves" on Superscore, the red "1 Move" on your last one). Pink games have 5 moves and Superscore 10. Read correctly on 33 of 34 of your event screenshots; the other was hidden by a speech bubble. Normal games never show one, and none was found on 110 of them.
+- **Added** a "moves left" box beside the scores, for when the counter is hidden.
+- **Changed** Smart pick in event games. It now knows the game ends when the moves run out, so it doesn't look past the end or value letters you'd still be holding then. On your last move it goes for points (while still watching your opponent's last reply, if they have one).
+
 ## 0.16 · 18 Dec 2026: ? squares counted properly
 - **Fixed** how ? squares are counted. Zynga's help page lists what a ? square can give: DL, TL, DW, TW, QL or QW, Points Plus (+10 to the move), a Fire Tile (+5 on 3 of your rack letters for 3 turns) or a Powerful Tile (+10 on one rack letter). The last two add nothing to the move itself, so a ? square is now counted as no bonus, the least it can add, instead of DL. The move's details still show the best case.
 

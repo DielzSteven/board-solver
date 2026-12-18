@@ -130,7 +130,9 @@ const wbSwaps=(rack,bag)=>{const r=[...rack],seen=new Map();for(let m=1;m<1<<r.l
 // Strategy: plays each good move forward many times. The unseen letters are dealt at random, the other player gives their best answer, then you take your next turn,
 // and the letters both of you would be left with are counted too. Once the bag is empty there's nothing to guess, so it plays the rest of the game out.
 // lead = your points minus theirs, if known: then it goes for the best chance of winning instead of the most points
-async function wbSmart({n,b,bon,rack,moves,level=1,lead=null,limit=5000,pts=null,ice=null},T,rest,tell){
+// left (optional): how many moves you have left in an event game (the pink board, Superscore). Your opponent is assumed to have as many,
+// so after this move the game has 2*left-1 turns to go, and letters still held at the end are worth nothing
+async function wbSmart({n,b,bon,rack,moves,level=1,lead=null,limit=5000,pts=null,ice=null,left=null},T,rest,tell){
  if(n!==15||!rack)return null;
  const cold=ice&&ice.length?new Uint8Array(n*n):null;if(cold)ice.forEach(i=>cold[i]=1); // frozen squares: only you can play there for now
  const unseen=wbUnseen(b,rack),mine=[...rack],endgame=unseen.length<=7;if(b.filter(Boolean).length+rack.length+unseen.length<104||!unseen.length)return null; // more than 104 is fine: real games sometimes show one more of a letter than the usual set
@@ -145,13 +147,15 @@ async function wbSmart({n,b,bon,rack,moves,level=1,lead=null,limit=5000,pts=null
   const theirs=u.slice(0,Math.min(7,u.length)),bag=u.slice(theirs.length);let me=[...c.left,...bag.splice(0,mine.length-c.left.length)],you=theirs,diff=c.m.score,nb=c.nb,P=c.P,turn=1,pass=0,reply=0,next=0,over=false,kept=[0,0];
   if(c.m.swap)bag.push(...c.m.swap);
   if(!me.length){diff+=2*wbWorth(you);over=true}
-  for(let ply=0;!over&&(ply<2||!bag.length&&ply<24);ply++){const hand=turn?you:me,t=turn?wbTop(P,hand,T,WBVAL,cold):wbTop(P,hand,T);
+  const stop=left?2*left-1:1e9;let ply=0;
+  for(;!over&&ply<stop&&(ply<2||!bag.length&&ply<24);ply++){const hand=turn?you:me,t=turn?wbTop(P,hand,T,WBVAL,cold):wbTop(P,hand,T);
    if(!t){if(++pass>1)break}else{pass=0;diff+=turn?-t.score:t.score;if(ply===0)reply=t.score;if(ply===1)next=t.score;
     const held=wbUse(hand,t.put);kept[turn]=bag.length?wbKeep(held):0;const rest=[...held,...bag.splice(0,t.put.length)];if(turn)you=rest;else me=rest;
     if(!rest.length){diff+=(turn?-2:2)*wbWorth(turn?me:you);over=true;break}
     if(ply<1||!bag.length){nb=nb===c.nb?nb.slice():nb;t.put.forEach(([i,x])=>nb[i]=x);P=wbPrep(n,nb,bon,T,pts)}}
    turn=1-turn}
-  if(bag.length)diff+=kept[0]-kept[1];
+  if(left&&ply>=stop)over=true; // the moves ran out: what's still held counts for nothing
+  else if(bag.length)diff+=kept[0]-kept[1];
   // the other player is usually about 19 points ahead of the count when it's their turn next
   const u2=over?0:bag.length+(turn?me:you).length,win=lead===null?0:wbPhi((lead+diff-(over||!bag.length?0:turn?19:-19))/wbSwing(bag.length?u2:0));
   return{diff,reply,next,win}};

@@ -153,6 +153,8 @@ async function scanBoard(f,ready){ // ready: the answer, if it's already being r
  if(f.type&&!/^image\//.test(f.type)){say('That file isn\'t a picture. Choose a screenshot of your game.');return}
  say('Reading your board…');$('learnt').hidden=true;$('drop').classList.add('busy');
  try{await new Promise(r=>setTimeout(r,30));const o=await(ready||SCAN.read(f,WBQ));if(my!==scanNo)return;
+  if(o.zoomed){say('Your board is zoomed in, so part of it is cut off. Zoom back out in the game, tap Recall if you placed any letters, then take the screenshot again.');return}
+  if(o.placed){say('Some of your letters are on the board but not played yet. In the game, tap Recall, then take the screenshot again.');return}
   wbMark();wbPaint=null;WB.n=o.n;WB.b[o.n]=o.cells.slice();WB.r=o.rack.slice(0,7);$('wbr').value=WB.r;[WB.me,WB.op]=o.scores||[null,null];wbScores();wbSoft=new Set(o.soft.filter(i=>o.cells[i]));wbClose();
   // every word on a real board was accepted by the game, so if all the letters were clear, learn the new ones
   wbCheck();const fresh=[...$('wbwarn').querySelectorAll('[data-w]')].map(x=>x.dataset.w).filter(w=>!WB.no.includes(w));

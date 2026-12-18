@@ -60,7 +60,7 @@ function readScores(L,W,H,yEnd){
   const nv=norm(Wt,c.w,{x:0,y:0,w:c.w,h:c.h},128);let[d,dist]=digitOf(nv);
   // 3 and 5 look alike: a 5 has a stroke down the left side near the top, a 3 is open there
   if(d==='3'||d==='5'){let ink=0,t=0;const x0=Math.round(10-10*Math.min(1,nv.a))+1;for(let y=5;y<=8;y++)for(let x=x0;x<x0+3;x++){ink+=nv.v[y*20+x];t++}d=ink/t>.45?'5':'3'}
-  return{...c,d,dist,cy:c.y+c.h/2}}).filter(c=>c.dist<60);
+  return{...c,d,dist,cy:c.y+c.h/2}}).filter(c=>c.dist<30); // real score digits match the game's lettering closely (under 20); icons and avatars don't (over 40)
  // join digits that sit side by side into numbers
  ch.sort((a,b)=>a.x-b.x);const groups=[];
  for(const c of ch){const g=groups.find(g=>{const l=g[g.length-1];return Math.abs(l.cy-c.cy)<.3*l.h&&Math.abs(l.h-c.h)<.25*l.h&&c.x-(l.x+l.w)<.8*l.h&&c.x>l.x});if(g)g.push(c);else groups.push([c])}
@@ -111,18 +111,22 @@ async function readBoard(file,quarters){
   if(num<.3)blanks.push([num,cells.length]);
   if(t.ds>=GOOD)soft.push(cells.length);cells.push(t.ch)}
  // your letters: a row of big tiles under the board, seven places across the same width
- const wide=n*p,left=x0-.5*p,slot=i=>left+(.0577+.1474*i)*wide,lt=.052*wide,ht=.095*wide;let rack='';
+ const wide=n*p,left=x0-.5*p,slot=i=>left+(.0577+.1474*i)*wide,lt=.052*wide,ht=.095*wide;let rack='',used=''; // used: which of the 7 places hold a tile, as 1s and 0s
  {const m=new Uint8Array(N),ya=Math.round(y0+(n-.3)*p);for(let i=ya*W;i<N;i++)m[i]=L[i]<62?1:0;
   const big=ya<H?comps(m,W,H,0,ya,W,H).out.filter(z=>z.h>lt&&z.h<ht&&z.w<ht&&[0,1,2,3,4,5,6].some(i=>Math.abs(slot(i)-z.x-z.w/2)<.03*wide)):[];
   let row=[];for(const s of big){const g=big.filter(z=>Math.abs(z.y+z.h/2-s.y-s.h/2)<.02*wide);if(g.length>row.length)row=g}
   if(row.length){const y=median(row.map(z=>z.y+z.h/2));
-   for(let i=0;i<7;i++){const x=slot(i),t=ink(x,y,.07*wide,.065*wide,lt,ht);if(t&&!t.white&&t.ds<42){rack+=t.ch;continue}
+   for(let i=0;i<7;i++){const x=slot(i),t=ink(x,y,.07*wide,.065*wide,lt,ht);if(t&&!t.white&&t.ds<42){rack+=t.ch;used+=1;continue}
     let s=0,k=0;for(let b=-8;b<=8;b+=2)for(let a=-8;a<=8;a+=2){const q=(Math.round(y+b*.004*wide)*W+Math.round(x+a*.004*wide))*4;k++;if(Math.max(D[q],D[q+1],D[q+2])-Math.min(D[q],D[q+1],D[q+2])>45)s++}
-    if(s>.7*k)rack+='?'}}}
+    if(s>.7*k){rack+='?';used+=1}else used+=0}}}
  // a game has two blanks at most: keep the clearest
  blanks.sort((a,b)=>a[0]-b[0]).slice(0,Math.max(0,3-rack.split('?').length)).forEach(([,i])=>cells[i]=cells[i].toLowerCase());
  let scores=null;try{scores=readScores(L,W,H,Math.max(0,Math.round(y0-.6*p)))}catch(e){}
- return{n,cells,rack,soft,scores};
+ // a gap between your letters means some of them are on the board but not played yet
+ const placed=/10+1/.test(used);
+ // the board runs off the sides of the picture when it's zoomed in
+ const zoomed=x0-.5*p<-.02*W||x0+(n-.5)*p>1.02*W;
+ return{n,cells,rack,soft,scores,placed,used,zoomed};
 }
 return{read:readBoard};
 })();

@@ -2,6 +2,9 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.11 · 18 Dec 2026: slurs taken out of the new words
+- **Removed** 13 slurs that came in with the word lists added in 0.10, such as TRANNY and PIKEY. The word list already left slurs out. WordWise now uses the same words.
+
 ## 0.10 · 18 Dec 2026: about 14,600 more Words With Friends words
 - **Added** about 14,600 words that Words With Friends accepts beyond the ENABLE list it started from, such as CLICKBAIT, BREWSKI, BARISTA, WIFI, MEME and GRAPHENE. Zynga doesn't publish its full list, so they come from two free word lists kept by other players: [wwfred](https://github.com/gonsie/wwfred) and [WWF-Cracker](https://github.com/Emmennater/wwf-cracker). Words WWF-Cracker found the game refuses are left out. The app now knows 183,142 words.
 - **Checked** the new list against 2,865 different words on 437 of your boards, all accepted by the game. All 2,865 are known now. Without the words learned from your boards it would know all but 47.

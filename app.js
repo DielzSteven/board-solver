@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let CL=[],RL=[],wbHold=/[?&]shared\b/.test(location.search); // opened by a shared screenshot: wait for it instead of solving the last board
+let CL=[],RL=[],XL=[],wbHold=/[?&]shared\b/.test(location.search); // opened by a shared screenshot: wait for it instead of solving the last board
 const LEVEL=3; // how hard Smart pick thinks
 const wbList=t=>[...new Set(String(t||'').toUpperCase().split(/[^A-Z]+/).filter(w=>w.length>1&&w.length<16))];
 const wbNum=v=>v===''||v==null||!Number.isFinite(+v)?null:Math.max(0,Math.min(2000,Math.round(+v)));
@@ -46,7 +46,7 @@ function wbCheck(){
  const ws=[...bad.keys()];$('wbwarn').hidden=!ws.length&&!wbSoft.size;
  $('wbwarn').innerHTML=(wbSoft.size?'<p><b>Check the squares outlined in red.</b> They were hard to read. Tap one to correct it.</p>':'')+(ws.length?`<p><b>${ws.length>1?'These words aren\'t':'This word isn\'t'} in the word list yet.</b> If ${ws.length>1?'they were':'it was'} read correctly, your game accepts ${ws.length>1?'them':'it'}, so add ${ws.length>1?'them':'it'}. If not, tap the wrong letter on the board.</p><div class="ln">${ws.length>1?'<button class="btn" data-all="1">Add all</button>':''}${ws.map(w=>`<button class="chip" data-w="${esc(w)}">Add ${esc(w)}</button>`).join('')}</div>`:'');
 }
-const wbGrow=()=>{const no=new Set(WB.no),yes=new Set([...WBPLUS,...WB.yes]),f=w=>!no.has(w),ws=[[...CL.filter(f),...[...yes].filter(f)],RL.filter(w=>f(w)&&!yes.has(w))];wbT=wbTree(ws[0],ws[1]);
+const wbGrow=()=>{const no=new Set(WB.no),yes=new Set([...WBPLUS,...XL,...WB.yes]),f=w=>!no.has(w),ws=[[...CL.filter(f),...[...yes].filter(f)],RL.filter(w=>f(w)&&!yes.has(w))];wbT=wbTree(ws[0],ws[1]);
  if(typeof Worker!=='undefined'&&smW!==false)try{if(!smW){smW=new Worker('solver.js');smW.onmessage=e=>smTell(e.data);smW.onerror=e=>{e.preventDefault();smW=false;if(smAsk)smHere(smAsk)}}smW.postMessage({words:ws})}catch(e){smW=false}};
 // ---- Smart pick: looks ahead in the background, then shows the move that leaves you best off ----
 let smW=null,smId=0,smAsk=null,smR=null,smV=new Map(),smTimer=0,smEmpty=false;
@@ -144,7 +144,7 @@ $('wbyes').onchange=$('wbno').onchange=()=>{WB.no=wbList($('wbno').value);WB.yes
 $('wbr').value=WB.r;wbScores();wbLists();if(WB.ex)wbExample();else wbDraw();
 // the word list
 const unpack=s=>{let p='';return s.split(' ').map(t=>p=p.slice(0,parseInt(t[0],36))+t.slice(1))};
-function loadWords(){$('wbst').textContent='Loading the word list…';fetch('dict.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(([c,r])=>{CL=unpack(c);RL=unpack(r);wbGrow();if(!wbHold)wbSolve()}).catch(()=>{$('wbst').innerHTML='The word list did not load. <button class="chip" id="again">Try again</button>';$('again').onclick=loadWords})}
+function loadWords(){$('wbst').textContent='Loading the word list…';fetch('dict.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(([c,r,x])=>{CL=unpack(c);RL=unpack(r);XL=x?unpack(x):[];wbGrow();if(!wbHold)wbSolve()}).catch(()=>{$('wbst').innerHTML='The word list did not load. <button class="chip" id="again">Try again</button>';$('again').onclick=loadWords})}
 loadWords();
 // ---- read a screenshot ----
 let scanNo=0;

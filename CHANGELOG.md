@@ -2,6 +2,10 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.24 · 18 Dec 2026: the endgame explained
+- **Added** a plain explanation when the bag is empty. Your opponent's letters are then known (everything not on the board or your rack), so Smart pick plays the rest of the game out move by move. The Smart pick card now says what they hold, their best reply to its move, whether that ends the game, and the final score. Example: "They hold A E. After OHU, their best reply is AE for 16, which uses all their letters and ends the game. You finish 445 to 412, winning by 33."
+- **Added** to the move's details: each move in turn, including who goes out and what leftover points change hands, how many moves your opponent has left, and the next best plays played out the same way (CHUB: win by 32), so you can see what the pick gains.
+
 ## 0.23 · 18 Dec 2026: Legendary Ladder targets
 - **Added** reading of Legendary Ladder's target bar ("172/365"). The scan message now says how many points you still need and in how many moves. Moves that would get you there say "reaches the target". The target is only trusted when the number before the / reads exactly as your score, which checks the bar's thin digits were read right. The bar's digit shapes come from your Ladder screenshot. It was found on none of your other 33 event screenshots.
 - **Not yet:** Ladder abilities (word-length bonus, multi-word combo, Little Help and the rest) add points the board doesn't show, so they're not counted yet. Upgraded letters are counted, because they show on the tiles.

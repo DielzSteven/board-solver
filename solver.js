@@ -40,7 +40,7 @@ function wbPrep(n,b,bon,T,pts){
  return{n,L,val,lm,wm,dirs,lv,bv}}
 // tries every move that starts on one line. out(score,line,start,d,put,length,node) is called for each
 // tv (your own hand only): for each letter, the different values its copies have, as [points, how many]. Each is tried, so a boosted copy goes where it scores most
-function wbLine(P,T,have,hand,d,line,out,lv=P.lv,ice=null,bv=lv===P.lv?P.bv:0,tv=lv===P.lv?P.tv:null){
+function wbLine(P,T,have,hand,d,line,out,lv=P.lv,ice=null,bv=lv===P.lv?P.bv:0,tv=lv===P.lv?P.tv:null){if(tv===undefined)tv=null;
  const pv=[];
  const{n,L,val,lm,wm}=P,{go,mask,sum,near}=P.dirs[d],{ch,end,kid,sib,step}=T,base=d?line:line*n,put=[];let x=0,s=0;
  const walk=(nd,k,used,main,mult,extra)=>{
@@ -81,6 +81,46 @@ async function wbFind(n,b,bon,rack,T,rest,pts){
 // lv: what each letter is worth (yours can be boosted; your opponent's are the usual), ice: squares they can't use
 function wbTop(P,rack,T,lv=P.lv,ice=null){const have=wbHand(rack);let top=0,put=null,dir=0;const out=(s,l,a,d,p)=>{if(s>top){top=s;put=p.slice();dir=d}};
  for(let d=0;d<2;d++)for(let l=0;l<P.n;l++)wbLine(P,T,have,rack.length,d,l,out,lv,ice);return put&&{score:top,put:wbPut(put),d:dir}}
+// ---- the exact endgame: the bag is empty, so both racks are known. Every plan is searched (all tiles at once, one at a time, passing),
+// each side choosing what's best for it, and the result is the final margin. For each set of tiles a move uses, the best few by score are tried
+function wbCands(P,rack,T,cap,lv,ice,bv){const have=wbHand(rack),by=new Map();
+ const out=(s,l,a,d,p,len,nd,pv)=>{let k='';for(const c of p)k+=c&32?'?':String.fromCharCode(65+(c&31));k=[...k].sort().join('');let g=by.get(k);if(!g){g=[];by.set(k,g)}
+  if(g.length<cap||s>g[g.length-1].score){g.push({score:s,put:wbPut(p),d,key:k});g.sort((x,y)=>y.score-x.score);if(g.length>cap)g.pop()}};
+ for(let d=0;d<2;d++)for(let l=0;l<P.n;l++)wbLine(P,T,have,rack.length,d,l,out,lv,ice,bv,null);return[...by.values()].flat()}
+const wbLeft=(rack,put)=>{const a=[...rack];for(const[,c]of put){const k=a.indexOf(c>='a'?'?':c);if(k>=0)a.splice(k,1)}return a};
+async function wbEnd(n,b,bon,T,pts,mine,theirs,moves,rest,until,deep=8){let tick=0;const capMe=deep>4?5:2,capYou=deep>4?6:1;
+ // past the searched turns, each side plays its best-scoring move until someone goes out (or both pass)
+ const tail=(nb,me,you,turn)=>{let v=0,passes=0;const line=[];for(let k=0;k<16;k++){const P=wbPrep(n,nb,bon,T,pts),hand=turn?me:you,t=turn?wbTop(P,hand,T):wbTop(P,hand,T,WBVAL);
+   if(!t){line.push({you:!!turn,pass:true});if(++passes>1)break}else{passes=0;nb=nb.slice();t.put.forEach(([i,c])=>nb[i]=c);const left=wbLeft(hand,t.put);v+=(turn?1:-1)*t.score;const e={you:!!turn,w:wbMain(n,nb,t.put,t.d),score:t.score};line.push(e);
+    if(turn)me=left;else you=left;if(!left.length){const o=wbWorth(turn?you:me);v+=(turn?2:-2)*o;e.out=o;break}}turn=1-turn}return{v,line}};
+ // value: (your points - theirs) from here to the end; turn 1 = yours
+ const search=async(nb,me,you,turn,passes,depth,alpha,beta)=>{if(++tick%40===0&&rest&&await rest())throw 0;if(performance.now()>until)throw 1;
+  if(depth===0)return tail(nb,me,you,turn);const P=wbPrep(n,nb,bon,T,pts),hand=turn?me:you,ms=turn?wbCands(P,hand,T,capMe):wbCands(P,hand,T,capYou,WBVAL,null,0);
+  let best=turn?-1e9:1e9,bl=null;
+  for(const m of[...ms.sort((x,y)=>y.score-x.score),null]){let v,line;
+   if(!m){if(passes>=1){v=0;line=[{you:!!turn,pass:true}]}else{const r=await search(nb,me,you,1-turn,passes+1,depth-1,alpha,beta);v=r.v;line=[{you:!!turn,pass:true},...r.line]}}
+   else{const b2=nb.slice();m.put.forEach(([i,c])=>b2[i]=c);const left=wbLeft(hand,m.put),sg=turn?1:-1,w=wbMain(n,b2,m.put,m.d);
+    if(!left.length){const o=wbWorth(turn?you:me);v=sg*(m.score+2*o);line=[{you:!!turn,w,score:m.score,out:o}]}
+    else{const r=await search(b2,turn?left:me,turn?you:left,1-turn,0,depth-1,alpha,beta);v=sg*m.score+r.v;line=[{you:!!turn,w,score:m.score},...r.line]}}
+   if(turn?v>best:v<best){best=v;bl=line}if(turn)alpha=Math.max(alpha,v);else beta=Math.min(beta,v);if(beta<=alpha)break}
+  return{v:best,line:bl}};
+ const res=[];let alpha=-1e9;
+ for(const m of moves){const b2=b.slice();m.put.forEach(([i,c])=>b2[i]=c);const left=wbLeft(mine,m.put);let v,line,plans=[];
+  if(!left.length){const o=wbWorth(theirs);v=m.score+2*o;line=[{you:true,w:m.w,score:m.score,out:o}]}
+  else{// each kind of plan they could follow: all their tiles at once, or starting with one set, or passing. Each is searched to the end
+   const P=wbPrep(n,b2,bon,T,pts),opp=wbCands(P,theirs,T,capYou,WBVAL,null,0),kinds=new Map();for(const o of opp){const k=o.key.length===theirs.length?'all':o.key;if(!kinds.has(k))kinds.set(k,[]);kinds.get(k).push(o)}
+   // their biggest replies first: a move that's already worse than the best found so far is dropped early
+   v=1e9;const order=[...kinds].sort((p,q2)=>Math.max(...q2[1].map(o=>o.score))-Math.max(...p[1].map(o=>o.score)));
+   for(const[k,os]of[...order,['pass',[null]]]){if(v<alpha)break;let pv=1e9,pl=null;for(const o of os){let x,l;
+     if(!o){const r=await search(b2,left,theirs,1,1,deep-1,-1e9,1e9);x=m.score+r.v;l=[{you:false,pass:true},...r.line]}
+     else{const b3=b2.slice();o.put.forEach(([i,c])=>b3[i]=c);const tl=wbLeft(theirs,o.put),w=wbMain(n,b3,o.put,o.d);
+      if(!tl.length){const ow=wbWorth(left);x=m.score-o.score-2*ow;l=[{you:false,w,score:o.score,out:ow}]}
+      else{const r=await search(b3,left,tl,1,0,deep-1,-1e9,1e9);x=m.score-o.score+r.v;l=[{you:false,w,score:o.score},...r.line]}}
+     if(x<pv){pv=x;pl=l}}
+    plans.push({kind:k,v:pv,line:[{you:true,w:m.w,score:m.score},...pl]});if(pv<v){v=pv;line=plans[plans.length-1].line}}
+   const rank=k=>k==='all'?0:k==='pass'?2:1;plans.sort((x,y)=>x.v-y.v||rank(x.kind)-rank(y.kind));line=plans[0].line}
+  res.push({m,v,line,plans});alpha=Math.max(alpha,v)}
+ return res}
 // the main word a move makes (nb already has the new tiles), for telling the user what a reply would be
 function wbMain(n,nb,put,d){const go=d?n:1,ok=(i,j)=>i>=0&&i<n*n&&(d||Math.floor(i/n)===Math.floor(j/n));let i=Math.min(...put.map(p=>p[0]));while(ok(i-go,i)&&nb[i-go])i-=go;let w='';for(let j=i;ok(j,i)&&nb[j];j+=go)w+=nb[j].toUpperCase();return w}
 // every word a move makes, with its points
@@ -165,6 +205,15 @@ async function wbSmart({n,b,bon,rack,moves,level=1,lead=null,limit=5000,pts=null
   // the other player is usually about 19 points ahead of the count when it's their turn next
   const u2=over?0:bag.length+(turn?me:you).length,win=lead===null?0:wbPhi((lead+diff-(over||!bag.length?0:turn?19:-19))/wbSwing(bag.length?u2:0));
   return{diff,reply,next,win,line}};
+ // the bag is empty: search every plan exactly, if it can be done in the time
+ if(endgame&&unseen.length<=7){try{const until=performance.now()+limit,cand=[...new Map(moves.slice(0,60).map(m=>[[m.w,m.r,m.c,m.d].join(),m])).values()].slice(0,40);
+   // with few letters left every turn is searched to the end. With more, every reply of theirs is tried and the rest is played out simply
+   // each depth is tried in turn while there's time; the deepest one that finishes is used (8 turns covers any small endgame completely)
+   let deep=0,ex=null;for(const dp of mine.length+unseen.length<=8?[8]:[2,3,4,6]){try{ex=await wbEnd(n,b,bon,T,pts,mine,unseen,dp>4?cand:cand.slice(0,12+4*dp),rest,until,dp);deep=dp}catch(x){if(x===0)throw x;break}}
+   if(!ex&&mine.length+unseen.length<=8){deep=2;ex=await wbEnd(n,b,bon,T,pts,mine,unseen,cand.slice(0,12),rest,performance.now()+limit,2)}if(!ex)throw 1;const z=ex.find(e=>e.m===moves[0])||ex[0];
+   ex.sort((x,y)=>y.v-x.v||y.m.score-x.m.score);
+   return{endgame,exact:deep>4&&mine.length+unseen.length<=8,depth:deep,searched:true,them:unseen,list:ex.map(e=>({m:e.m,value:z.m.score+(e.v-z.v),reply:0,next:0,win:lead===null?null:(lead+e.v>0?1:lead+e.v<0?0:.5),left:wbLeft(mine,e.m.put),line:e.line,plans:e.plans,margin:e.v}))}}
+  catch(x){if(x===0)return null}} // too slow: fall back to the quicker look below
  // look at every move a little, drop the weaker ones, then look harder at the rest
  const plan=endgame?[[99,1]]:[[99,5],[9,7],[4,12]].map(([a,k])=>[a,Math.round(k*level)]);const t0=performance.now(),share=[.3,.65,1];let done=0,step=0;const total=plan.reduce((s,[a,k])=>s+Math.min(a+1,live.length)*k,0),rank=(x,y)=>y.obj/y.k-x.obj/x.k||y.rel/y.k-x.rel/x.k;
  for(const[keep,k]of plan){if(live.length>keep){live=live.slice().sort(rank);live=live.slice(0,keep);if(!live.includes(top))live.push(top)}

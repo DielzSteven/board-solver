@@ -2,6 +2,10 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.25 · 18 Dec 2026: every endgame plan searched
+- **Changed** the endgame when the bag is empty. Smart pick used to assume each side plays its single best-scoring move every turn. It now searches every plan: your opponent playing all their letters at once, one letter (or some of them) first, or passing, with your best replies in between, to the end of the game. Your move is the one that does best against their best plan. On your board the whole game is searched to the end in under a second. With more letters left (say 6 or 7 on each side), every plan is searched as many turns ahead as time allows (4 on a fast computer), then played out simply. Moves already worse than the best found are dropped early, which keeps it quick.
+- **Added** to the details: every plan they could follow, each played to the end. On your board: if they play A and E together (AE 16, going out), E first (TOXINE 14, you UNI 6, they GAR 10 and go out) or A first, you win by 33 each time, so splitting their letters doesn't help them. Placed one row lower, OHU would lose a point to the split.
+
 ## 0.24 · 18 Dec 2026: the endgame explained
 - **Added** a plain explanation when the bag is empty. Your opponent's letters are then known (everything not on the board or your rack), so Smart pick plays the rest of the game out move by move. The Smart pick card now says what they hold, their best reply to its move, whether that ends the game, and the final score. Example: "They hold A E. After OHU, their best reply is AE for 16, which uses all their letters and ends the game. You finish 445 to 412, winning by 33."
 - **Added** to the move's details: each move in turn, including who goes out and what leftover points change hands, how many moves your opponent has left, and the next best plays played out the same way (CHUB: win by 32), so you can see what the pick gains.

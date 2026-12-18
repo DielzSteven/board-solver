@@ -79,8 +79,10 @@ async function wbFind(n,b,bon,rack,T,rest,pts){
  return[...seen.values()].sort((a,z)=>z.score-a.score||z.w.length-a.w.length||(a.w<z.w?-1:1))}
 // only the single best move, as fast as possible
 // lv: what each letter is worth (yours can be boosted; your opponent's are the usual), ice: squares they can't use
-function wbTop(P,rack,T,lv=P.lv,ice=null){const have=wbHand(rack);let top=0,put=null;const out=(s,l,a,d,p)=>{if(s>top){top=s;put=p.slice()}};
- for(let d=0;d<2;d++)for(let l=0;l<P.n;l++)wbLine(P,T,have,rack.length,d,l,out,lv,ice);return put&&{score:top,put:wbPut(put)}}
+function wbTop(P,rack,T,lv=P.lv,ice=null){const have=wbHand(rack);let top=0,put=null,dir=0;const out=(s,l,a,d,p)=>{if(s>top){top=s;put=p.slice();dir=d}};
+ for(let d=0;d<2;d++)for(let l=0;l<P.n;l++)wbLine(P,T,have,rack.length,d,l,out,lv,ice);return put&&{score:top,put:wbPut(put),d:dir}}
+// the main word a move makes (nb already has the new tiles), for telling the user what a reply would be
+function wbMain(n,nb,put,d){const go=d?n:1,ok=(i,j)=>i>=0&&i<n*n&&(d||Math.floor(i/n)===Math.floor(j/n));let i=Math.min(...put.map(p=>p[0]));while(ok(i-go,i)&&nb[i-go])i-=go;let w='';for(let j=i;ok(j,i)&&nb[j];j+=go)w+=nb[j].toUpperCase();return w}
 // every word a move makes, with its points
 function wbWords(n,b,bon,put,d,pts,pv){
  const cv=pts&&pts.cell,rv=pts&&pts.rack||{},own=new Map(pv?put.map((p,j)=>[p[0],pv[j]]):[]);
@@ -148,30 +150,32 @@ async function wbSmart({n,b,bon,rack,moves,level=1,lead=null,limit=5000,pts=null
  const play=(c,u)=>{ // how the game goes after this move with the letters dealt this way
   const theirs=u.slice(0,Math.min(7,u.length)),bag=u.slice(theirs.length);let me=[...c.left,...bag.splice(0,mine.length-c.left.length)],you=theirs,diff=c.m.score,nb=c.nb,P=c.P,turn=1,pass=0,reply=0,next=0,over=false,kept=[0,0];
   if(c.m.swap)bag.push(...c.m.swap);
-  if(!me.length){diff+=2*wbWorth(you);over=true}
+  const line=endgame?[{you:true,w:c.m.w,score:c.m.score}]:null;
+  if(!me.length){diff+=2*wbWorth(you);over=true;if(line)line[0].out=wbWorth(you)}
   const stop=left?2*left-1:1e9;let ply=0;
   for(;!over&&ply<stop&&(ply<2||!bag.length&&ply<24);ply++){const hand=turn?you:me,t=turn?wbTop(P,hand,T,WBVAL,cold):wbTop(P,hand,T);
-   if(!t){if(++pass>1)break}else{pass=0;diff+=turn?-t.score:t.score;if(ply===0)reply=t.score;if(ply===1)next=t.score;
+   if(!t){if(line)line.push({you:!turn,pass:true});if(++pass>1)break}else{pass=0;diff+=turn?-t.score:t.score;if(ply===0)reply=t.score;if(ply===1)next=t.score;
+    if(line){const tb=nb.slice();t.put.forEach(([i,x])=>tb[i]=x);line.push({you:!turn,w:wbMain(n,tb,t.put,t.d),score:t.score})}
     const held=wbUse(hand,t.put);kept[turn]=bag.length?wbKeep(held):0;const rest=[...held,...bag.splice(0,t.put.length)];if(turn)you=rest;else me=rest;
-    if(!rest.length){diff+=(turn?-2:2)*wbWorth(turn?me:you);over=true;break}
+    if(!rest.length){diff+=(turn?-2:2)*wbWorth(turn?me:you);over=true;if(line)line[line.length-1].out=wbWorth(turn?me:you);break}
     if(ply<1||!bag.length){nb=nb===c.nb?nb.slice():nb;t.put.forEach(([i,x])=>nb[i]=x);P=wbPrep(n,nb,bon,T,pts)}}
    turn=1-turn}
   if(left&&ply>=stop)over=true; // the moves ran out: what's still held counts for nothing
   else if(bag.length)diff+=kept[0]-kept[1];
   // the other player is usually about 19 points ahead of the count when it's their turn next
   const u2=over?0:bag.length+(turn?me:you).length,win=lead===null?0:wbPhi((lead+diff-(over||!bag.length?0:turn?19:-19))/wbSwing(bag.length?u2:0));
-  return{diff,reply,next,win}};
+  return{diff,reply,next,win,line}};
  // look at every move a little, drop the weaker ones, then look harder at the rest
  const plan=endgame?[[99,1]]:[[99,5],[9,7],[4,12]].map(([a,k])=>[a,Math.round(k*level)]);const t0=performance.now(),share=[.3,.65,1];let done=0,step=0;const total=plan.reduce((s,[a,k])=>s+Math.min(a+1,live.length)*k,0),rank=(x,y)=>y.obj/y.k-x.obj/x.k||y.rel/y.k-x.rel/x.k;
  for(const[keep,k]of plan){if(live.length>keep){live=live.slice().sort(rank);live=live.slice(0,keep);if(!live.includes(top))live.push(top)}
-  const until=t0+limit*share[step++];for(let j=0;j<k&&(j<3||performance.now()<until);j++){const u=deal(),z=play(top,u);for(const c of live){if(rest&&await rest())return null;const r=c===top?z:play(c,u);const df=r.diff-z.diff,ob=lead===null?df:100*(r.win-z.win)+.02*df;c.rel+=df;c.sq+=df*df;c.obj+=ob;c.oq+=ob*ob;c.win+=r.win;c.reply+=r.reply;c.next+=r.next;c.k++;if(tell&&++done%5===0)tell(Math.min(1,done/total))}}}
+  const until=t0+limit*share[step++];for(let j=0;j<k&&(j<3||performance.now()<until);j++){const u=deal(),z=play(top,u);for(const c of live){if(rest&&await rest())return null;const r=c===top?z:play(c,u);const df=r.diff-z.diff,ob=lead===null?df:100*(r.win-z.win)+.02*df;c.rel+=df;c.sq+=df*df;c.obj+=ob;c.oq+=ob*ob;c.win+=r.win;c.reply+=r.reply;c.next+=r.next;c.k++;if(r.line)c.line=r.line;if(tell&&++done%5===0)tell(Math.min(1,done/total))}}}
  // how unsure the average still is. If nothing is clearly better than the highest score, take the points
  const err=(sum,sq,k)=>k<2?0:Math.sqrt(Math.max(0,sq/k-(sum/k)**2)/(k-1));
  live=live.slice().sort(rank);if(live[0]!==top&&!top.m.swap&&live[0].obj/live[0].k<err(live[0].obj,live[0].oq,live[0].k))live=[top,...live.filter(c=>c!==top)];
  const fair=c=>{const e=err(c.rel,c.sq,c.k);return c.rel/c.k*64/(64+e*e)},cap=Math.max(...live.map(fair)); // early averages are pulled toward zero, because the luckiest-looking one is usually partly luck
  // value = points, adjusted for what the move leads to. The highest score keeps its own points as its value, so the others can be read against it
- const item=c=>({m:c.m,value:top.m.score+(live.includes(c)||lead!==null?fair(c):Math.min(fair(c),cap-.5)),reply:c.reply/c.k,next:c.next/c.k,win:lead===null?null:c.win/c.k,left:c.left});
- return{endgame,list:[...live,...all.filter(c=>!live.includes(c)).sort(rank)].map(item)}}
+ const item=c=>({m:c.m,value:top.m.score+(live.includes(c)||lead!==null?fair(c):Math.min(fair(c),cap-.5)),reply:c.reply/c.k,next:c.next/c.k,win:lead===null?null:c.win/c.k,left:c.left,line:c.line||null});
+ return{endgame,them:endgame?unseen:null,list:[...live,...all.filter(c=>!live.includes(c)).sort(rank)].map(item)}}
 // in the background: gets the words once, then one position at a time. A newer position stops the one before
 if(typeof document==='undefined'&&typeof importScripts==='function'){let T=null,now=0;
  onmessage=e=>{const d=e.data;if(d.words){T=wbTree(d.words[0],d.words[1]);return}

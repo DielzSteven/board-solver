@@ -92,9 +92,10 @@ function smDraw(p){const el=$('smart');el.hidden=p===undefined&&!smR;$('sort').h
  const a=smR.list[0],m=a.m,top=wbAll[0],z=top&&smOf(top),R=Math.round,odds=a.win===null?'':` Against an equally strong player, you'd win ${pct(a.win)} of the time.`;el.disabled=!!m.swap;
  if(m.swap){el.innerHTML=`<small>Smart pick</small><b>Swap ${m.swap.join(' ')}</b><span>${top?`Scoring nothing this turn looks better than ${top.w} for ${top.score}, because of the letters you'd keep${a.left.length?`: ${a.left.join(' ')}`:''}.`:a.left.length?`There's no move to play. Keep ${a.left.join(' ')} and swap the rest.`:`There's no move to play, so swap them all.`}${odds}</span>`;return}
  const same=!z||z===a,gain=z?R(a.value-z.value):0;
+ const fin=smR.endgame&&a.line?` They hold ${smR.them.map(c=>c==='?'?'a blank':c).join(' ')}. ${(()=>{const L=smLine(a),r=a.line.find(e=>!e.you&&!e.pass);return r?`After ${m.w}, their best reply is ${r.w} for ${r.score}${r.out!==undefined?', which uses all their letters and ends the game':''}.`:''})()} ${smEnd(a,true)}`:'';
  el.innerHTML=`<small>Smart pick</small><b>${m.w}</b><em>${m.score} points</em><span>${same?`It scores the most, and nothing else looks clearly better when the game is played forward.${smR.endgame?'':` Their best answer averages ${R(a.reply)} points.`}`
   :gain>0?`${top.score>m.score?`${top.score-m.score} fewer points than ${top.w} now`:'The same points as the top move'}, but worth about ${gain} more ${smR.endgame?'by the end of the game':'once you look ahead'}.${smR.endgame?'':R(z.reply-a.reply)>1?` Their best answer averages ${R(a.reply)} points, not ${R(z.reply)}.`:R(a.next-z.next)>1?` Your next turn averages ${R(a.next)} points, not ${R(z.next)}.`:''}`
-  :`It gives you the best chance of winning from this score, though ${top.w} is worth as much or more in points.`}${odds}</span>`}
+  :`It gives you the best chance of winning from this score, though ${top.w} is worth as much or more in points.`}${fin||odds}</span>`}
 $('sort').onclick=e=>{smTouched=true;const c=e.target.closest('[data-by]');if(!c||c.dataset.by===WB.by)return;WB.by=c.dataset.by;wbSave();wbGroup();wbSel=wbMoves.length?0:-1;wbClose();wbDraw();wbOut()};
 function wbSolve(){
  clearTimeout(wbTimer);const run=++wbRun;smTouched=false;wbMoves=[];wbAll=[];smEmpty=false;wbSel=-1;smId++;smR=null;smAsk=null;smV=new Map();smDraw();wbSave();wbCheck();wbDraw();wbOut();
@@ -109,8 +110,22 @@ function wbSolve(){
 function wbTiles(){const el=$('wbleft'),b=WB.b[WB.n].filter(Boolean),left={...wbBagOf(WB.n)};if(!b.length&&!WB.r||!wbKnownBag()){el.hidden=true;return}
  for(const c of b)left[c>='a'?'?':c]--;for(const c of WB.r)left[c]--;const over=Object.keys(left).filter(c=>left[c]<0),n=Object.values(left).reduce((s,v)=>s+Math.max(0,v),0);el.hidden=false;
  el.innerHTML=`<h2>${over.length?'Check the letters':n&&n<=7?'Your opponent holds':'Letters still to come'}</h2><p>${over.length?`There are more of these than the game has: ${over.map(c=>c==='?'?'blank':c).join(', ')}. One may be a blank tile or typed wrong.`:n?n<=7?'These are the only letters you can\'t see.':`${n} letters are in the bag or with your opponent.`:'Every letter has been played or is yours.'}</p>${n&&!over.length?`<div class="set">${Object.keys(left).filter(c=>left[c]>0).map(c=>`<span>${c==='?'?'Blank':c}${left[c]>1?` <small>× ${left[c]}</small>`:''}</span>`).join('')}</div>`:''}`}
+// the end of the game played out, once the bag is empty and their letters are known: each move in turn, and the final score
+function smLine(x){if(!x||!x.line)return null;let me=WB.me,op=WB.op;const known=me!==null&&op!==null,steps=[];let theirs=0,mine=0;
+ for(const e of x.line){if(e.pass){steps.push(e.you?'You can\'t play, so you pass':'They can\'t play, so they pass');continue}
+  if(e.you){mine++;me+=e.score;steps.push(`You play ${e.w} for ${e.score}${e.out!==undefined?` and go out: their leftover letters (${e.out} point${e.out===1?'':'s'}) come to you`:''}`)}
+  else{theirs++;op+=e.score;steps.push(`They play ${e.w} for ${e.score}${e.out!==undefined?` and go out: your leftover letters (${e.out} point${e.out===1?'':'s'}) go to them`:''}`)}
+  if(e.out!==undefined){if(e.you){me+=e.out;op-=e.out}else{op+=e.out;me-=e.out}}}
+ return{steps,theirs,mine,me:known?me:null,op:known?op:null}}
+function smEnd(x,short){const L=smLine(x);if(!L)return'';const fin=L.me===null?'':L.me>L.op?` You finish ${L.me} to ${L.op}, winning by ${L.me-L.op}.`:L.me<L.op?` You finish ${L.me} to ${L.op}, losing by ${L.op-L.me}.`:` It ends level at ${L.me}.`;
+ if(short)return fin.trim();return`${L.theirs===1?'They get 1 more move':`They get ${L.theirs} more moves`}${L.theirs===1&&L.steps.some(t=>/^They.*go out/.test(t))?', and it ends the game':''}.${fin}`}
+// the next best plays, each played to the end, so the user can see what this move gains over them
+function smOthers(m){const out=[],seen=new Set([m.w]);for(const x of smR.list){if(out.length>=3)break;if(x.m.swap||seen.has(x.m.w))continue;seen.add(x.m.w);const L=smLine(x);if(!L||L.me===null)continue;
+  const r=x.line.find(e=>!e.you&&!e.pass);out.push(`${x.m.w} ${x.m.score}: ${r?`they answer ${r.w} ${r.score}, `:''}you ${L.me>L.op?`win by ${L.me-L.op}`:L.me<L.op?`lose by ${L.op-L.me}`:'tie'}`)}
+ return out.length?`Compared with the next best plays, each played out the same way:<ul>${out.map(t=>`<li>${t}</li>`).join('')}</ul>`:''}
 function smWhy(m){const x=smOf(m);if(!x)return'';const R=Math.round,li=[];
- if(!smR.endgame){li.push(x.left.length?`Keeps ${x.left.map(c=>c==='?'?'a blank':c).join(' ')}${wbKeep(x.left)>3?', good letters to hold':wbKeep(x.left)<-9?', an awkward set to hold':''}`:'Uses every letter');li.push(`Their best answer averages ${R(x.reply)} points`);li.push(`Your next turn averages ${R(x.next)} points`)}else li.push(`Worth ${R(x.value)} once the game is played to the end`);
+ if(!smR.endgame){li.push(x.left.length?`Keeps ${x.left.map(c=>c==='?'?'a blank':c).join(' ')}${wbKeep(x.left)>3?', good letters to hold':wbKeep(x.left)<-9?', an awkward set to hold':''}`:'Uses every letter');li.push(`Their best answer averages ${R(x.reply)} points`);li.push(`Your next turn averages ${R(x.next)} points`)}else{li.push(`The bag is empty, so their letters are known: ${smR.them.map(c=>c==='?'?'a blank':c).join(' ')}`);const L=smLine(x);
+  if(L){li.push(`How it plays out, with each side making its best move:<ol>${L.steps.map(t=>`<li>${t}</li>`).join('')}</ol>`);li.push(smEnd(x));const o=smOthers(m);if(o)li.push(o)}else li.push(`Worth ${R(x.value)} once the game is played to the end`)}
  if(x.win!==null)li.push(`Wins ${pct(x.win)} of the time against an equally strong player`);return`<ul class="why">${li.map(t=>`<li>${t}</li>`).join('')}</ul>`}
 // the best few in a row under the board, so a move can be picked without scrolling
 function wbStrip(){const el=$('strip'),a=smR&&smR.list[0],now=wbSel>=0&&wbMoves[wbSel]?wbNow():null,chip=(m,x,t)=>`<button class="chip" ${x} aria-pressed="${!!now&&smKey(now)===smKey(m)}">${t?`<u>${t}</u>`:''}<b>${m.w}</b> ${m.score}</button>`;

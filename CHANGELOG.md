@@ -2,6 +2,10 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.18 · 18 Dec 2026: 5 and 10 moves
+- **Changed** the message to say "6 of 10 moves left" on Superscore and "3 of 5 moves left" on 11 by 11 boards, as each player gets 10 and 5 moves.
+- **Added** a check: a count above 5 on an 11 by 11 board, or above 10 on Superscore, is treated as misread and left out.
+
 ## 0.17 · 18 Dec 2026: moves left in event games
 - **Added** reading of the moves counter in event games ("5 Moves" on the pink board, "6 moves" on Superscore, the red "1 Move" on your last one). Pink games have 5 moves and Superscore 10. Read correctly on 33 of 34 of your event screenshots; the other was hidden by a speech bubble. Normal games never show one, and none was found on 110 of them.
 - **Added** a "moves left" box beside the scores, for when the counter is hidden.

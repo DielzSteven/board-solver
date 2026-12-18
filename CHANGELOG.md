@@ -6,6 +6,7 @@ Newest first. Times are UTC (the same as Accra).
 - **Tested** the 300 largest screenshots from 3–16 December, which are mostly boards near the end of a game. All 300 were read with no unclear tiles. Every single move that could be traced between two screenshots (16 of them) scored exactly what the game added.
 - **Added** 306 words the game accepted on those boards that the word list didn't have, such as WEBINAR, EMOJI, GOTCHA, NOOB, WIKI, HANGRY and VAPE. There are 512 extra words now.
 - **Fixed** Smart pick switching itself off when a board shows one more of a letter than the usual set of 104 tiles. That happened on 11 of the 300 boards, all read correctly.
+- **Fixed** the Android app sometimes missing a new screenshot when you come back to it. It looked only once, straight away, before Android had always finished saving the picture. It now looks again after about 1 and 3 seconds, as the website does.
 - **Added** a note when the scores are hidden, usually by a "Your move with…" banner or a phone notification. That happened on 26 of the 300. Type them in for the win chance, or wait a moment before taking the screenshot.
 
 ## 0.8 · 18 Dec 2026: tested on 164 of your screenshots

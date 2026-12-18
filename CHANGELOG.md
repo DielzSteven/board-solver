@@ -2,6 +2,9 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.16 · 18 Dec 2026: ? squares counted properly
+- **Fixed** how ? squares are counted. Zynga's help page lists what a ? square can give: DL, TL, DW, TW, QL or QW, Points Plus (+10 to the move), a Fire Tile (+5 on 3 of your rack letters for 3 turns) or a Powerful Tile (+10 on one rack letter). The last two add nothing to the move itself, so a ? square is now counted as no bonus, the least it can add, instead of DL. The move's details still show the best case.
+
 ## 0.15 · 18 Dec 2026: Superscore boards, ? squares and more dimmed screens
 - **Added** the Superscore board (15 by 15, with QW, QL and ? squares in their own places). All 10 of your Superscore screenshots are now read, and every empty square matched the layout. Before, half of them weren't found at all.
 - **Added** QW squares (magenta).

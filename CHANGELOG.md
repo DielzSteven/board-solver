@@ -2,6 +2,12 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.10 · 18 Dec 2026: about 14,600 more Words With Friends words
+- **Added** about 14,600 words that Words With Friends accepts beyond the ENABLE list it started from, such as CLICKBAIT, BREWSKI, BARISTA, WIFI, MEME and GRAPHENE. Zynga doesn't publish its full list, so they come from two free word lists kept by other players: [wwfred](https://github.com/gonsie/wwfred) and [WWF-Cracker](https://github.com/Emmennater/wwf-cracker). Words WWF-Cracker found the game refuses are left out. The app now knows 183,142 words.
+- **Checked** the new list against 2,865 different words on 437 of your boards, all accepted by the game. All 2,865 are known now. Without the words learned from your boards it would know all but 47.
+- **Found** better moves on your boards with the new words, for example WIFI for 36 instead of WAY for 30, and CLUDGE for 33 instead of CUDGEL for 31.
+- If the game refuses a word the app suggests, tap "… was refused" under the move, and it won't be suggested again.
+
 ## 0.9 · 18 Dec 2026: 306 more words from 300 late-game boards
 - **Tested** the 300 largest screenshots from 3–16 December, which are mostly boards near the end of a game. All 300 were read with no unclear tiles. Every single move that could be traced between two screenshots (16 of them) scored exactly what the game added.
 - **Added** 306 words the game accepted on those boards that the word list didn't have, such as WEBINAR, EMOJI, GOTCHA, NOOB, WIKI, HANGRY and VAPE. There are 512 extra words now.

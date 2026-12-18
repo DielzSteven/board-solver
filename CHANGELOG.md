@@ -2,6 +2,10 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.23 · 18 Dec 2026: Legendary Ladder targets
+- **Added** reading of Legendary Ladder's target bar ("172/365"). The scan message now says how many points you still need and in how many moves. Moves that would get you there say "reaches the target". The target is only trusted when the number before the / reads exactly as your score, which checks the bar's thin digits were read right. The bar's digit shapes come from your Ladder screenshot. It was found on none of your other 33 event screenshots.
+- **Not yet:** Ladder abilities (word-length bonus, multi-word combo, Little Help and the rest) add points the board doesn't show, so they're not counted yet. Upgraded letters are counted, because they show on the tiles.
+
 ## 0.22 · 18 Dec 2026: new squares from Confetti Tiles
 - **Added** the Solo Challenge layout. It's the usual 11 by 11 board with DL in place of the four inner TL squares, so pink boards no longer say "This board has its own bonus squares".
 - **Added** a yellow ring on bonus squares a Confetti Tile has added, and a line in the scan message such as "2 bonus squares from Confetti Tiles". Whoever didn't play the Confetti Tile gets the first chance at them, so when your opponent sets them off, they're yours to use first. They come in pairs: 2 for each Confetti Tile played, on all your screenshots.

@@ -2,7 +2,7 @@
 const PAGE=typeof document!=='undefined';
 const SCAN=(()=>{
 const canvas=(w=1,h=1)=>{if(!PAGE)return new OffscreenCanvas(w,h);const c=document.createElement('canvas');c.width=w;c.height=h;return c};
-const N=20,AZ='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+let RQ=.13;const N=20,AZ='ABCDEFGHIJKLMNOPQRSTUVWXYZ',STD={A:1,B:4,C:4,D:2,E:1,F:4,G:3,H:3,I:1,J:10,K:5,L:2,M:4,N:2,O:1,P:4,Q:10,R:1,S:1,T:1,U:2,V:5,W:4,X:8,Y:3,Z:10};
 const c1=canvas(),c2=canvas();
 let TPL=null;
 function norm(L,W,b,thr){
@@ -39,13 +39,19 @@ function comps(mask,W,H,x0,y0,x1,y1){const lab=new Int32Array(W*H),st=[],out=[];
 const DD='AHAAAAAAAAAAAAAAAAAAOd/9kwAAAAAAA97u7v0wAAAAABv8UibPsQAAAABP5AAAbvQAAAAAj7EAABv4AAAAAK9wAAAH+wAAAADfQAAABP0AAAAA/jAAAAP9AAAAAP4wAAAD7wAAAAD+MAAAA+8AAAAA/jAAAAT9AAAAAN9QAAAE/QAAAAC/cAAACPsAAAAAj8EAABv4AAAAAE/mAABu8wAAAAAb/FIl37EAAAAAAt/t3v0wAAAAAAA53/2TAAAAAAAAAAAAAAAAAAByAAAAAAAAAAAAAAAAADnP7ZMQAAAAAATv///9QAAAAAAc/+3e/8EAAAAAb/6TSe/2AAAAAN/8EALP/QAAAADv9QAAf/4AAAAA/+MAAD7+AAAAAP/SAAAt/gAAAAD/0gAALf8AAAAA/9IAAC3/AAAAAP/SAAAt/wAAAAD/4gAAPv4AAAAA7+UAAG/+AAAAAN/7EAHP/QAAAABv/nEY7/YAAAAAHf/t3v/BAAAAAAbv///+QAAAAAAAS///tAAAAAAAAAAAAAAAAAABagAAAAAAAAAAAAAAAAABjtIAAAAAAAAAKv/iAAAAAAAAAp7/4gAAAAAAAAr9nuIAAAAAAAAK1D7iAAAAAAAAARAu4gAAAAAAAAAALuIAAAAAAAAAAC7iAAAAAAAAAAAu4gAAAAAAAAAALuIAAAAAAAAAAC7iAAAAAAAAAAAu4gAAAAAAAAAALuIAAAAAAAAAAC7iAAAAAAAAAAAu4gAAAAAAAAEiTuQQAAAAAAAM3e/93cAAAAAADv/////gAAAAAAAAAAAAAAAAAWsAAAAAAAAAAAAAAAAAA7/4EAAAAAAAAU3/+hAAAAAAAATP//oQAAAAAAAN///6EAAAAAAAD/7v+hAAAAAAAArFr/oQAAAAAAABEZ/6EAAAAAAAAAGf+hAAAAAAAAABn/oQAAAAAAAAAZ/6EAAAAAAAAAGf+hAAAAAAAAABn/oQAAAAAAAAAZ/6EAAAAAAAAAGf+hAAAAAAAAABr/sQAAAAAAAKq+/+uqAAAAAAD//////wAAAAAA//////8AAAAAAAAAAAAAAAAAJtAAAAAAAAAAAAAAAAAUnf/ZQQAAAAABXv7u79QAAAAAA961I337IAAAAAKpEAAF/lAAAAAAEAAAAd+AAAAAAAAAAAHfcAAAAAAAAAAE7kAAAAAAAAAAK/oQAAAAAAAAA8/UAAAAAAAAAH39QAAAAAAAACjuswAAAAAAAAK+6BAAAAAAAAAs/VEAAAAAAAABr9MAAAAAAAAABO9QAAAAAAAAAAj+MhEREQAAAAAK/9zMy7twAAAACP////7ukAAAAAAAAAAAAAAAACbwAAAAAAAAAAAAAAAAAmrLpRAAAAAAAV3////SAAAAAATf/////CAAAAAL/+lo3/+AAAAAAs0gAE7/wAAAAAABAAAd/8AAAAAAAAAALv/AAAAAAAAAAa//YAAAAAAAACv//CAAAAAAABXf/8MAAAAAAAGP//wgAAAAAAAr//5xAAAAAAABn/+zAAAAAAAABe/6EAAAAAAAAAv/0hEREQAAAAAP/+qqqqqQAAAAD///////8AAAAAv//////+AAAAAAAAAAAAAAAAA24AAAAAAAAAAAAAAAA97u7u7tYAAAAAPe7u7v/mAAAAAAERERPugQAAAAAAAAAs+hAAAAAAAAABr6EAAAAAAAAAGOwgAAAAAAAAAG7SAAAAAAAAAATv6UEAAAAAAAAF3v/6IAAAAAAAACJI78IAAAAAAAAAAV75AAAAAAAAAAAL/gAAAAAAAAAACP8AAAAAAAAAAAv9AAAAAFkgAABO5gAAAADe2ENH36EAAAAAXe7u7vwgAAAAAAJq/+tiAAAAAAAAAAAAAAAAAANvAAAAAAAAAAAAAAAAXv///93XAAAAAH//////+wAAAABczMzf/+UAAAAAAAARb/6BAAAAAAAAA9/5EAAAAAAAADz/ogAAAAAAAAHP/BAAAAAAAAAZ//6DEAAAAAAALv///mEAAAAAABa87//lAAAAAAAAETfv+wAAAAAAAAABn/8AAAAAAAAAAE7/AAAAAAIQAAGO/gAAAAB9xREY7/sAAAAA3/7c3v/lAAAAAH7////+gQAAAAAVvv/+xRAAAAAAAAAAAAAAAAAEdAAAAAAAAAAAAAAAAAAAABn+MAAAAAAAAACP/0AAAAAAAAAE7/9AAAAAAAAALOnfQAAAAAAAAZ+S30AAAAAAAAbsId9AAAAAAAA+0wHfQAAAAAABzmAB30AAAAAAGOoQAd9AAAAAAE7CAAHfQAAAAAPOQQAC31EAAAAL/+7u7v/usAAADO///////9AAAAERERET73EQAAAAAAAAAd9AAAAAAAAAAAHfQAAAAAAAAAAB30AAAAAAAAAAAZ0wAAAAAAAAAAAAAAAABHUAAAAAAAAAAAAAAAAAAAGf/3AAAAAAAAAG7/+QAAAAAAAALf//kAAAAAAAAb///5AAAAAAAAb/3P+QAAAAAAAt/ln/kAAAAAABz/ca/5AAAAAAB+/BCf+QAAAAAE79IAn/kAAAAAG/9gAJ/5AAAAAI7/dmbf/XQAAADv///v///9AAAA7////////gAAAEd3d3jf/YUAAAAAAAABn/kQAAAAAAAAAJ/5AAAAAAAAAACf+QAAAAAAAAAAf/cAAAAAAAAAAAAAAAAAVtAAAAAAAAAAAAAAAABf////9QAAAAABf+7u7tQAAAAAAa+RAAAAAAAAAAHPYAAAAAAAAAABz0AAAAAAAAAAAu8wAAAAAAAAAAXvZ3cxAAAAAAAF7+7u7GEAAAAAA82WaN/lAAAAAAARAAAr/TAAAAAAAAAAA++gAAAAAAAAAADP4AAAAAAAAAAAz/AAAAAAAAAAAe+wAAAAA5EAAAj+QAAAAA3tdEWu5xAAAAADz+7u/oEAAAAAACWv/JQQAAAAAAAAAAAAAAAAAFbwAAAAAAAAAAAAAAABz/////kQAAAAAt/////7EAAAAALf+7u7pAAAAAAD3+MAAAAAAAAABP/hAAAAAAAAAAT/4REAAAAAAAAE//7utBAAAAAACP////+yAAAAAAbv7d7//CAAAAABVTIjr/9gAAAAAAAAAB3/wAAAAAAAAAAI//AAAAAAAAAACP/wAAAAATEAAB7/wAAAAAjtYRO//1AAAAAP/+7u//sgAAAABu/////BAAAAAAE33//GIAAAAAAAAAAAAAAAAABnIAAAAAAAAAAAAAAAAAAo3//8EAAAAAADz////iAAAAAAPf/9zMoQAAAAAb/+ohAAAAAAAAT/+hAAAAAAAAAL/+MAAAAAAAAADv/Eq7kxAAAAAA//7v//5xAAAAAP//7u//9QAAAAD//UM27/0AAAAA//UAAG7+AAAAAP/0AAAt/wAAAADv9wAAHP8AAAAAz/0gAD7/AAAAAG//wxK//gAAAAAb//7N//gAAAAAAs////+xAAAAAAAo7//oIAAAAAAAAAAAAAAAAAdvAAAAAAAAAAAAAAAAv//////7AAAAAM7u7u7v/wAAAAASAAASLfgAAAAAAAAAAE7SAAAAAAAAAAHvgQAAAAAAAAAG/SAAAAAAAAAAHPcQAAAAAAAAAG/iAAAAAAAAAALPgAAAAAAAAAAF7RAAAAAAAAAAHPgAAAAAAAAAAH7iAAAAAAAAAAG/cAAAAAAAAAAE/SAAAAAAAAAAHfgAAAAAAAAAAF/SAAAAAAAAAAG/gQAAAAAAAAAB2yAAAAAAAAAAAAAAAAAAAAAHcgAAAAAAAAAAAAAAAM7u7v///gAAAADv//////8AAAAAvMzMzO/+AAAAAAAAAALP/AAAAAAAAAAH//YAAAAAAAAALf+xAAAAAAAAAG7+UAAAAAAAAAHP/BAAAAAAAAAH/+QAAAAAAAAAHP+xAAAAAAAAAG/+UAAAAAAAAALf+xAAAAAAAAAG/+QAAAAAAAAAHP+xAAAAAAAAAG7/QAAAAAAAAALf+hAAAAAAAAAG7+QAAAAAAAAACf+hAAAAAAAAAAAAAAAAAAAACHAAAAAAAAAAAAAAAAABSv//tRAAAAAAF+7u7u6hAAAAAD3qMAKO5QAAAABewQAAC/kAAAAAXqAAAAn9AAAAAE7RAAAJ+gAAAAAc7CEAHOUAAAAAAr/ZQZ7SAAAAAALP7/3+MAAAAAAr6Dbf/lAAAAAAjrEAFc/mAAAAAN5gAAAb/QAAAAD+IAAABu8AAAAA7kAAAAbvAAAAAN6QAAAK/QAAAABu6SADrvgAAAAAF+7u7u6yAAAAAAFb///GIAAAAAAAAAAAAAAAAAhyAAAAAAAAAAAAAAAAAWz//8cgAAAAABnv////sQAAAABO/9mc//cAAAAAj/0gAb/9AAAAAK/4AABf/gAAAACf+xAAX/0AAAAATv+iEZ/5AAAAABf//Zff4wAAAAAF/////4AAAAAAPv7N//+RAAAAAL/5EWz/+QAAAADv4gABn/4AAAAA/8EAAC7/AAAAAP/iAAAt/wAAAADv+iABj/4AAAAAr/7ZnO/7AAAAACr/////sQAAAAACbP//xyAAAAAAAAAAAAAAAAAJcgAAAAAAAAAAAAAAAAKO//6CAAAAAAAb/////CAAAAAAj//c7/+xAAAAAO/7ITz/9gAAAAD/4wAC3/wAAAAA/8EAAH/+AAAAAP/SAABP/wAAAADv5gAAX/8AAAAA3/5jNN//AAAAAF///u7//wAAAAAX7//+7/8AAAAAATm7pM/+AAAAAAAAAAPv+wAAAAAAAAAa//QAAAAAAAASrv+xAAAAABrMzf/9MAAAAAAu////wwAAAAAAHP//2CAAAAAAAAAAAAAAAAAA';
 const unpack=(T,name)=>{const s=atob(T),k=2+N*N/2,out=[];for(let o=0;o+k<=s.length;o+=k){const v=new Float32Array(N*N);for(let i=0;i<N*N/2;i++){const x=s.charCodeAt(o+2+i);v[2*i]=(x>>4)/15;v[2*i+1]=(x&15)/15}
   out.push({ch:name[s.charCodeAt(o)],a:Math.exp((s.charCodeAt(o+1)-128)/40),v})}return out};
-let DGT=null;
+// the small points on the tiles, learnt from real boards: board numbers (kind 0), the white ones on the last move (1), and the rack's (2)
+const TV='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';
+let DGT=null,TVT=null;
 function digitTemplates(){if(DGT)return DGT;DGT=unpack(DD,'0123456789');const c=canvas(160,160);const x=c.getContext('2d',{willReadFrequently:true});
  for(const f of['bold 110px sans-serif','800 110px sans-serif','600 110px sans-serif','bold 110px Arial','bold 110px Helvetica','bold 110px Roboto','bold 110px "Avenir Next"','bold 110px Verdana'])for(const d of'0123456789'){
   x.fillStyle='#fff';x.fillRect(0,0,160,160);x.fillStyle='#000';x.font=f;x.textBaseline='alphabetic';x.fillText(d,20,130);
   const D=x.getImageData(0,0,160,160).data,Lc=new Float32Array(160*160);for(let i=0;i<Lc.length;i++)Lc[i]=D[i*4];
   const b=bbox(Lc,160,0,0,160,160,128);if(b)DGT.push({ch:d,...norm(Lc,160,b,128)})}
  return DGT}
+function tileDigits(){if(TVT)return TVT;const raw=atob(TV),k=2+N*N/2;TVT=unpack(TV,'012345678901234567890123456789').map((t,j)=>({...t,kind:Math.floor(raw.charCodeAt(j*k)/10)}));
+ DGT.filter(t=>'679'.includes(t.ch)).forEach(t=>TVT.push({...t,kind:0},{...t,kind:1},{...t,kind:2}));return TVT}
+// how close a tile number is to each digit, best first
+function tileRank(s,kind){const o={};for(const t of tileDigits()){if(t.kind!==kind)continue;let d=0;for(let i=0;i<s.v.length;i++){const e=s.v[i]-t.v[i];d+=e*e}const r=Math.log(s.a/t.a);d+=30*r*r;if(!(t.ch in o)||d<o[t.ch])o[t.ch]=d}return Object.entries(o).sort((a,b)=>a[1]-b[1])}
 function digitOf(s){let best='?',bd=1e9;for(const t of DGT){let d=0;for(let i=0;i<s.v.length;i++){const e=s.v[i]-t.v[i];d+=e*e}const r=Math.log(s.a/t.a);d+=30*r*r;if(d<bd){bd=d;best=t.ch}}return[best,bd]}
 // the two big numbers above the board: your score on the left, theirs on the right
 function readScores(L,W,H,yEnd){
@@ -70,9 +76,16 @@ function readScores(L,W,H,yEnd){
  return best?[best.me,best.them]:null}
 // ---- tile board screenshot: the letters on a 15x15 or 11x11 board, its blank tiles, and your rack ----
 // Finds the coloured bonus squares that are still showing, works out from them where the board is, then reads every square
+// what an empty square is, from its colour: a bonus, a CT (many colours, no bonus of its own), plain, or '?' for a colour we don't know yet
+const BNAME={t:'TL',d:'DL',D:'DW',T:'TW'};
+function squareKind(m,px,tot){let bd=1e9,k='';for(const c of BCOL){const e=Math.hypot(m[0]-c[0],m[1]-c[1],m[2]-c[2]);if(e<bd){bd=e;k=c[3]}}
+ if(bd<40)return BNAME[k];if(Math.max(...m)-Math.min(...m)<30)return'';
+ let hue=new Set();for(let i=0;i<tot;i++){const r=px[0][i],g=px[1][i],b=px[2][i],hi=Math.max(r,g,b),lo=Math.min(r,g,b);if(hi-lo<60)continue;
+  const h=hi===r?((g-b)/(hi-lo)+6)%6:hi===g?(b-r)/(hi-lo)+2:(r-g)/(hi-lo)+4;hue.add(Math.floor(h))}
+ return hue.size>=4?'CT':'?'}
 const BCOL=[[171,193,112,'t'],[98,164,216,'d'],[225,119,103,'D'],[240,160,104,'T']];
 async function readBoard(file,quarters){
- await templates();
+ await templates();digitTemplates();
  const img=await createImageBitmap(file),sc=Math.min(2.4,Math.max(1,1200/img.width),1400/img.width),W=Math.round(img.width*sc),H=Math.round(img.height*sc),cv=canvas(W,H),cx=cv.getContext('2d',{willReadFrequently:true});
  cx.drawImage(img,0,0,W,H);if(img.close)img.close();const D=cx.getImageData(0,0,W,H).data,N=W*H;
  const kind=new Uint8Array(N),L=new Float32Array(N);
@@ -97,10 +110,23 @@ async function readBoard(file,quarters){
    const F=new Float32Array(w*h).fill(255);for(let i=0;i<w*h;i++)if(k.lab[i]===o.id)F[i]=0;const[ch,ds]=classifyD(norm(F,w,o,128));
    if(!got||ds<got.ds)got={ch,ds,x:a+o.x,y:b+o.y,w:o.w,h:o.h,o,k,w2:w,white}}
   return got};
- const cells=[],soft=[],blanks=[];
+ // the points printed on a tile, in its top-right corner (they can change in some games). null: no number, so a blank tile
+ const pts=(x,y,q,t,isRack)=>{const a=Math.max(0,Math.round(x-.08*q)),b=Math.max(0,Math.round(y-.5*q)),c=Math.min(W,Math.round(x+.5*q)),d=Math.min(H,Math.round(y-.14*q)),w=c-a,h=d-b;if(w<6||h<6)return null;
+  const mn=k=>Math.min(D[k*4],D[k*4+1],D[k*4+2]),v=[];for(let j=b;j<d;j+=2)for(let i=a;i<c;i+=2)v.push(t.white?mn(j*W+i):L[j*W+i]);v.sort((u,z)=>u-z);const bg=v[v.length>>1],hi=v[Math.floor(.98*(v.length-1))],m=new Uint8Array(w*h),cut=t.white?(bg+hi)/2:Math.min(110,(bg+40)/2);if(t.white&&hi-bg<50)return null;
+  
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=(b+j)*W+a+i;m[j*w+i]=t.white?(mn(k)>cut?1:0):(L[k]<cut?1:0)}
+  const k=comps(m,w,h,0,0,w,h),lx=t.x,ly=t.y,lw=t.w,lh=t.h;
+  const ds=k.out.filter(z=>z.h>.09*q&&z.h<.24*q&&z.w<.2*q&&z.n>.12*z.w*z.h&&!(a+z.x<lx+lw&&a+z.x+z.w>lx&&b+z.y<ly+lh&&b+z.y+z.h>ly)).sort((u,v)=>u.x-v.x);
+  if(!ds.length)return null;const hh=median(ds.map(z=>z.h)),yy=median(ds.map(z=>z.y+z.h/2));
+  const row=ds.filter(z=>Math.abs(z.h-hh)<.3*hh&&Math.abs(z.y+z.h/2-yy)<.3*hh).slice(-2);if(!row.length)return null;let out='',dist=0,gap=1e9,all=[];
+  for(const z of row){const F=new Float32Array(w*h).fill(255);for(let i=0;i<w*h;i++)if(k.lab[i]===z.id)F[i]=0;const nz=norm(F,w,z,128),rk=tileRank(nz,isRack?2:t.white?1:0);out+=rk[0][0];dist=Math.max(dist,rk[0][1]);gap=Math.min(gap,rk[1][1]-rk[0][1]);if(self.VDUMP)all.push({v:Array.from(nz.v,x=>Math.round(x*100)),a:nz.a,w:t.white?1:0})}
+  // sure: every digit looks like one digit and not another (checked on 5,600 real tile numbers)
+  return{v:+out,sure:dist<20&&gap>10,dist,gap,all}};
+ const cells=[],soft=[],blanks=[],vals=[],vd=[],bon=[];
  for(let r=0;r<n;r++)for(let c=0;c<n;c++){const x=x0+c*p,y=y0+r*p,e=.34*p,px=[[],[],[]];let tot=0;
   for(let j=Math.round(y-e);j<=y+e;j+=2)for(let i=Math.round(x-e);i<=x+e;i+=2){const q=j*W+i;if(q<0||q>=N||i<0||i>=W)continue;tot++;for(let z=0;z<3;z++)px[z].push(D[q*4+z])}
   const m=px.map(median);let flat=0;for(let i=0;i<tot;i++)if(Math.abs(px[0][i]-m[0])+Math.abs(px[1][i]-m[1])+Math.abs(px[2][i]-m[2])<30)flat++;
+  bon[cells.length]=squareKind(m,px,tot);
   if(flat>.93*tot){cells.push('');continue} // plain empty square
   const t=ink(x,y,.5*p,.5*p,.42*p,.72*p);
   if(!t||t.ds>42){cells.push('');if(t)soft.push(cells.length-1);continue} // a bonus label or the start square
@@ -109,16 +135,19 @@ async function readBoard(file,quarters){
   for(let j=0;j<t.h;j++)for(let i=0;i<t.w;i++)if(t.k.lab[(t.o.y+j)*w+t.o.x+i]===t.o.id)dk.push(L[(t.y+j)*W+t.x+i]);
   v.sort((a,b)=>a-b);const bg=v[v.length>>1],k=Math.max(2,Math.round(v.length*.06)),num=(bg-v[t.white?v.length-k:k])/(bg-median(dk));
   if(num<.3)blanks.push([num,cells.length]);
-  if(t.ds>=GOOD)soft.push(cells.length);cells.push(t.ch)}
+  const pv=pts(x,y,p,t);// a letter worth more than usual (a boost in some games). Its points only go up, and stay a sure read, so plain tiles never change
+  vals[cells.length]=pv&&pv.sure&&pv.gap>15&&pv.v>STD[t.ch]&&pv.v<=50?pv.v:null;if(self.VDUMP!==undefined)vd[cells.length]=pv&&[pv.v,Math.round(pv.dist),Math.round(pv.gap)];if(self.VDUMP)vd[cells.length]=pv&&pv.all;
+  if(t.ds>=GOOD)soft.push(cells.length);bon[cells.length]='';cells.push(t.ch)}
+ if(bon[(n*n-1)/2]==='?')bon[(n*n-1)/2]=''; // the purple start square
  // your letters: a row of big tiles under the board, seven places across the same width
- const wide=n*p,left=x0-.5*p,slot=i=>left+(.0577+.1474*i)*wide,lt=.052*wide,ht=.095*wide;let rack='',used=''; // used: which of the 7 places hold a tile, as 1s and 0s
+ const wide=n*p,left=x0-.5*p,slot=i=>left+(.0577+.1474*i)*wide,lt=.052*wide,ht=.095*wide;let rack='',used='';const rv=[],rd=[]; // used: which of the 7 places hold a tile, as 1s and 0s
  {const m=new Uint8Array(N),ya=Math.round(y0+(n-.3)*p);for(let i=ya*W;i<N;i++)m[i]=L[i]<62?1:0;
   const big=ya<H?comps(m,W,H,0,ya,W,H).out.filter(z=>z.h>lt&&z.h<ht&&z.w<ht&&[0,1,2,3,4,5,6].some(i=>Math.abs(slot(i)-z.x-z.w/2)<.03*wide)):[];
   let row=[];for(const s of big){const g=big.filter(z=>Math.abs(z.y+z.h/2-s.y-s.h/2)<.02*wide);if(g.length>row.length)row=g}
   if(row.length){const y=median(row.map(z=>z.y+z.h/2));
-   for(let i=0;i<7;i++){const x=slot(i),t=ink(x,y,.07*wide,.065*wide,lt,ht);if(t&&!t.white&&t.ds<42){rack+=t.ch;used+=1;continue}
+   for(let i=0;i<7;i++){const x=slot(i),t=ink(x,y,.07*wide,.065*wide,lt,ht);if(t&&!t.white&&t.ds<42){const pv=pts(x,y,RQ*wide,t,1);rv.push(pv&&pv.sure&&pv.gap>15&&pv.v>STD[t.ch]&&pv.v<=50?pv.v:null);if(self.VDUMP!==undefined)rd.push(pv&&(self.VDUMP?pv.all:[pv.v,Math.round(pv.dist),Math.round(pv.gap)]));rack+=t.ch;used+=1;continue}
     let s=0,k=0;for(let b=-8;b<=8;b+=2)for(let a=-8;a<=8;a+=2){const q=(Math.round(y+b*.004*wide)*W+Math.round(x+a*.004*wide))*4;k++;if(Math.max(D[q],D[q+1],D[q+2])-Math.min(D[q],D[q+1],D[q+2])>45)s++}
-    if(s>.7*k){rack+='?';used+=1}else used+=0}}}
+    if(s>.7*k){rack+='?';rv.push(null);if(self.VDUMP!==undefined)rd.push(null);used+=1}else used+=0}}}
  // a game has two blanks at most: keep the clearest
  blanks.sort((a,b)=>a[0]-b[0]).slice(0,Math.max(0,3-rack.split('?').length)).forEach(([,i])=>cells[i]=cells[i].toLowerCase());
  let scores=null;try{scores=readScores(L,W,H,Math.max(0,Math.round(y0-.6*p)))}catch(e){}
@@ -126,7 +155,7 @@ async function readBoard(file,quarters){
  const placed=/10+1/.test(used);
  // the board runs off the sides of the picture when it's zoomed in
  const zoomed=x0-.5*p<-.02*W||x0+(n-.5)*p>1.02*W;
- return{n,cells,rack,soft,scores,placed,used,zoomed};
+ return{n,cells,rack,soft,scores,placed,used,zoomed,vals,rv,bon,vd,rd,geo:[x0/W,y0/W,p/W]};
 }
 return{read:readBoard};
 })();

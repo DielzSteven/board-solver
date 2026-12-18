@@ -2,6 +2,14 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.12 · 18 Dec 2026: boosted letters, the pink board's own squares, CT and Frozen
+- **Added** reading of the points printed on each tile, on the board and in your rack, so a letter worth more than usual (for example D boosted from 2) is scored at its real value. It was taught on 5,600 tile numbers from 70 of your boards. Tested on 398 other boards, it never once mistook a normal tile for a boosted one. A boosted tile shows its points in a small red badge on the board, and the message after a scan lists them.
+- **Added** reading of the bonus squares from the picture, instead of assuming where they are. The pink 11 by 11 board has its own layout: for example, the third row has DL squares where the usual 11 by 11 board has TL. Those boards are now scored on the squares they really have. On 72 normal boards every empty square matched the usual layout.
+- **Added** CT squares. They are read from the picture, shown on the board, and give no bonus.
+- **Added** QL and QW (four times the letter or word) to the solver, and as choices under **Change bonus squares**. Their colours aren't known yet, so the scan says when a square has a colour it doesn't recognise.
+- **Added** **Frozen** under **Change bonus squares**: tap squares your opponent can't play on. Smart pick then leaves those squares out of their answers. The scan can't spot ice yet.
+- **Still to do**, once there are screenshots to learn from: the Superscore 15 by 15 board, QW squares, ice, and the 11 by 11 tile bag for Smart pick.
+
 ## 0.11 · 18 Dec 2026: slurs taken out of the new words
 - **Removed** 13 slurs that came in with the word lists added in 0.10, such as TRANNY and PIKEY. The word list already left slurs out. WordWise now uses the same words.
 

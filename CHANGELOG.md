@@ -2,6 +2,15 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.14 · 18 Dec 2026: big boosts, QL, ice and the green highlight
+- **Fixed** big boosts on the rack, such as E 15, Z 17 and X 15. Boosts aren't always +1. The number in the cream circle is now read by its own reader: it finds the circle (joining it back up when two digits split it), keeps only the digits inside, and matches them against 59 circled digits from your screenshots. All 47 boosted rack tiles in your 18 example screenshots now read correctly.
+- **Added** boosted blanks of any value (16 and 11 in one of your screenshots), not just 1.
+- **Fixed** racks with two copies of a letter worth different amounts, such as E 15 and E 14. Each copy keeps its own value, and the solver puts the bigger one where it scores most. On that board EXPIATE is now 397 points (it was 330).
+- **Added** reading of QL squares (teal).
+- **Added** reading of ice. A frozen area is always a plus shape (cut off at the board's edge). The app finds it, marks those squares frozen, and reads the bonus under the ice too (TL, DL, DW, TW and a new TW from a CT). It found all 3 frozen areas in your screenshots.
+- **Added** reading under the green highlight a power-up puts on the board. The squares under it used to be read wrongly.
+- **Checked** on 146 normal boards: no false ice, no false highlight, no false boosts, and every square matched.
+
 ## 0.13 · 18 Dec 2026: boosted letters checked on your examples, and dimmed screens
 - **Tested** on 8 screenshots of pink boards with boosted letters. Every boost the game made was +1 point (Z 10 to 11, K 5 to 6, R 1 to 2 and so on), and all of them are read now: 10 on the board and 18 in the rack.
 - **Fixed** missing boosted rack letters. A boosted rack tile shows its points in a cream circle, and the circle itself is now the sign: 27–29% of the corner is cream on a boosted tile and 0% on a normal one.

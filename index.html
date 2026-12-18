@@ -81,7 +81,7 @@ footer{border-top:1.5px solid var(--line);color:var(--mute);font-size:14px;paddi
 </style>
 <div>
 <div><label for="wbr">Your letters</label><input type="text" id="wbr" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Up to 7. Use ? for a blank"></div>
-<div class="ln sc"><label for="sme">Score: you <input type="number" id="sme" min="0" max="2000" inputmode="numeric" placeholder="?"></label><label for="sop">them <input type="number" id="sop" min="0" max="2000" inputmode="numeric" placeholder="?"></label></div>
+<div class="ln sc"><label for="sme">Score: you <input type="number" id="sme" min="0" max="2000" inputmode="numeric" placeholder="?"></label><label for="sop">them <input type="number" id="sop" min="0" max="2000" inputmode="numeric" placeholder="?"></label><label for="sml">moves left <input type="number" id="sml" min="1" max="20" inputmode="numeric" placeholder="–"></label></div>
 <p id="wbst" aria-live="polite">Loading the word list…</p>
 <button id="smart" hidden></button>
 <div class="ln" id="sort" role="group" aria-label="Sort moves by" hidden><span class="sub">Sort by</span><button class="chip" data-by="points" aria-pressed="true">Points</button><button class="chip" data-by="value" aria-pressed="false">Strategic value</button></div>

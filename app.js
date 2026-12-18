@@ -7,7 +7,7 @@ const LEVEL=3; // how hard Smart pick thinks
 const WBKINDS=['','DL','TL','DW','TW','QL','QW','CT','MY']; // CT and ? (MY) squares give no bonus themselves
 const wbList=t=>[...new Set(String(t||'').toUpperCase().split(/[^A-Z]+/).filter(w=>w.length>1&&w.length<16))];
 const wbNum=v=>v===''||v==null||!Number.isFinite(+v)?null:Math.max(0,Math.min(2000,Math.round(+v)));
-const WB=(()=>{const s=store('board-solver')||{},o={n:s.n===11?11:15,b:{},q:{},r:String(s.r||'').toUpperCase().replace(/[^A-Z?]/g,'').slice(0,7),yes:wbList(s.yes),no:wbList(s.no),ex:s.ex!==false&&(!s.b||s.ex===true),me:wbNum(s.me),op:wbNum(s.op),by:s.by==='value'?'value':'points',v:{},ice:{},rt:[],lay:{15:s.lay&&s.lay[15]==='S'?'S':15,11:11}}; // lay: which layout the 15 by 15 board has (S = Superscore)
+const WB=(()=>{const s=store('board-solver')||{},o={n:s.n===11?11:15,b:{},q:{},r:String(s.r||'').toUpperCase().replace(/[^A-Z?]/g,'').slice(0,7),yes:wbList(s.yes),no:wbList(s.no),ex:s.ex!==false&&(!s.b||s.ex===true),me:wbNum(s.me),op:wbNum(s.op),by:s.by==='value'?'value':'points',v:{},ice:{},rt:[],lay:{15:s.lay&&s.lay[15]==='S'?'S':15,11:11},ml:wbNum(s.ml)||null}; // lay: which layout the 15 by 15 board has (S = Superscore)
  // boosted rack tiles from the last screenshot, as [letter or ?, points]
  if(Array.isArray(s.rt))o.rt=s.rt.filter(t=>Array.isArray(t)&&/^[A-Z?]$/.test(t[0])&&wbNum(t[1])).map(t=>[t[0],wbNum(t[1])]).slice(0,7);
  for(const n of[15,11]){const b=s.b&&s.b[n],q=s.q&&s.q[n];o.b[n]=typeof b==='string'&&b.length===n*n?[...b].map(c=>/[A-Za-z]/.test(c)?c:''):Array(n*n).fill('');
@@ -16,7 +16,7 @@ const WB=(()=>{const s=store('board-solver')||{},o={n:s.n===11?11:15,b:{},q:{},r
   const v=s.v&&s.v[n];o.v[n]={};if(v&&typeof v==='object')for(const i in v){const[c,p]=v[i]||[];if(+i>=0&&+i<n*n&&/^[A-Z]$/.test(c)&&wbNum(p))o.v[n][i]=[c,wbNum(p)]}
   const ice=s.ice&&s.ice[n];o.ice[n]=Array.isArray(ice)?ice.filter(i=>Number.isInteger(i)&&i>=0&&i<n*n):[]}return o})();
 let wbT=null,wbRun=0,wbAll=[],wbTimer=0,wbMoves=[],wbSel=-1,wbN=8,wbAt=-1,wbDown=0,wbTyped='',wbPaint=null,wbHist=[],wbBad=new Set(),wbSoft=new Set();
-const wbSave=()=>store('board-solver',{ex:WB.ex,me:WB.me,op:WB.op,by:WB.by,n:WB.n,b:{15:WB.b[15].map(c=>c||'.').join(''),11:WB.b[11].map(c=>c||'.').join('')},q:WB.q,v:WB.v,ice:WB.ice,rt:WB.rt,lay:WB.lay,r:WB.r,yes:WB.yes.join(' '),no:WB.no.join(' ')});
+const wbSave=()=>store('board-solver',{ex:WB.ex,me:WB.me,op:WB.op,by:WB.by,n:WB.n,b:{15:WB.b[15].map(c=>c||'.').join(''),11:WB.b[11].map(c=>c||'.').join('')},q:WB.q,v:WB.v,ice:WB.ice,rt:WB.rt,lay:WB.lay,ml:WB.ml,r:WB.r,yes:WB.yes.join(' '),no:WB.no.join(' ')});
 // what the tiles are worth right now, for the solver: boosted tiles still on the board, and boosted letters still in your rack
 const wbPts=()=>{const n=WB.n,b=WB.b[n],cell=[];let any=false;for(const i in WB.v[n]){const[c,p]=WB.v[n][i];if(b[i]===c){cell[i]=p;any=true}}
  const rack={},tiles=[],left=WB.rt.slice();for(const c of WB.r){const j=left.findIndex(t=>t[0]===c);if(j<0){tiles.push([c,null]);continue}const p=left.splice(j,1)[0][1];tiles.push([c,p]);rack[c]=Math.max(rack[c]||0,p);any=true}
@@ -26,7 +26,7 @@ const wbFromScan=o=>{const n=o.n;WB.lay[n]=o.lay==='S'?'S':n;const std=wbBonus(n
  if(o.bon)for(let i=0;i<n*n;i++){if(o.cells[i])continue;const k=o.bon[i];if(k==='?'){unk++;continue}if(k===undefined)continue;q[i]=k;if(k==='CT')ct++;else if(k!==std[i])moved++}
  WB.q[n]=q;WB.ice[n]=(o.ice||[]).filter(i=>i>=0&&i<n*n);WB.v[n]={};const up=[];(o.vals||[]).forEach((p,i)=>{if(p&&o.cells[i]&&o.cells[i]<'a'){WB.v[n][i]=[o.cells[i],p];up.push(o.cells[i]+' '+p)}});
  WB.rt=[];(o.rv||[]).forEach((p,j)=>{const c=o.rack[j];if(p&&c){WB.rt.push([c,p]);up.push((c==='?'?'blank':c)+' '+p)}});
- let t=WB.lay[n]==='S'?'Superscore board. ':'';if(up.length)t+=`Letters worth more than usual: ${up.join(', ')}. `;
+ WB.ml=o.moves||null;let t=WB.lay[n]==='S'?'Superscore board. ':'';if(o.moves)t+=o.moves===1?'Your last move, so Smart pick goes for points. ':`${o.moves} moves left. `;if(up.length)t+=`Letters worth more than usual: ${up.join(', ')}. `;
  if(moved)t+='This board has its own bonus squares, so I used the ones in the picture. ';if(ct)t+=`${ct} CT square${ct>1?'s give':' gives'} no bonus. `;
  if(WB.ice[n].length)t+=`${WB.ice[n].length} frozen squares (shown in blue). `;
  if(unk)t+=`${unk} square${unk>1?'s have a colour':' has a colour'} I don't know yet, so check them with Change bonus squares (under Board size and bonus squares). `;return t};
@@ -73,7 +73,7 @@ let smW=null,smId=0,smAsk=null,smR=null,smV=new Map(),smTimer=0,smEmpty=false;
 const smKey=m=>[m.w,m.d,m.r,m.c].join(),smOf=m=>smV.get(smKey(m));
 const smHere=ask=>{const id=smId;let t=performance.now();wbSmart(ask,wbT,async()=>{if(performance.now()-t>30){await new Promise(r=>setTimeout(r));t=performance.now()}return id!==smId},p=>smTell({id,p})).then(r=>smTell({id,r}))};
 function smStart(ms){smId++;smR=null;smAsk=null;smV=new Map();smDraw();if(WB.n!==15||!WB.r||WB.ex&&!ms.length){if(smW)smW.postMessage({id:smId});return}
- smAsk={n:15,b:WB.b[15],bon:WB.q[15],rack:WB.r,pts:WB.n===15?wbPts():null,ice:WB.ice[15],moves:ms.slice(0,200),level:LEVEL,lead:WB.me!==null&&WB.op!==null?WB.me-WB.op:null};smDraw(0);if(smW)smW.postMessage({id:smId,ask:smAsk});else smHere(smAsk)}
+ smAsk={n:15,b:WB.b[15],bon:WB.q[15],rack:WB.r,left:WB.ml,pts:WB.n===15?wbPts():null,ice:WB.ice[15],moves:ms.slice(0,200),level:LEVEL,lead:WB.me!==null&&WB.op!==null?WB.me-WB.op:null};smDraw(0);if(smW)smW.postMessage({id:smId,ask:smAsk});else smHere(smAsk)}
 let smTouched=false; // once you've tapped a move yourself, it isn't changed under you
 const smTell=d=>{if(d.id!==smId)return;if(d.p!==undefined)return smDraw(d.p);smR=d.r;smAsk=null;smV=new Map(smR?smR.list.filter(x=>!x.m.swap).map(x=>[smKey(x.m),x]):[]);
  // put the list in the new order, but keep the move that's open on the board
@@ -153,14 +153,14 @@ $('wbwarn').onclick=e=>{const c=e.target.closest('button');if(!c)return;const ws
 $('wbr').oninput=()=>{const v=$('wbr').value.toUpperCase().replace(/[^A-Z?]/g,'').slice(0,7);if(v!==$('wbr').value)$('wbr').value=v;WB.r=v;WB.ex=false;wbSolve()};
 $('wbundo').onclick=()=>{const h=wbHist.pop();if(!h)return;const[n,b,r,me,op]=JSON.parse(h);WB.me=me;WB.op=op;wbScores();WB.n=n;WB.b[n]=b;WB.r=r;$('wbr').value=r;wbClose();wbSolve()};
 $('wbbon').onclick=()=>{$('wbb').scrollIntoView({behavior:'smooth',block:'center'});wbPaint=wbPaint?null:{v:'DL'};wbAt=-1;wbTyped='';wbPanel();wbDraw()};
-$('wbclear').onclick=()=>{wbMark();wbSoft.clear();WB.me=WB.op=null;wbScores();WB.b[WB.n]=Array(WB.n*WB.n).fill('');WB.v[WB.n]={};WB.ice[WB.n]=[];WB.rt=[];WB.r='';$('wbr').value='';wbClose();wbSolve()};
+$('wbclear').onclick=()=>{wbMark();wbSoft.clear();WB.me=WB.op=null;WB.ml=null;wbScores();WB.b[WB.n]=Array(WB.n*WB.n).fill('');WB.v[WB.n]={};WB.ice[WB.n]=[];WB.rt=[];WB.r='';$('wbr').value='';wbClose();wbSolve()};
 const wbSize=n=>{if(WB.n===n)return;wbSoft.clear();WB.n=n;wbPaint=null;wbClose();wbSolve();$('wbb').scrollIntoView({behavior:'smooth',block:'center'})};
 $('wb15').onclick=()=>wbSize(15);$('wb11').onclick=()=>wbSize(11);
 const wbExample=()=>{wbSoft.clear();wbPaint=null;WB.ex=true;WB.me=WB.op=null;wbScores();const n=WB.n,b=Array(n*n).fill(''),m=(n-1)/2,w=(s,r,c,d)=>[...s].forEach((x,i)=>b[(r+(d?i:0))*n+c+(d?0:i)]=x);
  w('PLANET',m,m-2,0);w('GARDEN',m-4,m+2,1);WB.b[n]=b;WB.r='RAISIN?';$('wbr').value=WB.r;wbClose();wbSolve()};
 $('wbex').onclick=()=>{wbMark();wbExample()};
-const wbScores=()=>{$('sme').value=WB.me??'';$('sop').value=WB.op??''};
-$('sme').oninput=$('sop').oninput=()=>{WB.me=wbNum($('sme').value);WB.op=wbNum($('sop').value);WB.ex=false;wbSave();clearTimeout(smTimer);smTimer=setTimeout(()=>{if(wbAll.length||smEmpty)smStart(wbAll)},500)};
+const wbScores=()=>{$('sme').value=WB.me??'';$('sop').value=WB.op??'';$('sml').value=WB.ml??''};
+$('sme').oninput=$('sop').oninput=$('sml').oninput=()=>{WB.me=wbNum($('sme').value);WB.op=wbNum($('sop').value);WB.ml=Math.min(20,wbNum($('sml').value)||0)||null;WB.ex=false;wbSave();clearTimeout(smTimer);smTimer=setTimeout(()=>{if(wbAll.length||smEmpty)smStart(wbAll)},500)};
 const wbLists=()=>{$('wbyes').value=WB.yes.join(' ');$('wbno').value=WB.no.join(' ')};
 $('wbyes').onchange=$('wbno').onchange=()=>{WB.no=wbList($('wbno').value);WB.yes=wbList($('wbyes').value).filter(w=>!WB.no.includes(w));wbLists();if(wbT){wbGrow();wbSolve()}else wbSave()};
 $('wbr').value=WB.r;wbScores();wbLists();if(WB.ex)wbExample();else wbDraw();

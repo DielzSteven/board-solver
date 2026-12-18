@@ -176,6 +176,20 @@ async function readBoard(file,quarters,dim){
   if(t.ds>=GOOD)soft.push(cells.length);bon[cells.length]='';cells.push(t.ch)}
  if(bon[(n*n-1)/2]==='?')bon[(n*n-1)/2]=''; // the purple start square
  const ice=underLayers(n,cells,bon,mc);
+ // event games (the pink board, Superscore) show how many moves you have left just above the board, on the left: "5 Moves". Normal games show other things there
+ const moves=(()=>{const top=y0-.5*p,q=W;
+  const at=yc=>{const pv=[];for(let j=Math.round(yc-.005*q);j<=yc+.005*q;j++)for(let i=Math.round(.012*q);i<.03*q;i++){const k=(j*W+i)*4;pv.push([D[k],D[k+1],D[k+2]])}if(!pv.length)return null;
+   const pc=[0,1,2].map(z=>median(pv.map(x=>x[z]))),a=0,b=Math.max(0,Math.round(yc-.032*q)),c=Math.round(.45*q),d=Math.min(H,Math.round(yc+.032*q)),w=c-a,h=d-b;if(h<10)return null;
+   const m=new Uint8Array(w*h);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=((b+j)*W+a+i)*4;m[j*w+i]=Math.hypot(D[k]-pc[0],D[k+1]-pc[1],D[k+2]-pc[2])>55?1:0}
+   const k=comps(m,w,h,0,0,w,h),cs=k.out.filter(z=>z.h>.018*q&&z.h<.05*q&&z.w<.06*q&&z.n>.15*z.w*z.h&&z.y>0&&z.y+z.h<h).sort((u,z)=>u.x-z.x);if(cs.length<4)return null;
+   const first=cs.find(z=>Math.abs(z.y+z.h/2-(yc-b))<.012*q);if(!first||first.x>.09*q)return null;
+   const row=[first];for(const z of cs){if(z.x<=first.x)continue;const l=row[row.length-1];if(z.y<first.y+first.h&&z.y+z.h>first.y&&z.x-(l.x+l.w)<(row.length===1?1.6:.9)*first.h)row.push(z)}
+   if(row.length<4)return null;let out='',j=0;
+   for(;j<2&&j<row.length;j++){const z=row[j],F=new Float32Array(w*h).fill(255);for(let i=0;i<w*h;i++)if(k.lab[i]===z.id)F[i]=0;const[ch,dd]=digitOf(norm(F,w,z,128));if(dd>45)break;out+=ch}
+   // after the number comes "Moves" or "moves": an M or m, wider than tall, with a gap before it
+   const M=row[j];if(!out||!M||M.w<.85*M.h||M.h<.55*row[0].h||M.h>1.2*row[0].h||M.x-(row[j-1].x+row[j-1].w)<.12*row[0].h)return null;
+   const n=+out;return n>=1&&n<=20?n:null};
+  for(let yc=top-.01*q;yc>top-.27*q&&yc>.04*q;yc-=.006*q){const n=at(Math.round(yc));if(n)return n}return null})();
  // your letters: a row of big tiles under the board, seven places across the same width
  const wide=n*p,left=x0-.5*p,slot=i=>left+(.0577+.1474*i)*wide,lt=.052*wide,ht=.095*wide;let rack='',used='';const rv=[],rd=[],bd=[]; // used: which of the 7 places hold a tile, as 1s and 0s
  {const m=new Uint8Array(N),ya=Math.round(y0+(n-.3)*p);for(let i=ya*W;i<N;i++)m[i]=L[i]<62?1:0;
@@ -192,7 +206,7 @@ async function readBoard(file,quarters,dim){
  const placed=/10+1/.test(used);
  // the board runs off the sides of the picture when it's zoomed in
  const zoomed=x0-.5*p<-.02*W||x0+(n-.5)*p>1.02*W;
- return{n,cells,rack,soft,scores,placed,used,zoomed,vals,rv,bon,ice,lay:best.lay,vd,rd,bd,mc:self.VDUMP!==undefined?mc.map(m=>m&&m.map(Math.round)):undefined,geo:[x0/W,y0/W,p/W]};
+ return{n,cells,rack,soft,scores,placed,used,zoomed,vals,rv,bon,ice,lay:best.lay,moves,vd,rd,bd,mc:self.VDUMP!==undefined?mc.map(m=>m&&m.map(Math.round)):undefined,geo:[x0/W,y0/W,p/W]};
 }
 const DIMS=[[.394,[7,34,62]],[.245,[0,11,50]]];
 // a dimmed screen is only tried when the normal reading finds no board

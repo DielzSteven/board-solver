@@ -2,6 +2,10 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.19 · 18 Dec 2026: Smart pick on 11 by 11 boards
+- **Added** the 11 by 11 game's tile set: 64 tiles, from your Tile Bag screenshot at the start of a game plus the board and your rack. Blanks 2, A 5, B 2, C 2, D 2, E 7, F 2, G 2, H 2, I 4, J 1, K 2, L 2, M 2, N 2, O 4, P 2, Q 1, R 2, S 4, T 2, U 2, V 2, W 2, X 1, Y 2, Z 1. It fits all 23 of your 11 by 11 screenshots. The only list online (a "Fast Play" solver showing 52 tiles) didn't.
+- **Added** Smart pick and "Letters still to come" on 11 by 11 boards. Smart pick deals your opponent likely racks from the letters still to come, finds their best reply, and stops when the 5 moves run out.
+
 ## 0.18 · 18 Dec 2026: 5 and 10 moves
 - **Changed** the message to say "6 of 10 moves left" on Superscore and "3 of 5 moves left" on 11 by 11 boards, as each player gets 10 and 5 moves.
 - **Added** a check: a count above 5 on an 11 by 11 board, or above 10 on Superscore, is treated as misread and left out.

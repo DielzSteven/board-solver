@@ -19,8 +19,9 @@ function wbTree(com,rar){
 // b = squares ('' empty, 'A' a tile, 'a' a blank tile standing for A)
 // what each empty square allows because of the letters on its other two sides, and what those letters are worth. Worked out once per board
 // pts (optional): {cell:[points of a tile on the board, when it's worth more than usual], rack:{letter:points}, tiles:[[letter or ?, points or null], one per rack tile]}. ice (optional): squares your opponent can't play on
-// a ? square becomes a random bonus when you play on it, from DL up to QW. It's counted as DL, the least it can give
-const wbLM=x=>x==='DL'||x==='MY'?2:x==='TL'?3:x==='QL'?4:1,wbWM=x=>x==='DW'?2:x==='TW'?3:x==='QW'?4:1;
+// a ? square gives one surprise when you play on it: a bonus from DL up to QW, +10 points, or extra points on your rack for later turns.
+// The last two add nothing to this move, so it's counted as no bonus, the least it can give
+const wbLM=x=>x==='DL'?2:x==='TL'?3:x==='QL'?4:1,wbWM=x=>x==='DW'?2:x==='TW'?3:x==='QW'?4:1;
 function wbPrep(n,b,bon,T,pts){
  const N=n*n,L=new Int8Array(N),val=new Uint8Array(N),lm=new Uint8Array(N),wm=new Uint8Array(N),cv=pts&&pts.cell,lv=WBVAL.slice();let empty=true;
  if(pts&&pts.rack)for(const c in pts.rack)if(c!=='?')lv[c.charCodeAt(0)-65]=pts.rack[c];const bv=pts&&pts.rack&&pts.rack['?']||0; // a blank can be boosted too

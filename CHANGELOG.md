@@ -2,6 +2,9 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.21 · 18 Dec 2026: Confetti Tiles
+- **Added** what CT means: a Confetti Tile. Playing on one gives no bonus for the word, but it scatters 2 new bonus squares (DL, TL, DW or TW) onto the board, as your screenshots show. Moves that use one now say "on a Confetti Tile". Their details explain that your opponent gets the first chance at the new squares, and suggest a fresh screenshot after playing. The scan message calls them Confetti Tiles too.
+
 ## 0.20 · 18 Dec 2026: other 11 by 11 games
 - **Changed** Smart pick to use the 64-tile set only on Solo Challenge boards. Other 11 by 11 games use a different set: the blue one with QL squares adds up to 66 tiles. On those, Smart pick and "Letters still to come" are off, and the message asks for a Tile Bag screenshot. The best moves by points still work as usual.
 - **Fixed** the message on those boards saying "Smart pick goes for points" on your last move while Smart pick is off.

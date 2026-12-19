@@ -131,6 +131,14 @@ function gridFit(pts,size,D,W,H){pts=pts.filter(q=>Math.abs(q.s-size)<.2*size);i
     let out=0;for(let c=a-1;c<=a+n;c++){out+=like(c,b-1)+like(c,b+n)}for(let r=b;r<b+n;r++){out+=like(a-1,r)+like(a+n,r)}
     const sc=in_-3*out,fill=in_/(n*n);if(!best||sc>best.sc)best={n,p,x0,y0,sc,fill,px,py}}}}
  return best&&best.fill>.45?best:null}
+// a bonus square in a colour we don't know: read its label instead (white letters: D, T or Q, then L or W)
+function readLabel(x,y,p,D,L,W,H){const a=Math.max(0,Math.round(x-.45*p)),b=Math.max(0,Math.round(y-.45*p)),c=Math.min(W,Math.round(x+.45*p)),d=Math.min(H,Math.round(y+.45*p)),w=c-a,h=d-b;if(w<8||h<8)return null;
+ // letters lighter than the square: white, or a little darker under a see-through highlight
+ const ls=[];for(let j=b;j<d;j+=2)for(let i=a;i<c;i+=2)ls.push(L[j*W+i]);const cut=Math.min(215,median(ls)+45),m=new Uint8Array(w*h);for(let j=0;j<h;j++)for(let i=0;i<w;i++)m[j*w+i]=L[(b+j)*W+a+i]>cut?1:0;
+ const k=comps(m,w,h,0,0,w,h),big=k.out.filter(o=>o.h>.2*p&&o.h<.6*p&&o.w<.5*p).sort((u,v)=>v.n-u.n).slice(0,2).sort((u,v)=>u.x-v.x);
+ if(big.length!==2||Math.abs(big[0].h-big[1].h)>.2*big[0].h)return null;
+ const ch=big.map((o,j)=>{const F=new Float32Array(w*h).fill(255);for(let i=0;i<w*h;i++)if(k.lab[i]===o.id)F[i]=0;return classifyD(norm(F,w,o,128),j?'LW':'DTQ')});
+ if(ch.some(([,ds])=>ds>90))return null;/* only two or three letters to choose from, so a rougher match is enough */const t=ch[0][0]+ch[1][0];return['DL','TL','QL','DW','TW','QW'].includes(t)?t:null}
 async function readBoard(file,quarters,dim){
  await templates();digitTemplates();
  const img=await createImageBitmap(file),sc=Math.min(2.4,Math.max(1,1200/img.width),1400/img.width),W=Math.round(img.width*sc),H=Math.round(img.height*sc),cv=canvas(W,H),cx=cv.getContext('2d',{willReadFrequently:true});
@@ -206,7 +214,7 @@ async function readBoard(file,quarters,dim){
  for(let r=0;r<n;r++)for(let c=0;c<n;c++){const x=x0+c*p,y=y0+r*p,e=.34*p,px=[[],[],[]];let tot=0;
   for(let j=Math.round(y-e);j<=y+e;j+=2)for(let i=Math.round(x-e);i<=x+e;i+=2){const q=j*W+i;if(q<0||q>=N||i<0||i>=W)continue;tot++;for(let z=0;z<3;z++)px[z].push(D[q*4+z])}
   const m=px.map(median);let flat=0;for(let i=0;i<tot;i++)if(Math.abs(px[0][i]-m[0])+Math.abs(px[1][i]-m[1])+Math.abs(px[2][i]-m[2])<30)flat++;
-  bon[cells.length]=squareKind(m,px,tot);mc[cells.length]=m;
+  bon[cells.length]=squareKind(m,px,tot);if(bon[cells.length]==='?'&&cells.length!==(n*n-1)/2){const t=readLabel(x,y,p,D,L,W,H),k=near(m);const kb=['DL','TL','QL','DW','TW','QW'].includes(k[0])&&k[1]<75?k[0]:'';bon[cells.length]=t&&(t[0]==='T'||!kb||kb[1]!==t[1])?t:kb||'?'}/* the label decides; colour only settles D or Q, which look alike in a label */mc[cells.length]=m;
   if(flat>.93*tot){cells.push('');continue} // plain empty square
   const t=ink(x,y,.5*p,.5*p,.42*p,.72*p);
   if(!t||t.ds>42){cells.push('');if(t)soft.push(cells.length-1);continue} // a bonus label or the start square

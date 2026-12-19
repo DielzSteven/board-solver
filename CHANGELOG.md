@@ -2,6 +2,11 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.28 · 19 Dec 2026: bonus squares read by their label
+- **Added** reading a bonus square's label (DL, TL, DW, TW, QL, QW) when its colour isn't one the app knows. That covers squares in a shade it hasn't seen and squares under a see-through highlight, where the letters show a little darker than white. D and Q can look alike in a label, so the square's colour settles those two.
+- **Why:** on Superscore boards with their squares moved around, the lighter teal QL squares were left as unknown (7 on each of 3 test boards). They're all read now. On your real screenshots, a DL and a TW under a purple highlight are now read too. Everything else reads as before.
+- This adds to 0.27, which finds a board with its bonus squares anywhere.
+
 ## 0.27 · 19 Dec 2026: any board layout, and Fix squares
 - **Changed** how a screenshot finds the board. It used to match the coloured squares against the few layouts it knew (the usual 15 by 15, the 11 by 11 and Superscore). A board with its bonus squares anywhere else wasn't found at all, or could be placed wrong. Now it also finds the grid from the squares themselves: their spacing, where the lines fall (using the plain grey squares too, so it works even with only a few bonus squares showing), and which rows and columns look like a board. Then it reads every empty square's own colour, so DL, TL, DW, TW, QL, QW, CT and ? squares are read wherever they are.
   - When a known layout fits, nothing changes. When it doesn't, the grid wins and the message says "This board's bonus squares aren't in any layout I know, so I read each one from the picture."

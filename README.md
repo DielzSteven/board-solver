@@ -6,7 +6,7 @@ Reads a screenshot of a Words With Friends board and shows the strongest moves. 
 |---|---|
 | `index.html` | The page and its styles |
 | `app.js` | The board, the list of moves, saving, installing and shared screenshots |
-| `scan.js` | Reads the board, blank tiles, your letters and the scores from a screenshot |
+| `scan.js` | Reads the board (with its bonus squares wherever they are), blank tiles, your letters and the scores from a screenshot |
 | `shots.js` | Brings up the newest screenshot: in the Android app by itself, on a computer from the folder you choose |
 | `solver.js` | Finds and scores moves, and looks ahead for the strategic value |
 | `dict.json` | Word lists: ENABLE (public domain), then about 14,600 words Words With Friends added later, gathered from [wwfred](https://github.com/gonsie/wwfred) and [WWF-Cracker](https://github.com/Emmennater/wwf-cracker). Words seen on real boards are listed in `solver.js` |

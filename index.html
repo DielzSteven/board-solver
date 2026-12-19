@@ -53,7 +53,7 @@ main .wbb{--n:15;margin-inline:0;display:grid;grid-template-columns:repeat(var(-
 .wbb button.t.bad{background:#ffc9b8}.wbb .un{outline:3px solid var(--hot);outline-offset:-2px}.wbb .sel{outline:3px solid #ff7a00;outline-offset:-1px;z-index:1}
 @media(min-width:860px){.wbb button{font-size:12px}.wbb button.t{font-size:22px}}
 #strip{display:flex;gap:8px;overflow-x:auto;margin:8px 0 0;padding:3px 8px 6px;scrollbar-width:none;overscroll-behavior-x:contain}#strip .chip{flex:none;gap:6px;min-height:52px}#strip b{letter-spacing:.5px}#strip u{text-decoration:none;font-size:13px;line-height:1.1;max-width:3.2em;text-align:left;color:var(--link)}#strip [aria-pressed=true]{background:var(--acc);color:#fff}#strip [aria-pressed=true] u{color:#ffd45e}
-.tip{color:var(--mute);margin-top:10px}.tools{margin-top:12px}
+.tip{color:var(--mute);margin-top:10px}.wbpan .chip[data-v][aria-pressed=true]{outline:3px solid currentColor;outline-offset:2px;font-weight:800}.tools{margin-top:12px}
 .wbpan,.wbwarn{border-radius:14px;padding:12px 14px;margin-top:12px;display:grid;gap:10px;background:var(--soft)}
 .wbwarn{background:light-dark(#ffeeda,#3b2512)}@supports not (color:light-dark(#000,#fff)){.wbwarn{background:#ffeeda}}@supports not (color:light-dark(#000,#fff)){@media(prefers-color-scheme:dark){.wbwarn{background:#3b2512}}}.wbpan input{flex:1 1 130px;width:auto;min-height:44px;font-weight:800;letter-spacing:3px}.wbpan .nud{width:44px;padding:0;font-size:18px}
 </style>
@@ -63,7 +63,7 @@ main .wbb{--n:15;margin-inline:0;display:grid;grid-template-columns:repeat(var(-
 <div class="scroll" id="strip" role="group" aria-label="Best moves" hidden></div>
 <p class="tip" id="wbtip">Tap the square where a word starts, then type the word.</p>
 <div class="wbpan" id="wbpan" hidden></div><div class="wbwarn" id="wbwarn" hidden></div><div class="wbpan" id="learnt" hidden></div>
-<div class="ln tools"><button class="btn" id="game" hidden>Back to the game</button><button class="chip" id="wbundo" hidden>Undo</button><button class="chip" id="wbclear">Clear board</button><button class="chip" id="wbex">Load example</button></div>
+<div class="ln tools"><button class="btn" id="game" hidden>Back to the game</button><button class="chip" id="wbundo" hidden>Undo</button><button class="chip" id="wbfix" aria-pressed="false">Fix squares</button><button class="chip" id="wbclear">Clear board</button><button class="chip" id="wbex">Load example</button></div>
 </div>
 <style>
 #wbr{font-weight:800;letter-spacing:8px;font-size:26px;margin-top:6px;min-height:58px;border:2px solid var(--acc)}#wbr::placeholder{letter-spacing:0;font-size:16px;text-transform:none;font-weight:500}
@@ -89,7 +89,7 @@ footer{border-top:1.5px solid var(--line);color:var(--mute);font-size:14px;paddi
 <div id="wbout"></div><button class="chip" id="wbmore" hidden>Show more words</button>
 <div class="left" id="wbleft" hidden></div>
 <div class="left" id="wbswap" hidden></div>
-<details><summary>Board size and bonus squares</summary><div class="ln" role="group" aria-label="Board size"><button class="chip" id="wb15" aria-pressed="true">15 × 15 board</button><button class="chip" id="wb11" aria-pressed="false">11 × 11 board</button></div><p style="margin:12px 0 8px">A screenshot sets the squares for you, CT squares included. If they look wrong, or to mark squares frozen for your opponent, change them here.</p><button class="chip" id="wbbon" aria-pressed="false" style="margin-bottom:16px">Change bonus squares</button></details>
+<details><summary>Board size and bonus squares</summary><div class="ln" role="group" aria-label="Board size"><button class="chip" id="wb15" aria-pressed="true">15 × 15 board</button><button class="chip" id="wb11" aria-pressed="false">11 × 11 board</button></div><p style="margin:12px 0 8px">A screenshot sets the squares for you, wherever they are on the board, CT squares included. If one looks wrong, or to mark squares frozen for your opponent, change them here or with <b>Fix squares</b> under the board.</p><button class="chip" id="wbbon" aria-pressed="false" style="margin-bottom:16px">Change bonus squares</button></details>
 <details><summary>How the strategy works</summary><ul>
 <li><b>It plays the good moves forward.</b> It deals the letters you can't see at random, plays your opponent's best answer, then your next turn, many times over.</li>
 <li><b>It counts the letters you keep.</b> Over the next two turns, keeping a blank is worth about 13 points, Z about 5 and S about 3. A Q without a U costs about 5. These come from thousands of simulated games.</li>

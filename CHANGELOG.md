@@ -2,6 +2,11 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.29 · 19 Dec 2026: your last move is simply the most points
+- **Fixed** Smart pick on your last move in an event game (the pink board, Superscore). It assumed your opponent still had one more turn after yours, so it weighed their reply and could pick a lower-scoring word. On your board with 1 move left (rack Q G E V D U S) it picked VEX for 34 instead of QUE for 38. The game ends on your last move, so now nothing is counted after it: QUE for 38, ending the game 195 to 182.
+- **Changed** the same thing for earlier moves: with N moves left, your opponent is now given N-1 more turns, not N, so the game ends on your move.
+- **Changed** the Smart pick text on your last move: it says it's your last move, so the most points is best, and what the final score would be. Win chances are exact once the game is over, not estimated.
+
 ## 0.28 · 19 Dec 2026: bonus squares read by their label
 - **Added** reading a bonus square's label (DL, TL, DW, TW, QL, QW) when its colour isn't one the app knows. That covers squares in a shade it hasn't seen and squares under a see-through highlight, where the letters show a little darker than white. D and Q can look alike in a label, so the square's colour settles those two.
 - **Why:** on Superscore boards with their squares moved around, the lighter teal QL squares were left as unknown (7 on each of 3 test boards). They're all read now. On your real screenshots, a DL and a TW under a purple highlight are now read too. Everything else reads as before.

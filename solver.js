@@ -225,6 +225,33 @@ async function wbSmart({n,b,bon,rack,moves,level=1,lead=null,limit=5000,pts=null
  // value = points, adjusted for what the move leads to. The highest score keeps its own points as its value, so the others can be read against it
  const item=c=>({m:c.m,value:top.m.score+(live.includes(c)||lead!==null?fair(c):Math.min(fair(c),cap-.5)),reply:c.reply/c.k,next:c.next/c.k,win:lead===null?null:c.win/c.k,left:c.left,line:c.line||null});
  return{endgame,them:endgame?unseen:null,list:[...live,...all.filter(c=>!live.includes(c)).sort(rank)].map(item)}}
+// Swap check: what swapping these letters is likely to give you next turn. Many random draws from the letters you can't see
+// (the bag and your opponent's rack, which is the same thing to you), and the best move each time on today's board.
+// Playing your best move now is played forward the same way, so the two can be compared over this turn and the next.
+// out = the letters to swap, or null to try the likeliest swaps and rank them. Doesn't count what your opponent plays in between
+async function wbSwapCheck({n,b,bon,rack,out,pts,limit=2500},T,rest,tell){
+ const unseen=wbUnseen(b,rack,n),room=unseen.length-7;if(room<1)return{room:0};
+ const P=wbPrep(n,b,bon,T,pts),now=wbTop(P,rack,T),best=now?now.score:0;
+ let seed=987;const rnd=()=>{seed=seed*1664525+1013904223|0;return(seed>>>0)/4294967296};
+ const draw=k=>{const u=unseen.slice(),o=[];for(let i=0;i<k;i++){const j=i+Math.floor(rnd()*(u.length-i));[u[i],u[j]]=[u[j],u[i]];o.push(u[i])}return o};
+ // keep track of one option: best score next turn, how often it beats today's best, words and lengths
+ const opt=(kept,k,P2)=>({kept,k,P2,n:0,sum:0,beat:0,all7:0,len:{},words:new Map()});
+ const step=o=>{const r=[...o.kept,...draw(o.k)],t=wbTop(o.P2,r,T);o.n++;if(!t)return;o.sum+=t.score;if(t.score>best)o.beat++;if(t.put.length===7)o.all7++;
+  const bb=o.base.slice();t.put.forEach(([i,c])=>bb[i]=c);const w=wbMain(n,bb,t.put,t.d),L=w.length;o.len[L]=(o.len[L]||0)+1;
+  const e=o.words.get(w)||{w,c:0,s:0};e.c++;e.s=Math.max(e.s,t.score);o.words.set(w,e)};
+ const sum=o=>({n:o.n,avg:o.n?o.sum/o.n:0,beat:o.n?o.beat/o.n:0,all7:o.n?o.all7/o.n:0,len:o.len,words:[...o.words.values()].sort((x,y)=>y.c-x.c||y.s-x.s).slice(0,6)});
+ // playing your best move now, then drawing
+ let play=null;if(now){const nb=b.slice();now.put.forEach(([i,c])=>nb[i]=c);play=opt(wbUse(rack,now.put),now.put.length,wbPrep(n,nb,bon,T,pts));play.base=nb;play.w=wbMain(n,nb,now.put,now.d)}
+ const mk=x=>{const o=opt(wbUse(rack,x.map(c=>[0,c==='?'?'a':c])),x.length,P);o.base=b;o.out=x;return o};
+ const t0=performance.now();
+ if(!out){// try the likeliest swaps briefly, best first by average score next turn
+  const cands=wbSwaps(rack,room).slice(0,10).map(mk);if(!cands.length)return{room};
+  while(performance.now()-t0<limit&&cands.some(o=>o.n<40)){for(const o of cands){step(o);if(await rest())return null}if(play){step(play)}tell&&tell((performance.now()-t0)/limit)}
+  return{room,best,bestWord:play&&play.w,play:play&&sum(play),rank:cands.map(o=>({out:o.out,...sum(o)})).sort((x,y)=>y.avg-x.avg)}}
+ if(out.length>room)return{room,tooMany:true};
+ const sw=mk(out);
+ while(performance.now()-t0<limit&&sw.n<600){step(sw);if(play)step(play);if(await rest())return null;if(sw.n%20===0&&tell)tell((performance.now()-t0)/limit)}
+ return{room,best,bestWord:play&&play.w,out,swap:sum(sw),play:play&&sum(play)}}
 // in the background: gets the words once, then one position at a time. A newer position stops the one before
 if(typeof document==='undefined'&&typeof importScripts==='function'){let T=null,now=0;
  onmessage=e=>{const d=e.data;if(d.words){T=wbTree(d.words[0],d.words[1]);return}

@@ -111,6 +111,42 @@ function wbSolve(){
 function wbTiles(){const el=$('wbleft'),b=WB.b[WB.n].filter(Boolean),left={...wbBagOf(WB.n)};if(!b.length&&!WB.r||!wbKnownBag()){el.hidden=true;return}
  for(const c of b)left[c>='a'?'?':c]--;for(const c of WB.r)left[c]--;const over=Object.keys(left).filter(c=>left[c]<0),n=Object.values(left).reduce((s,v)=>s+Math.max(0,v),0);el.hidden=false;
  el.innerHTML=`<h2>${over.length?'Check the letters':n&&n<=7?'Your opponent holds':'Letters still to come'}</h2><p>${over.length?`There are more of these than the game has: ${over.map(c=>c==='?'?'blank':c).join(', ')}. One may be a blank tile or typed wrong.`:n?n<=7?'These are the only letters you can\'t see.':`${n} letters are in the bag or with your opponent.`:'Every letter has been played or is yours.'}</p>${n&&!over.length?`<div class="set">${Object.keys(left).filter(c=>left[c]>0).map(c=>`<span>${c==='?'?'Blank':c}${left[c]>1?` <small>× ${left[c]}</small>`:''}</span>`).join('')}</div>`:''}`}
+// Swap check: tap the letters you'd swap to see your chances of a better word next turn
+let swSel=[],swKey='',swRes=null,swRank=null,swId=0,swProg=null,swTimer=0;
+function swPanel(){const el=$('wbswap');if(!WB.r||!wbT||!wbKnownBag()||WB.ex){el.hidden=true;return}
+ const b=WB.b[WB.n],room=wbUnseen(b,WB.r,WB.n).length-7;
+ if(room<1){el.hidden=true;return}
+ const key=WB.n+WB.r+b.join(',')+WB.q[WB.n].join(',');if(key!==swKey){swKey=key;swSel=[];swRes=null;swRank=null;swId++}
+ el.hidden=false;swDraw()}
+function swDraw(){const el=$('wbswap'),r=[...WB.r],R=Math.round;
+ let h=`<h2>Thinking of swapping?</h2><p>Tap the letters you'd swap to see your chances of a better word next turn. Or let the app pick them.</p>
+<div class="swr" role="group" aria-label="Letters to swap">${r.map((c,i)=>`<button class="swt" data-i="${i}" aria-pressed="${swSel.includes(i)}">${c==='?'?'&nbsp;':c}</button>`).join('')}</div>
+<div class="ln"><button class="chip" id="swpick">Pick the best letters to swap</button>${swSel.length?'<button class="chip" id="swnone">Clear</button>':''}</div>`;
+ if(swProg!==null)h+=`<p>Trying hundreds of draws… ${R(100*Math.min(1,swProg))}%</p>`;
+ else if(swRes&&swRes.tooMany)h+=`<p>There aren't enough letters in the bag to swap that many. You can swap up to ${swRes.room}.</p>`;
+ else if(swRes&&swRes.swap){const x=swRes,s=x.swap,p=x.play,out=x.out.map(c=>c==='?'?'blank':c).join(' ');
+  const lens=Object.entries(s.len).sort((a,b)=>b[1]-a[1]),tot=s.n||1;
+  h+=`<p class="swv"><b>Swap ${out}:</b> over ${s.n} random draws of new letters, your best word next turn scores about <b>${R(s.avg)}</b> points on average`+(x.best?`, and beats ${esc(x.bestWord)} (${x.best}, your best now) ${pct(s.beat)} of the time.`:'.')+
+   (s.all7>=.01?` ${pct(s.all7).replace(/^./,c=>c.toUpperCase())} of the time you could use all 7 letters for the 35-point bonus.`:'')+`</p>`;
+  if(lens.length)h+=`<p>Kinds of words you'd likely play: ${lens.slice(0,3).map(([L,c])=>`${L}-letter words ${R(100*c/tot)}%`).join(', ')}. For example:</p><div class="set">${s.words.slice(0,6).map(w=>`<span>${esc(w.w)} <small>${w.s} pts</small></span>`).join('')}</div>`;
+  if(p&&x.best){const a=x.best+p.avg,z=s.avg,d=R(Math.abs(a-z));
+   h+=`<p class="swv">Over this turn and the next: playing ${esc(x.bestWord)} now gives about ${R(a)} (${x.best} + ${R(p.avg)} next turn). Swapping gives about ${R(z)} (0 now + ${R(z)}). ${d<3?'They come out about even.':a>z?`<b>Playing looks better by about ${d} points.</b>`:`<b>Swapping looks better by about ${d} points.</b>`}</p>`}
+  else if(!x.best)h+=`<p class="swv">You have no word to play now, so swapping is the way to score next turn.</p>`;
+  h+=`<p class="sm">Your opponent's move in between isn't counted here. Smart pick weighs that too.</p>`}
+ else if(swRank&&swRank.length)h+=`<p>No swap tried yet.</p>`;
+ el.innerHTML=h}
+function swRun(out){const id=++swId;swProg=0;swDraw();let t=performance.now();
+ const ask={n:WB.n,b:WB.b[WB.n],bon:WB.q[WB.n],rack:WB.r,out,pts:wbPts(),limit:out?2200:1800};
+ wbSwapCheck(ask,wbT,async()=>{if(performance.now()-t>30){await new Promise(r=>setTimeout(r));t=performance.now()}return id!==swId},p=>{if(id===swId){swProg=p;swDraw()}}).then(res=>{if(id!==swId||!res)return;swProg=null;
+  if(!out){swRank=res.rank||[];const top=swRank[0];if(!top){swRes=null;swDraw();return}
+   // select the best swap's letters in the rack, then look at it properly
+   const used=new Set();swSel=top.out.map(c=>{const i=[...WB.r].findIndex((x,k)=>x===c&&!used.has(k));used.add(i);return i}).filter(i=>i>=0);swRun(top.out);return}
+  swRes=res;swDraw()})}
+$('wbswap').onclick=e=>{const t=e.target.closest('[data-i]');
+ if(t){const i=+t.dataset.i,k=swSel.indexOf(i);if(k<0)swSel.push(i);else swSel.splice(k,1);swRes=null;swId++;swProg=null;swDraw();clearTimeout(swTimer);
+  if(swSel.length)swTimer=setTimeout(()=>swRun(swSel.slice().sort((a,b)=>a-b).map(i=>WB.r[i])),400);return}
+ if(e.target.closest('#swpick')){swSel=[];swRes=null;swRun(null);return}
+ if(e.target.closest('#swnone')){swSel=[];swRes=null;swId++;swProg=null;swDraw()}};
 // the end of the game played out, once the bag is empty and their letters are known: each move in turn, and the final score
 function smLine(x){if(!x||!x.line)return null;let me=WB.me,op=WB.op;const known=me!==null&&op!==null,steps=[];let theirs=0,mine=0;
  for(const e of x.line){if(e.pass){steps.push(e.you?'You can\'t play, so you pass':'They can\'t play, so they pass');continue}
@@ -140,7 +176,7 @@ $('strip').onclick=e=>{const c=e.target.closest('button');if(!c)return;const x=$
 function wbOut(){
  wbStrip();
  $('sort').hidden=!wbMoves.length;$('sort').querySelectorAll('[data-by]').forEach(c=>c.setAttribute('aria-pressed',c.dataset.by===WB.by));
- wbTiles();
+ wbTiles();swPanel();
  $('wbmore').hidden=wbMoves.length<=wbN;
  $('wbout').innerHTML=wbMoves.slice(0,wbN).map((g,i)=>{const on=i===wbSel,m=g.all[g.at],bl=new Set(m.put.filter(p=>p[1]>='a').map(p=>p[0])),go=m.d?WB.n:1,s=m.r*WB.n+m.c;
   const name=[...m.w].map((c,k)=>bl.has(s+k*go)?`<i>${c}</i>`:c).join('');

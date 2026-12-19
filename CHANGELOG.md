@@ -2,6 +2,16 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.26 · 19 Dec 2026: Swap check
+- **Added** **Thinking of swapping?** under the moves. Tap the letters you'd swap, or tap **Pick the best letters to swap**. It deals hundreds of random sets of new letters from the ones you can't see (the bag and your opponent's rack) and finds your best word with each on today's board. Then it shows:
+  - how often your best word next turn would beat your best word now,
+  - your average score next turn, and how often you could use all 7 letters for the 35-point bonus,
+  - the kinds of words you'd likely play (how long they are) with examples,
+  - this turn and the next added up: playing your best word now and drawing, against swapping and scoring nothing now.
+- It's the same idea as guessing a word that tests several letters at once: instead of hoping for one lucky draw, it counts how many of the possible draws come out better.
+- Your opponent's move in between isn't counted in Swap check. Smart pick still weighs that, and still says "swap" when that's best.
+- It shows only when there are enough letters in the bag to swap. Example on one of your boards (rack D G C L N U G): swapping D C G beats CLUDGE (33) about 60% of the time next turn, but playing CLUDGE now comes out about 26 points ahead over the two turns.
+
 ## 0.25 · 18 Dec 2026: every endgame plan searched
 - **Changed** the endgame when the bag is empty. Smart pick used to assume each side plays its single best-scoring move every turn. It now searches every plan: your opponent playing all their letters at once, one letter (or some of them) first, or passing, with your best replies in between, to the end of the game. Your move is the one that does best against their best plan. On your board the whole game is searched to the end in under a second. With more letters left (say 6 or 7 on each side), every plan is searched as many turns ahead as time allows (4 on a fast computer), then played out simply. Moves already worse than the best found are dropped early, which keeps it quick.
 - **Added** to the details: every plan they could follow, each played to the end. On your board: if they play A and E together (AE 16, going out), E first (TOXINE 14, you UNI 6, they GAR 10 and go out) or A first, you win by 33 each time, so splitting their letters doesn't help them. Placed one row lower, OHU would lose a point to the split.

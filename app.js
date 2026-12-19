@@ -7,7 +7,7 @@ const LEVEL=3; // how hard Smart pick thinks
 const WBKINDS=['','DL','TL','DW','TW','QL','QW','CT','MY']; // CT and ? (MY) squares give no bonus themselves
 const wbList=t=>[...new Set(String(t||'').toUpperCase().split(/[^A-Z]+/).filter(w=>w.length>1&&w.length<16))];
 const wbNum=v=>v===''||v==null||!Number.isFinite(+v)?null:Math.max(0,Math.min(2000,Math.round(+v)));
-const WB=(()=>{const s=store('board-solver')||{},o={n:s.n===11?11:15,b:{},q:{},r:String(s.r||'').toUpperCase().replace(/[^A-Z?]/g,'').slice(0,7),yes:wbList(s.yes),no:wbList(s.no),ex:s.ex!==false&&(!s.b||s.ex===true),me:wbNum(s.me),op:wbNum(s.op),by:s.by==='value'?'value':'points',v:{},ice:{},rt:[],goal:null,lay:{15:s.lay&&s.lay[15]==='S'?'S':15,11:11},nw:{15:[],11:[]},ml:wbNum(s.ml)||null}; // lay: which layout the 15 by 15 board has (S = Superscore)
+const WB=(()=>{const s=store('board-solver')||{},o={n:s.n===11?11:15,b:{},q:{},qs:{},r:String(s.r||'').toUpperCase().replace(/[^A-Z?]/g,'').slice(0,7),yes:wbList(s.yes),no:wbList(s.no),ex:s.ex!==false&&(!s.b||s.ex===true),me:wbNum(s.me),op:wbNum(s.op),by:s.by==='value'?'value':'points',v:{},ice:{},rt:[],goal:null,lay:{15:s.lay&&s.lay[15]==='S'?'S':15,11:11},nw:{15:[],11:[]},ml:wbNum(s.ml)||null}; // lay: which layout the 15 by 15 board has (S = Superscore)
  // boosted rack tiles from the last screenshot, as [letter or ?, points]
  if(Array.isArray(s.rt))o.rt=s.rt.filter(t=>Array.isArray(t)&&/^[A-Z?]$/.test(t[0])&&wbNum(t[1])).map(t=>[t[0],wbNum(t[1])]).slice(0,7);
  for(const n of[15,11]){const b=s.b&&s.b[n],q=s.q&&s.q[n];o.b[n]=typeof b==='string'&&b.length===n*n?[...b].map(c=>/[A-Za-z]/.test(c)?c:''):Array(n*n).fill('');
@@ -24,20 +24,21 @@ const wbPts=()=>{const n=WB.n,b=WB.b[n],cell=[];let any=false;for(const i in WB.
 // takes the bonus squares and tile points from a scan. Returns a note about anything unusual, for the message
 // Solo Challenge's own layout: the usual 11 by 11 one, with DL in place of the four inner TL squares
 const wbSolo=()=>{const q=wbBonus(11);for(const i of[24,30,90,96])q[i]='DL';return q};
-const wbFromScan=o=>{const n=o.n;WB.lay[n]=o.lay==='S'?'S':n;const solo=n===11&&!(o.bon||[]).some(x=>x==='QL'||x==='QW'),std=solo?wbSolo():wbBonus(n,WB.lay[n]),q=std.slice();let unk=0,ct=0,moved=0;WB.nw[n]=[];
- if(o.bon)for(let i=0;i<n*n;i++){if(o.cells[i])continue;const k=o.bon[i];if(k==='?'){unk++;continue}if(k===undefined)continue;q[i]=k;if(k==='CT')ct++;else if(k!==std[i]){moved++;if(solo&&k)WB.nw[n].push(i)}}
- WB.q[n]=q;WB.ice[n]=(o.ice||[]).filter(i=>i>=0&&i<n*n);WB.v[n]={};const up=[];(o.vals||[]).forEach((p,i)=>{if(p&&o.cells[i]&&o.cells[i]<'a'){WB.v[n][i]=[o.cells[i],p];up.push(o.cells[i]+' '+p)}});
+const wbFromScan=o=>{const n=o.n;WB.lay[n]=o.lay==='S'?'S':n;const grid=o.how==='grid',solo=n===11&&!(o.bon||[]).some(x=>x==='QL'||x==='QW'),std=solo?wbSolo():wbBonus(n,WB.lay[n]),q=std.slice();let unk=0,ct=0,moved=0;WB.nw[n]=[];
+ if(o.bon)for(let i=0;i<n*n;i++){if(o.cells[i])continue;const k=o.bon[i];if(k==='?'){unk++;continue}if(k===undefined)continue;q[i]=k;if(k==='CT')ct++;else if(k!==std[i]){moved++;if(solo&&!grid&&k)WB.nw[n].push(i)}}
+ WB.q[n]=q;WB.qs[n]=q.slice();WB.ice[n]=(o.ice||[]).filter(i=>i>=0&&i<n*n);WB.v[n]={};const up=[];(o.vals||[]).forEach((p,i)=>{if(p&&o.cells[i]&&o.cells[i]<'a'){WB.v[n][i]=[o.cells[i],p];up.push(o.cells[i]+' '+p)}});
  WB.rt=[];(o.rv||[]).forEach((p,j)=>{const c=o.rack[j];if(p&&c){WB.rt.push([c,p]);up.push((c==='?'?'blank':c)+' '+p)}});
  WB.ml=o.moves||null;WB.goal=o.target&&o.scores?o.target:null;const odd11=n===11&&q.some(x=>x==='QL'||x==='QW');let t=WB.lay[n]==='S'?'Superscore board. ':'';const all=n===11?5:WB.lay[n]==='S'?10:0;if(o.moves)t+=o.moves===1?(odd11?'Your last move. ':'Your last move, so Smart pick goes for points. '):`${o.moves}${all?` of ${all}`:''} moves left. `;if(WB.goal){const need=WB.goal-o.scores[0];t+=need>0?`Legendary Ladder: you need ${need} more points to reach the target of ${WB.goal}${o.moves?` in ${o.moves} move${o.moves>1?'s':''}`:''}. `:`Legendary Ladder: you've reached the target of ${WB.goal}. Beat the Legend's score too for a bonus. `}
  if(up.length)t+=`Letters worth more than usual: ${up.join(', ')}. `;
- if(solo&&WB.nw[n].length)t+=`${WB.nw[n].length} bonus square${WB.nw[n].length>1?'s':''} from Confetti Tiles (ringed in yellow). Whoever didn't play the Confetti Tile gets the first chance at them. `;else if(moved&&!solo)t+='This board has its own bonus squares, so I used the ones in the picture. ';if(ct)t+=`${ct} Confetti Tile${ct>1?'s':''} (CT): no bonus for the word, but playing on one adds 2 new bonus squares. `;
+ if(grid)t+=`This board's bonus squares aren't in any layout I know, so I read each one from the picture. If one looks wrong, tap Fix squares under the board. `;
+ else if(solo&&WB.nw[n].length)t+=`${WB.nw[n].length} bonus square${WB.nw[n].length>1?'s':''} from Confetti Tiles (ringed in yellow). Whoever didn't play the Confetti Tile gets the first chance at them. `;else if(moved&&!solo)t+='This board has its own bonus squares, so I used the ones in the picture. ';if(ct)t+=`${ct} Confetti Tile${ct>1?'s':''} (CT): no bonus for the word, but playing on one adds 2 new bonus squares. `;
  if(WB.ice[n].length)t+=`${WB.ice[n].length} frozen squares (shown in blue). `;
  if(odd11)t+='This 11 by 11 game isn\'t Solo Challenge, and its tile set isn\'t known yet, so Smart pick is off. A screenshot of its Tile Bag at the start of a game would turn it on. ';
- if(unk)t+=`${unk} square${unk>1?'s have a colour':' has a colour'} I don't know yet, so check them with Change bonus squares (under Board size and bonus squares). `;return t};
+ if(unk)t+=`${unk} square${unk>1?'s have a colour':' has a colour'} I don't know yet, so check them with Fix squares under the board. `;return t};
 // the 64-tile set is Solo Challenge's (the pink 11 by 11 board). Other 11 by 11 games, like the one with QL squares, use a set that isn't known yet
 const wbKnownBag=()=>WB.n!==11||!WB.q[11].some(x=>x==='QL'||x==='QW');
 const wbNow=()=>wbMoves[wbSel].all[wbMoves[wbSel].at];
-const wbMark=()=>{WB.ex=false;wbHist.push(JSON.stringify([WB.n,WB.b[WB.n],WB.r,WB.me,WB.op]));if(wbHist.length>40)wbHist.shift()};
+const wbMark=()=>{WB.ex=false;wbHist.push(JSON.stringify([WB.n,WB.b[WB.n],WB.r,WB.me,WB.op,WB.q[WB.n],WB.ice[WB.n]]));if(wbHist.length>40)wbHist.shift()};
 // the squares a typed word would cover, or null if it runs off the board
 const wbFit=()=>{const n=WB.n,L=wbDown?Math.floor(wbAt/n):wbAt%n;return L+wbTyped.length>n?null:[...wbTyped].map((c,i)=>[wbAt+i*(wbDown?n:1),c])};
 function wbDraw(){
@@ -50,11 +51,11 @@ function wbDraw(){
   if(up){e.textContent=c.toUpperCase();const x=document.createElement('i');x.textContent=up;e.append(x)}else e.textContent=c?c.toUpperCase():q[i]==='MY'?'?':q[i]||(i===mid?'★':'');
   e.setAttribute('aria-label',`Row ${Math.floor(i/n)+1}, column ${i%n+1}: ${c?c.toUpperCase()+(c>='a'?', blank tile':'')+(g?', suggested':''):{DL:'double letter',TL:'triple letter',DW:'double word',TW:'triple word',QL:'quadruple letter',QW:'quadruple word',CT:'Confetti Tile: no bonus itself, adds 2 bonus squares when played on',MY:'question mark square, no bonus'}[q[i]]||(i===mid?'start':'empty')}${up?`, worth ${up}`:''}${WB.ice[n].includes(i)?', frozen for your opponent':''}`)});
  $('wb15').setAttribute('aria-pressed',n===15);$('wb11').setAttribute('aria-pressed',n===11);
- $('wbundo').hidden=!wbHist.length;$('exnote').hidden=!WB.ex;$('wbbon').setAttribute('aria-pressed',!!wbPaint);$('wbtip').hidden=wbAt>=0||!!wbPaint||b.some(Boolean);$('wbex').hidden=b.some(Boolean);
+ $('wbundo').hidden=!wbHist.length;$('exnote').hidden=!WB.ex;$('wbbon').setAttribute('aria-pressed',!!wbPaint);$('wbfix').setAttribute('aria-pressed',!!wbPaint);$('wbtip').hidden=wbAt>=0||!!wbPaint||b.some(Boolean);$('wbex').hidden=b.some(Boolean);
 }
 function wbPanel(focus){
  const p=$('wbpan');p.hidden=wbAt<0&&!wbPaint;if(p.hidden){p.innerHTML='';return}
- if(wbPaint){p.innerHTML=`<p><b>Pick a bonus, then tap the squares that have it.</b></p><div class="ln">${['DL','TL','DW','TW','QL','QW','CT','MY',''].map(v=>`<button class="chip ${v}" data-v="${v}" aria-pressed="${wbPaint.v===v}">${v==='MY'?'?':v||'None'}</button>`).join('')}<button class="chip ice" data-v="ice" aria-pressed="${wbPaint.v==='ice'}">Frozen</button></div><div class="ln"><button class="btn" data-a="done">Done</button><button class="chip" data-a="std">Put the standard ones back</button></div>`;return}
+ if(wbPaint){p.innerHTML=`<p><b>Pick what a square should be, then tap it on the board.</b> For example, pick TW and tap a square marked DW to change it. Tap more squares to change them too. Undo takes back each change.</p><div class="ln">${['DL','TL','DW','TW','QL','QW','CT','MY',''].map(v=>`<button class="chip ${v}" data-v="${v}" aria-pressed="${wbPaint.v===v}">${v==='MY'?'?':v||'None'}</button>`).join('')}<button class="chip ice" data-v="ice" aria-pressed="${wbPaint.v==='ice'}">Frozen</button></div><div class="ln"><button class="btn" data-a="done">Done</button>${WB.qs[WB.n]?'<button class="chip" data-a="shot">Back to the screenshot\'s squares</button>':''}<button class="chip" data-a="std">Use the standard layout</button></div>`;return}
  const n=WB.n,t=WB.b[n][wbAt];
  p.innerHTML=`<p>Row ${Math.floor(wbAt/n)+1}, column ${wbAt%n+1}${t?`: <b>${t.toUpperCase()}</b>`:''}</p>${t?`<div class="ln"><button class="chip" data-a="blank" aria-pressed="${t>='a'}">Blank tile (0 points)</button><button class="chip" data-a="del">Remove letter</button></div>`:''}
 <div class="ln"><button class="chip" data-a="across" aria-pressed="${!wbDown}">Across →</button><button class="chip" data-a="down" aria-pressed="${!!wbDown}">Down ↓</button></div>
@@ -196,7 +197,7 @@ $('wbout').onclick=e=>{smTouched=true;const m=e.target.closest('.wbm'),a=e.targe
 $('smart').onclick=()=>{smTouched=true;if(!smR||smR.list[0].m.swap)return;wbOpen(smR.list[0].m);wbPaint=null;wbClose();wbDraw();wbOut();const r=$('wbb').getBoundingClientRect();if(r.bottom<200)$('wbb').scrollIntoView({behavior:'smooth',block:'center'})};
 $('wbmore').onclick=()=>{wbN+=12;wbOut()};
 $('wbb').onclick=e=>{const c=e.target.closest('[data-i]');if(!c)return;const i=+c.dataset.i;
- if(wbPaint){const n=WB.n;if(wbPaint.v==='ice'){const z=WB.ice[n],k=z.indexOf(i);if(k<0)z.push(i);else z.splice(k,1)}else WB.q[n][i]=wbPaint.v;wbSolve();return}
+ if(wbPaint){const n=WB.n;if(wbPaint.v!=='ice'&&WB.q[n][i]===wbPaint.v)return;wbMark();if(wbPaint.v==='ice'){const z=WB.ice[n],k=z.indexOf(i);if(k<0)z.push(i);else z.splice(k,1)}else WB.q[n][i]=wbPaint.v;wbSolve();return}
  if(i===wbAt&&!wbTyped){wbClose();wbDraw();return}
  wbAt=i;wbTyped='';wbDraw();wbPanel(!WB.b[WB.n][i])};
 // arrow keys move around the board
@@ -208,13 +209,15 @@ $('wbpan').onclick=e=>{const c=e.target.closest('button');if(!c||c.id==='wbadd')
  else if(c.dataset.x){const x=Math.min(n-1,Math.max(0,wbAt%n+ +c.dataset.x)),y=Math.min(n-1,Math.max(0,Math.floor(wbAt/n)+ +c.dataset.y));wbAt=y*n+x;wbPanel();$('wbpan').querySelector(`[data-x="${c.dataset.x}"][data-y="${c.dataset.y}"]`).focus({preventScroll:true});wbDraw()}
  else if(a==='across'||a==='down'){wbDown=a==='down'?1:0;wbPanel(true);wbDraw()}
  else if(a==='done'){wbPaint=null;wbPanel();wbDraw()}
- else if(a==='std'){WB.q[n]=n===11&&!WB.q[11].some(x=>x==='QL'||x==='QW')?wbSolo():wbBonus(n,WB.lay[n]);WB.nw[n]=[];WB.ice[n]=[];wbSolve()}
+ else if(a==='shot'){wbMark();WB.q[n]=WB.qs[n].slice();wbSolve()}
+ else if(a==='std'){wbMark();WB.q[n]=n===11&&!WB.q[11].some(x=>x==='QL'||x==='QW')?wbSolo():wbBonus(n,WB.lay[n]);WB.nw[n]=[];WB.ice[n]=[];wbSolve()}
  else if(a==='close'){wbClose();wbDraw()}
  else if(a==='blank'){wbMark();b[wbAt]=b[wbAt]>='a'?b[wbAt].toUpperCase():b[wbAt].toLowerCase();wbPanel();wbSolve()}
  else if(a==='del'){wbMark();b[wbAt]='';wbSoft.delete(wbAt);wbPanel();wbSolve()}};
 $('wbwarn').onclick=e=>{const c=e.target.closest('button');if(!c)return;const ws=c.dataset.all?[...$('wbwarn').querySelectorAll('[data-w]')].map(x=>x.dataset.w):[c.dataset.w];WB.yes=wbList([...WB.yes,...ws].join(' '));WB.no=WB.no.filter(x=>!ws.includes(x));wbLists();wbGrow();wbSolve()};
 $('wbr').oninput=()=>{const v=$('wbr').value.toUpperCase().replace(/[^A-Z?]/g,'').slice(0,7);if(v!==$('wbr').value)$('wbr').value=v;WB.r=v;WB.ex=false;wbSolve()};
-$('wbundo').onclick=()=>{const h=wbHist.pop();if(!h)return;const[n,b,r,me,op]=JSON.parse(h);WB.me=me;WB.op=op;wbScores();WB.n=n;WB.b[n]=b;WB.r=r;$('wbr').value=r;wbClose();wbSolve()};
+$('wbundo').onclick=()=>{const h=wbHist.pop();if(!h)return;const[n,b,r,me,op,q,ice]=JSON.parse(h);WB.me=me;WB.op=op;wbScores();WB.n=n;WB.b[n]=b;WB.r=r;if(q)WB.q[n]=q;if(ice)WB.ice[n]=ice;$('wbr').value=r;wbClose();wbSolve()};
+$('wbfix').onclick=()=>$('wbbon').onclick();
 $('wbbon').onclick=()=>{$('wbb').scrollIntoView({behavior:'smooth',block:'center'});wbPaint=wbPaint?null:{v:'DL'};wbAt=-1;wbTyped='';wbPanel();wbDraw()};
 $('wbclear').onclick=()=>{wbMark();wbSoft.clear();WB.me=WB.op=null;WB.ml=null;WB.goal=null;wbScores();WB.b[WB.n]=Array(WB.n*WB.n).fill('');WB.v[WB.n]={};WB.ice[WB.n]=[];WB.nw[WB.n]=[];WB.rt=[];WB.r='';$('wbr').value='';wbClose();wbSolve()};
 const wbSize=n=>{if(WB.n===n)return;wbSoft.clear();WB.n=n;wbPaint=null;wbClose();wbSolve();$('wbb').scrollIntoView({behavior:'smooth',block:'center'})};

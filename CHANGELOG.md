@@ -2,6 +2,16 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.27 · 19 Dec 2026: any board layout, and Fix squares
+- **Changed** how a screenshot finds the board. It used to match the coloured squares against the few layouts it knew (the usual 15 by 15, the 11 by 11 and Superscore). A board with its bonus squares anywhere else wasn't found at all, or could be placed wrong. Now it also finds the grid from the squares themselves: their spacing, where the lines fall (using the plain grey squares too, so it works even with only a few bonus squares showing), and which rows and columns look like a board. Then it reads every empty square's own colour, so DL, TL, DW, TW, QL, QW, CT and ? squares are read wherever they are.
+  - When a known layout fits, nothing changes. When it doesn't, the grid wins and the message says "This board's bonus squares aren't in any layout I know, so I read each one from the picture."
+  - On an 11 by 11 board with its own layout, the squares are no longer taken for ones added by Confetti Tiles.
+  - A board found this way with several colours it doesn't know is also tried with the dimmed-screen correction, keeping whichever reads better.
+- **Tested** on 100 of your real boards (83 of 15 by 15, 17 of 11 by 11) and 3 other screens from your screenshots folder. Every one reads exactly as before, and the new grid finder alone places every board right. Also tested on 140 boards made from your screenshots with their empty squares repainted into random layouts (2 to 50 bonus squares, any kind, anywhere). The old version found none of them. The new one reads every square right on 139. On the other, it read two grape-pattern tiles that the old version had missed on the original, which was the only difference.
+- **Added** **Fix squares** under the board (it was only in Board size and bonus squares before). Pick what a square should be (DL, TL, DW, TW, QL, QW, CT, ?, None or Frozen), then tap squares on the board to change them, for example TW on a square read as DW. The picked one is outlined.
+  - **Undo** now takes back each square change too.
+  - **Back to the screenshot's squares** undoes all your changes. **Use the standard layout** is still there.
+
 ## 0.26 · 19 Dec 2026: Swap check
 - **Added** **Thinking of swapping?** under the moves. Tap the letters you'd swap, or tap **Pick the best letters to swap**. It deals hundreds of random sets of new letters from the ones you can't see (the bag and your opponent's rack) and finds your best word with each on today's board. Then it shows:
   - how often your best word next turn would beat your best word now,

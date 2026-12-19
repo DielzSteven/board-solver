@@ -104,6 +104,33 @@ function underLayers(n,cells,bon,mc){const N=n*n,cand=L=>{const o=new Map();for(
  if(bs<20)return[];for(const j of best)if(!cells[j]&&mc[j]&&bon[j]!=='CT'&&bon[j]!=='MY'){const u=near(lift(mc[j],ICE)),d=near(mc[j]);bon[j]=u[1]<d[1]?u[0]:d[1]<40?d[0]:bon[j]}
  return best.sort((a,b)=>a-b)}
 const BCOL=[[171,193,112,'t'],[98,164,216,'d'],[225,119,103,'D'],[240,160,104,'T']];
+// Finds the board's grid from the bonus squares alone, wherever they are: their spacing gives the square size and where the lines fall,
+// then the rows and columns that look like a board (plain grey squares and bonus colours, not the white panel or the header) give its edges.
+// pts: centres of bonus squares found in the picture. Returns {n,p,x0,y0,fill} or null
+function gridFit(pts,size,D,W,H){pts=pts.filter(q=>Math.abs(q.s-size)<.2*size);if(pts.length<4)return null;
+ let bp=0,bR=-1;for(let p=size*1.02;p<size*1.32;p+=size*.004){let a=0,b=0,c=0,d=0;for(const q of pts){const u=2*Math.PI*q.x/p,v=2*Math.PI*q.y/p;a+=Math.cos(u);b+=Math.sin(u);c+=Math.cos(v);d+=Math.sin(v)}const R=(Math.hypot(a,b)+Math.hypot(c,d))/(2*pts.length);if(R>bR){bR=R;bp=p}}
+ if(bR<.8)return null;
+ // where the lines fall, then each square's column and row, then the best straight fit through them
+ const ph=k=>{let a=0,b=0;for(const q of pts){const u=2*Math.PI*q[k]/bp;a+=Math.cos(u);b+=Math.sin(u)}return(Math.atan2(b,a)/(2*Math.PI)*bp+bp)%bp};
+ const fx=ph('x'),fy=ph('y'),off=(v,f)=>{const d=((v-f)%bp+bp)%bp;return Math.min(d,bp-d)};
+ pts=pts.filter(q=>off(q.x,fx)<.2*bp&&off(q.y,fy)<.2*bp);if(pts.length<4)return null;
+ const cs=pts.map(q=>Math.round((q.x-fx)/bp)),rs=pts.map(q=>Math.round((q.y-fy)/bp));
+ const lsq=(v,k)=>{const n=v.length,mk=k.reduce((s,z)=>s+z,0)/n,mv=v.reduce((s,z)=>s+z,0)/n;let a=0,b=0;for(let i=0;i<n;i++){a+=(k[i]-mk)*(v[i]-mv);b+=(k[i]-mk)**2}const p=b?a/b:bp;return[p,mv-mk*p]};
+ const[px,ox]=lsq(pts.map(q=>q.x),cs),[py,oy]=lsq(pts.map(q=>q.y),rs),p=(px+py)/2;
+ // does the square at column c, row r look like part of a board? 1 = plain board grey or a bonus colour, 0 = anything else
+ const look=new Map(),like=(c,r)=>{const key=c*1000+r;if(look.has(key))return look.get(key);const x=ox+c*px,y=oy+r*py,e=.18*p,v=[[],[],[]];
+  for(let j=Math.round(y-e);j<=y+e;j+=2)for(let i=Math.round(x-e);i<=x+e;i+=2){if(i<0||j<0||i>=W||j>=H)continue;const k=(j*W+i)*4;for(let z=0;z<3;z++)v[z].push(D[k+z])}
+  let o=0;if(v[0].length){const m=v.map(median);if(Math.abs(m[0]-238)<13&&Math.abs(m[1]-237)<13&&Math.abs(m[2]-235)<13)o=1;else for(const c of KC)if(c[0]&&Math.hypot(m[0]-c[1],m[1]-c[2],m[2]-c[3])<38){o=1;break}}
+  look.set(key,o);return o};
+ const c0=Math.min(...cs),c1=Math.max(...cs),r0=Math.min(...rs),r1=Math.max(...rs),need=Math.ceil(.9*pts.length);let best=null;
+ for(const n of[15,11]){
+  for(let a=c0-n+1;a<=c1;a++){if(cs.filter(c=>c>=a&&c<a+n).length<need)continue;const x0=ox+a*px;if(x0-.5*p<-.03*W||x0+(n-.5)*p>1.03*W)continue;
+   for(let b=r0-n+1;b<=r1;b++){if(pts.filter((q,i)=>cs[i]>=a&&cs[i]<a+n&&rs[i]>=b&&rs[i]<b+n).length<need)continue;const y0=oy+b*py;if(y0-.5*p<0||y0+(n-.5)*p>H)continue;
+    let in_=0;for(let r=b;r<b+n;r++)for(let c=a;c<a+n;c++)in_+=like(c,r);
+    // a ring just outside should not look like a board
+    let out=0;for(let c=a-1;c<=a+n;c++){out+=like(c,b-1)+like(c,b+n)}for(let r=b;r<b+n;r++){out+=like(a-1,r)+like(a+n,r)}
+    const sc=in_-3*out,fill=in_/(n*n);if(!best||sc>best.sc)best={n,p,x0,y0,sc,fill,px,py}}}}
+ return best&&best.fill>.45?best:null}
 async function readBoard(file,quarters,dim){
  await templates();digitTemplates();
  const img=await createImageBitmap(file),sc=Math.min(2.4,Math.max(1,1200/img.width),1400/img.width),W=Math.round(img.width*sc),H=Math.round(img.height*sc),cv=canvas(W,H),cx=cv.getContext('2d',{willReadFrequently:true});
@@ -120,9 +147,18 @@ async function readBoard(file,quarters,dim){
   for(let p=size*1.02;p<size*1.3;p+=size*.01){const bin=new Map(),u=p*.2;
    sq.forEach((q,i)=>{for(const[r,c]of spots[q.t]){const X=Math.round((q.x-c*p)/u),Y=Math.round((q.y-r*p)/u);for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const k=(X+a)*1e5+Y+b;let z=bin.get(k);if(!z)bin.set(k,z=new Map());if(!z.has(i))z.set(i,[r,c])}}});
    for(const z of bin.values())if(z.size>3&&(!best||z.size>=best.z.size)){let err=0;const it=[...z];const mx=it.reduce((s,[i,[,c]])=>s+sq[i].x-c*p,0)/it.length,my=it.reduce((s,[i,[r]])=>s+sq[i].y-r*p,0)/it.length;for(const[i,[r,c]]of it)err+=Math.abs(sq[i].x-c*p-mx)+Math.abs(sq[i].y-r*p-my);err/=it.length*p;if(!best||z.size>best.z.size||err<best.err)best={n,lay,p,z,mx,my,err}}}}
- if(!best||best.z.size<.5*sq.length)throw new Error('No board found');
- const n=best.n;let p=best.p,x0=best.mx,y0=best.my;
- {const it=[...best.z],m=it.length,mc=it.reduce((s,[,[,c]])=>s+c,0)/m,mr=it.reduce((s,[,[r]])=>s+r,0)/m,ax=it.reduce((s,[i])=>s+sq[i].x,0)/m,ay=it.reduce((s,[i])=>s+sq[i].y,0)/m;let a=0,b=0;for(const[i,[r,c]]of it){a+=(c-mc)*(sq[i].x-ax)+(r-mr)*(sq[i].y-ay);b+=(c-mc)**2+(r-mr)**2}if(b)p=a/b;x0=ax-mc*p;y0=ay-mr*p}
+ // the squares of the other bonus colours (QL, QW, ?) help find the grid when the layout isn't known
+ const sqx=sq.slice();for(const[k,cr,cg,cb]of KC.slice(5)){const m=new Uint8Array(N);for(let i=0;i<N;i++){const e=(D[i*4]-cr)**2+(D[i*4+1]-cg)**2+(D[i*4+2]-cb)**2;m[i]=e<900?1:0}
+  for(const c of comps(m,W,H,0,0,W,H).out)if(c.w>.02*W&&c.w<.14*W&&c.w/c.h>.82&&c.w/c.h<1.22&&c.n>.4*c.w*c.h)sqx.push({x:c.x+c.w/2,y:c.y+c.h/2,s:(c.w+c.h)/2,t:k})}
+ {const m=new Uint8Array(N);for(let i=0;i<N;i++)m[i]=Math.abs(D[i*4]-238)<8&&Math.abs(D[i*4+1]-237)<8&&Math.abs(D[i*4+2]-235)<8?1:0;
+  for(const c of comps(m,W,H,0,0,W,H).out)if(c.w>.02*W&&c.w<.14*W&&c.w/c.h>.82&&c.w/c.h<1.22&&c.n>.6*c.w*c.h)sqx.push({x:c.x+c.w/2,y:c.y+c.h/2,s:(c.w+c.h)/2,t:''})}
+ const fit=gridFit(sqx,sqx.length?median(sqx.map(q=>q.s)):0,D,W,H);
+ let n,p,x0,y0,lay,how='layout';
+ if(best&&best.z.size>=.5*sq.length){n=best.n;p=best.p;x0=best.mx;y0=best.my;lay=best.lay;
+  {const it=[...best.z],m=it.length,mc=it.reduce((s,[,[,c]])=>s+c,0)/m,mr=it.reduce((s,[,[r]])=>s+r,0)/m,ax=it.reduce((s,[i])=>s+sq[i].x,0)/m,ay=it.reduce((s,[i])=>s+sq[i].y,0)/m;let a=0,b=0;for(const[i,[r,c]]of it){a+=(c-mc)*(sq[i].x-ax)+(r-mr)*(sq[i].y-ay);b+=(c-mc)**2+(r-mr)**2}if(b)p=a/b;x0=ax-mc*p;y0=ay-mr*p}}
+ // a known layout that explains only some of the squares, or puts the board somewhere else than the grid does, was a lucky match: the grid wins
+ if(fit&&(!n||fit.n!==n||Math.abs(fit.x0-x0)>.35*p||Math.abs(fit.y0-y0)>.35*p)&&(!n||best.z.size<.9*sq.length)){n=fit.n;p=fit.p;x0=fit.x0;y0=fit.y0;lay=String(n);how='grid'}
+ if(!n)throw new Error('No board found');
  // the letter in a box around (x,y). hs = how tall letters can be. Tries dark letters, then the white ones used for the last move
  const ink=(x,y,rx,ry,lo,hi)=>{const a=Math.max(0,Math.round(x-rx)),b=Math.max(0,Math.round(y-ry)),c=Math.min(W,Math.round(x+rx)),d=Math.min(H,Math.round(y+ry)),w=c-a,h=d-b;if(w<8||h<8)return null;
   const v=[];for(let j=b;j<d;j+=2)for(let i=a;i<c;i+=2)v.push(L[j*W+i]);const bg=median(v);let got=null;
@@ -222,15 +258,17 @@ async function readBoard(file,quarters,dim){
  const placed=/10+1/.test(used);
  // the board runs off the sides of the picture when it's zoomed in
  const zoomed=x0-.5*p<-.02*W||x0+(n-.5)*p>1.02*W;
- return{n,cells,rack,soft,scores,placed,used,zoomed,vals,rv,bon,ice,lay:best.lay,barv:self.VDUMP?self.BARV:undefined,target:(()=>{if(!bar)return null;const me=scores&&String(scores[0]);let t=null;
+ return{n,cells,rack,soft,scores,placed,used,zoomed,vals,rv,bon,ice,lay,how,barv:self.VDUMP?self.BARV:undefined,target:(()=>{if(!bar)return null;const me=scores&&String(scores[0]);let t=null;
   // trusted only when the number before the / reads as your score: that checks the thin digits were read right
   if(me&&bar.startsWith(me+'#'))t=bar.slice(me.length+1);if(self.VDUMP)self.BARR=bar;
-  return t&&/^\d{2,4}$/.test(t)?+t:null})(),bar,moves:moves&&moves<=(n===11?5:best.lay==='S'?10:20)?moves:null,vd,rd,bd,mc:self.VDUMP!==undefined?mc.map(m=>m&&m.map(Math.round)):undefined,geo:[x0/W,y0/W,p/W]};
+  return t&&/^\d{2,4}$/.test(t)?+t:null})(),bar,moves:moves&&moves<=(n===11?5:lay==='S'?10:20)?moves:null,vd,rd,bd,mc:self.VDUMP!==undefined?mc.map(m=>m&&m.map(Math.round)):undefined,geo:[x0/W,y0/W,p/W]};
 }
 const DIMS=[[.394,[7,34,62]],[.245,[0,11,50]]];
 // a dimmed screen is only tried when the normal reading finds no board
-async function read(file,quarters){try{return await readBoard(file,quarters)}catch(e){if(e.message!=='No board found')throw e;
- for(const d of DIMS){try{const o=await readBoard(file,quarters,d);o.dimmed=true;return o}catch(e){if(e.message!=='No board found')throw e}}throw e}}
+async function read(file,quarters){let o=null,err=null;try{o=await readBoard(file,quarters)}catch(e){if(e.message!=='No board found')throw e;err=e}
+ const unk=x=>(x.bon||[]).filter(k=>k==='?').length;if(o&&!(o.how==='grid'&&unk(o)>2))return o;
+ for(const d of DIMS){try{const q=await readBoard(file,quarters,d);q.dimmed=true;if(!o||unk(q)<unk(o))return q}catch(e){if(e.message!=='No board found')throw e}}
+ if(o)return o;throw err}
 return{read};
 })();
 if(!PAGE)onmessage=async e=>{try{postMessage({ok:await SCAN.read(e.data.file,e.data.q)})}catch(err){postMessage({err:err.message})}};

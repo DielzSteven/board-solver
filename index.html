@@ -123,6 +123,15 @@ footer{border-top:1.5px solid var(--line);color:var(--mute);font-size:14px;paddi
 <div id="smany" hidden><div id="sgrid"></div><button class="chip" id="smore" hidden>Show more</button><button class="chip" id="schange">Use a different folder</button></div>
 <div id="sask" hidden><p>Chrome needs your OK before the app can look in your Screenshots folder again. If it offers <b>Allow on every visit</b>, choose that.</p><button class="btn" id="sok">Show my newest screenshot</button></div>
 </dialog>
+<style>
+.report{width:calc(100% - 40px);max-width:760px;margin:14px auto 0;display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;background:var(--bg);border:1.5px solid var(--line);border-radius:24px;padding:16px 20px;scroll-margin-top:20px}
+.report>div{flex:1 1 260px;min-width:0}.report b{display:block;font-size:17px}
+.report p{margin:2px 0 0;color:var(--mute);font-size:14px;overflow-wrap:anywhere}
+.report p button{border:0;background:none;color:var(--acc);font:inherit;font-weight:800;cursor:pointer;padding:8px 4px;min-height:40px}
+.rpb{display:flex;flex-direction:column;gap:10px;flex:none}.rpb a{text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center}
+@media(max-width:620px){.rpb{flex:1 1 100%}}
+</style>
+<div class="report" id="report"><div><b>Found a problem or have an idea?</b><p>For a problem, please attach your screenshot. You can also write to <span id="rpaddr"></span> <button id="rpcopy">Copy address</button></p></div><span class="rpb"><a class="btn" id="rpgo" href="#report">Report a problem</a><a class="chip" id="rpidea" href="#report">Suggest an improvement</a></span></div>
 <footer>Not connected with Zynga or Words With Friends.</footer>
 <script src="scan.js"></script><script src="shots.js"></script><script src="solver.js"></script><script src="app.js"></script>
 </body></html>

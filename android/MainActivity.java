@@ -75,7 +75,13 @@ public class MainActivity extends Activity {
     web.addJavascriptInterface(new Bridge(), "BoardApp");
     web.setWebViewClient(new WebViewClient() {
       @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return answer(r.getUrl()); }
-      @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return !HOST.equals(r.getUrl().getHost()); }
+      // links to other places (the feedback email, other websites) open in the phone's own apps, not inside this one
+      @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+        Uri u = r.getUrl();
+        if (HOST.equals(u.getHost())) return false;
+        try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { }
+        return true;
+      }
       @Override public void onPageFinished(WebView v, String url) { loaded = true; }
       // Android can stop the page to free memory. Start it again instead of closing the app
       @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { v.destroy(); open(); return true; }

@@ -2,6 +2,10 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.30 · 20 Dec 2026: Report a problem and Suggest an improvement
+- **Added** a "Found a problem or have an idea?" box at the bottom of the page, like WordWise's. **Report a problem** opens an email to wordwise.fb@gmail.com with the details that help fix it already filled in: the board size, your letters, what the page and Smart pick said, your screen size and browser. It asks you to attach your screenshot. **Suggest an improvement** opens an email with its own subject line, so ideas are easy to tell apart from problems. There's also a button to copy the address.
+- **Changed** the Android app so these links open your email app. Before, links to anything outside the app were silently ignored.
+
 ## 0.29 · 19 Dec 2026: your last move is simply the most points
 - **Fixed** Smart pick on your last move in an event game (the pink board, Superscore). It assumed your opponent still had one more turn after yours, so it weighed their reply and could pick a lower-scoring word. On your board with 1 move left (rack Q G E V D U S) it picked VEX for 34 instead of QUE for 38. The game ends on your last move, so now nothing is counted after it: QUE for 38, ending the game 195 to 182.
 - **Changed** the same thing for earlier moves: with N moves left, your opponent is now given N-1 more turns, not N, so the game ends on your move.

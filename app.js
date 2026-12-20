@@ -283,4 +283,16 @@ if('serviceWorker'in navigator&&/(^localhost|\.github\.io)$/.test(location.hostn
  navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='updated')$('upd').hidden=false});$('upd').onclick=()=>location.reload();
  setTimeout(()=>{const c=navigator.serviceWorker.controller;if(c)c.postMessage('check')},2500);
 }
+// Report a problem / Suggest an improvement: each opens an email, with the details that help fix it filled in
+const FEEDBACK='wordwise.fb@gmail.com';
+const reportMail=()=>{const st=$('scst')?$('scst').textContent:'',sm=$('smart')&&!$('smart').hidden?$('smart').innerText.replace(/\s+/g,' ').slice(0,300):'';
+ const body=`What went wrong?\n\n\n\n(Please attach your screenshot to this email.)\n\n--- Details that help us fix it ---\nApp: Board Solver\nBoard: ${WB.n} by ${WB.n}${WB.r?`, your letters ${WB.r}`:''}\n${st?`The page said: ${st}\n`:''}${sm?`Smart pick said: ${sm}\n`:''}Screen: ${innerWidth} x ${innerHeight}\nPage updated: ${document.lastModified}\nBrowser: ${navigator.userAgent}`;
+ return`mailto:${FEEDBACK}?subject=${encodeURIComponent('Board Solver problem')}&body=${encodeURIComponent(body.replace(/\n/g,'\r\n'))}`};
+// ideas get their own subject line, so they're easy to tell apart from problems
+const ideaMail=()=>`mailto:${FEEDBACK}?subject=${encodeURIComponent('Board Solver idea')}&body=${encodeURIComponent('What would you like Board Solver to do, or do better?\r\n\r\n\r\n')}`;
+$('rpaddr').textContent=FEEDBACK;$('rpgo').href=reportMail();$('rpidea').href=ideaMail();
+// refresh the details at the moment of the tap
+$('rpgo').addEventListener('click',()=>{$('rpgo').href=reportMail()});
+$('rpcopy').onclick=async()=>{let ok=1;try{await navigator.clipboard.writeText(FEEDBACK)}catch(e){ok=0;const r=document.createRange();r.selectNodeContents($('rpaddr'));const z=getSelection();z.removeAllRanges();z.addRange(r)}
+ $('rpcopy').textContent=ok?'Copied':'Selected, now copy';setTimeout(()=>{$('rpcopy').textContent='Copy address'},2500)};
 }

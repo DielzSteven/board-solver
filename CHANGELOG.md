@@ -2,6 +2,11 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.31 · 20 Dec 2026: tile designs aren't boosted letters
+- **Fixed** letters wrongly read as worth more than usual. Boosted letters on your rack have their points in a cream circle. The ice-cream tile design also has cream at that spot, so every letter on that rack was read as worth 1 more. On your board that made REMAP 45 points instead of the 33 the game gave (R, E, M and P each counted 1 too high, times the TW). Now a cream patch only counts as a boost when it holds a number, or when the tile's own number doesn't clearly read the usual value.
+- **Fixed** the same mistake on a pink Solo Challenge rack (I E I E S D K): only the two E's and the second I are boosted, as the picture shows. Before, all seven were read as boosted.
+- **Checked** on all 546 of your screenshots: those two racks are the only ones that read differently, and nothing else changed.
+
 ## 0.30 · 20 Dec 2026: Report a problem and Suggest an improvement
 - **Added** a "Found a problem or have an idea?" box at the bottom of the page, like WordWise's. **Report a problem** opens an email to wordwise.fb@gmail.com with the details that help fix it already filled in: the board size, your letters, what the page and Smart pick said, your screen size and browser. It asks you to attach your screenshot. **Suggest an improvement** opens an email with its own subject line, so ideas are easy to tell apart from problems. There's also a button to copy the address.
 - **Changed** the Android app so these links open your email app. Before, links to anything outside the app were silently ignored.

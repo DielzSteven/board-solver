@@ -50,6 +50,13 @@ function digitTemplates(){if(DGT)return DGT;DGT=unpack(DD,'0123456789');const c=
  return DGT}
 function tileDigits(){if(TVT)return TVT;const raw=atob(TV),k=2+N*N/2;TVT=unpack(TV,'01234567890123456789012345678901234567890123456789').map((t,j)=>({...t,kind:Math.floor(raw.charCodeAt(j*k)/10)}));
  DGT.filter(t=>t.ch==='7').forEach(t=>TVT.push({...t,kind:0},{...t,kind:1},{...t,kind:2}));return TVT}
+// a 0 has one hole that runs most of its height; a 9 or 6 has a smaller one at the top or bottom, an 8 two. The badge digits had
+// no 0 to learn from, so the 0 of a boosted 10 was read as a 9
+function tallHole(s){const N2=20,ink=i=>s.v[i]>.5,seen=new Uint8Array(N2*N2),st=[];for(let i=0;i<N2;i++)for(const p of[i,(N2-1)*N2+i,i*N2,i*N2+N2-1])if(!ink(p)&&!seen[p]){seen[p]=1;st.push(p)}
+ while(st.length){const p=st.pop(),x=p%N2,y=(p/N2)|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const u=x+dx,w=y+dy,q=w*N2+u;if(u>=0&&w>=0&&u<N2&&w<N2&&!seen[q]&&!ink(q)){seen[q]=1;st.push(q)}}}
+ let h0=99,h1=-1,i0=99,i1=-1,holes=0;for(let p=0;p<N2*N2;p++){const y=(p/N2)|0;if(ink(p)){i0=Math.min(i0,y);i1=Math.max(i1,y)}else if(seen[p]!==1){h0=Math.min(h0,y);h1=Math.max(h1,y);
+  if(seen[p]!==2){let sz=1;const q2=[p];seen[p]=2;while(q2.length){sz++;const r=q2.pop(),x=r%N2,yy=(r/N2)|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const u=x+dx,w=yy+dy,q=w*N2+u;if(u>=0&&w>=0&&u<N2&&w<N2&&!seen[q]&&!ink(q)){seen[q]=2;q2.push(q)}}}if(sz>4)holes++}}}
+ return holes===1&&i1>i0&&(h1-h0+1)/(i1-i0+1)>.55}
 // how close a tile number is to each digit, best first
 function tileRank(s,kind){const o={};if(!tileDigits().some(t=>t.kind===kind))kind=2;for(const t of tileDigits()){if(t.kind!==kind)continue;let d=0;for(let i=0;i<s.v.length;i++){const e=s.v[i]-t.v[i];d+=e*e}const r=Math.log(s.a/t.a);d+=30*r*r;if(!(t.ch in o)||d<o[t.ch])o[t.ch]=d}return Object.entries(o).sort((a,b)=>a[1]-b[1])}
 // thin digits, as on Legendary Ladder's target bar
@@ -203,7 +210,7 @@ async function readBoard(file,quarters,dim){
   const oy=disc.y-by,pc=k.out.filter(z=>z.n>.004*disc.w*disc.h&&z.y+z.h/2>oy+.12*disc.h&&z.y+z.h/2<oy+.88*disc.h&&z.x+z.w/2>ox+.1*disc.w&&z.x+z.w/2<ox+.9*disc.w&&z.y>=oy-1&&z.y+z.h<=oy+disc.h+1).sort((u,v)=>u.y-v.y),grp=[];for(const z of pc){const g=grp.find(g=>Math.min(g.x+g.w,z.x+z.w)-Math.max(g.x,z.x)>.5*Math.min(g.w,z.w)&&z.y-(g.y+g.h)<.12*disc.h);
    if(g){const x1=Math.min(g.x,z.x),y1=Math.min(g.y,z.y);g.w=Math.max(g.x+g.w,z.x+z.w)-x1;g.h=Math.max(g.y+g.h,z.y+z.h)-y1;g.x=x1;g.y=y1;g.ids.push(z.id)}else grp.push({x:z.x,y:z.y,w:z.w,h:z.h,ids:[z.id]})}
   const ds=grp.filter(z=>z.h>.35*disc.h&&z.h<.95*disc.h&&z.w<.8*disc.w&&z.x+z.w/2>ox+.1*disc.w&&z.x+z.w/2<ox+.9*disc.w).sort((u,v)=>u.x-v.x).slice(-2);if(!ds.length)return{v:null,cream:1};
-  let out='',dist=0,gap=1e9;const all=[];for(const z of ds){const F=new Float32Array(bw*bh).fill(255);for(let i=0;i<bw*bh;i++)if(z.ids.includes(k.lab[i]))F[i]=0;const nz=norm(F,bw,z,128),rk=tileRank(nz,3);out+=rk[0][0];dist=Math.max(dist,rk[0][1]);gap=Math.min(gap,rk.length>1?rk[1][1]-rk[0][1]:99);if(self.VDUMP)all.push({v:Array.from(nz.v,x=>Math.round(x*100)),a:nz.a})}
+  let out='',dist=0,gap=1e9;const all=[];for(const z of ds){const F=new Float32Array(bw*bh).fill(255);for(let i=0;i<bw*bh;i++)if(z.ids.includes(k.lab[i]))F[i]=0;const nz=norm(F,bw,z,128),rk=tileRank(nz,3);let ch=rk[0][0];if('689'.includes(ch)&&tallHole(nz))ch='0';out+=ch;dist=Math.max(dist,rk[0][1]);gap=Math.min(gap,rk.length>1?rk[1][1]-rk[0][1]:99);if(self.VDUMP)all.push({v:Array.from(nz.v,x=>Math.round(x*100)),a:nz.a})}
   if(self.VDUMP)all.push({dbg:{a,b,w,h,q,disc,parts:parts.slice(0,4).map(z=>[z.x,z.y,z.w,z.h,z.n]),ds:k.out.map(z=>[z.x,z.y,z.w,z.h])}});
   return{v:+out,dist,gap,all,cream:1}};
  // how well the number matches a given value (lower is better)

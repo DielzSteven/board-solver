@@ -2,6 +2,10 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.32 · 21 Dec 2026: a boosted 10 is read as 10
+- **Fixed** a boosted X worth 10 being read as 19. The digits in the cream circles were learnt from boosted tiles that never showed a 0, so the 0 was taken for a 9. Now a digit read as 6, 8 or 9 is checked for a 0's shape: one hole running most of its height. On your board (rack I V K R I X U) that made REDUX 46 instead of the 28 the game gave, because X sits on a DL: 19 × 2 is 18 more than 10 × 2.
+- **Checked** on all 548 of your screenshots: this rack is the only one that reads differently.
+
 ## 0.31 · 20 Dec 2026: tile designs aren't boosted letters
 - **Fixed** letters wrongly read as worth more than usual. Boosted letters on your rack have their points in a cream circle. The ice-cream tile design also has cream at that spot, so every letter on that rack was read as worth 1 more. On your board that made REMAP 45 points instead of the 33 the game gave (R, E, M and P each counted 1 too high, times the TW). Now a cream patch only counts as a boost when it holds a number, or when the tile's own number doesn't clearly read the usual value.
 - **Fixed** the same mistake on a pink Solo Challenge rack (I E I E S D K): only the two E's and the second I are boosted, as the picture shows. Before, all seven were read as boosted.

@@ -73,7 +73,7 @@ function wbCheck(){
  const ws=[...bad.keys()];$('wbwarn').hidden=!ws.length&&!wbSoft.size;
  $('wbwarn').innerHTML=(wbSoft.size?'<p><b>Check the squares outlined in red.</b> They were hard to read. Tap one to correct it.</p>':'')+(ws.length?`<p><b>${ws.length>1?'These words aren\'t':'This word isn\'t'} in the word list yet.</b> If ${ws.length>1?'they were':'it was'} read correctly, your game accepts ${ws.length>1?'them':'it'}, so add ${ws.length>1?'them':'it'}. If not, tap the wrong letter on the board.</p><div class="ln">${ws.length>1?'<button class="btn" data-all="1">Add all</button>':''}${ws.map(w=>`<button class="chip" data-w="${esc(w)}">Add ${esc(w)}</button>`).join('')}</div>`:'');
 }
-const wbGrow=()=>{const no=new Set(WB.no),yes=new Set([...WBPLUS,...XL,...WB.yes]),f=w=>!no.has(w),ws=[[...CL.filter(f),...[...yes].filter(f)],RL.filter(w=>f(w)&&!yes.has(w))];wbT=wbTree(ws[0],ws[1]);
+const wbGrow=()=>{const no=new Set(WB.no),yes=new Set([...WBPLUS,...XL,...WB.yes]),f=w=>!no.has(w),ws=[[...CL.filter(f),...[...yes].filter(f)],RL.filter(w=>f(w)&&!yes.has(w))];const known=new Set([...ws[0],...ws[1]]);ws[2]=wbGuess([...XL,...WB.yes],known);wbT=wbTree(ws[0],ws[1]);wbT.op=ws[2].length?wbTree([...ws[0],...ws[2]],ws[1]):wbT;
  if(typeof Worker!=='undefined'&&smW!==false)try{if(!smW){smW=new Worker('solver.js');smW.onmessage=e=>smTell(e.data);smW.onerror=e=>{e.preventDefault();smW=false;if(smAsk)smHere(smAsk)}}smW.postMessage({words:ws})}catch(e){smW=false}};
 // ---- Smart pick: looks ahead in the background, then shows the move that leaves you best off ----
 let smW=null,smId=0,smAsk=null,smR=null,smV=new Map(),smTimer=0,smEmpty=false;

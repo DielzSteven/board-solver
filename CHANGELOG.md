@@ -2,6 +2,12 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.33 · 23 Dec 2026: the endgame sees plurals the word list was missing
+- **Fixed** Smart pick told you to play PROBE and expected SUPERB for 45 in reply. The opponent played BUSTIER for 73 and went out instead, by adding an S to FORCEOUT to make FORCEOUTS. FORCEOUT was in the word list but FORCEOUTS wasn't, so the solver didn't think BUSTIER could go there.
+- **Added** FORCEOUTS to the words the game is known to accept.
+- **Added** when it works out what your opponent might play, it now also allows likely plurals of the extra Words With Friends words that the lists have no plural for: about 5,500, like FORCEOUTS and ABUELOS (CH, SH, X and Z words take ES, and a Y after a consonant becomes IES). What it tells you to play still only uses words it's sure of, so you won't be told to play a word the game might reject.
+- **Checked** the PROBE board again: it now expects BUSTIER for 73 after PROBE, as happened, and picks PRELIM instead, which blocks that spot. Every move loses that endgame, but PRELIM by about 51 instead of 85. The main app test gives the same results as before, apart from the small run-to-run differences the old version also shows. The second word list adds about 0.2 seconds and 4 MB.
+
 ## 0.32 · 21 Dec 2026: a boosted 10 is read as 10
 - **Fixed** a boosted X worth 10 being read as 19. The digits in the cream circles were learnt from boosted tiles that never showed a 0, so the 0 was taken for a 9. Now a digit read as 6, 8 or 9 is checked for a 0's shape: one hole running most of its height. On your board (rack I V K R I X U) that made REDUX 46 instead of the 28 the game gave, because X sits on a DL: 19 × 2 is 18 more than 10 × 2.
 - **Checked** on all 548 of your screenshots: this rack is the only one that reads differently.

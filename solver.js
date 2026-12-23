@@ -6,6 +6,9 @@ const WBQ={15:['...T..t.','..d..D..','.d..d...','T..t...D','..d...d.','.D...t..'
  S:['..W...L.','.M...T..','W...d...','...M...D','..d...t.','.T...M..','L...t...','...D....']};
 const wbBonus=(n,lay=n)=>{const h=(n-1)/2,m={'.':'',d:'DL',t:'TL',D:'DW',T:'TW',W:'QW',L:'QL',M:'MY'},Q=WBQ[lay]||WBQ[n];return Array.from({length:n*n},(_,i)=>{const r=Math.floor(i/n),c=i%n;return m[Q[r>h?n-1-r:r][c>h?n-1-c:c]]})};
 // words as a letter tree: kid = first next letter, sib = the next choice at the same spot, end = 1 common word, 2 less common
+// words the game is likely to take that the lists don't have: plurals of the extra Words With Friends words (FORCEOUT is there, FORCEOUTS wasn't).
+// Only used for what your opponent might play, never for what WordWise tells you to play
+function wbGuess(extra,known){const out=[];for(const w of extra){if(w.length>13||/S$|ED$|ING$|LY$|EST$|IC$|OUS$|FUL$|ISH$/.test(w))continue;const p=/(CH|SH|X|Z)$/.test(w)?w+'ES':/[^AEIOU]Y$/.test(w)?w.slice(0,-1)+'IES':w+'S';if(!known.has(p))out.push(p)}return out}
 function wbTree(com,rar){
  const rare=new Set(rar),ws=[...new Set([...com,...rar])].sort();let size=1,p='';
  const lcp=(a,b)=>{let n=0;while(n<a.length&&n<b.length&&a[n]===b[n])n++;return n};
@@ -88,14 +91,15 @@ function wbCands(P,rack,T,cap,lv,ice,bv){const have=wbHand(rack),by=new Map();
   if(g.length<cap||s>g[g.length-1].score){g.push({score:s,put:wbPut(p),d,key:k});g.sort((x,y)=>y.score-x.score);if(g.length>cap)g.pop()}};
  for(let d=0;d<2;d++)for(let l=0;l<P.n;l++)wbLine(P,T,have,rack.length,d,l,out,lv,ice,bv,null);return[...by.values()].flat()}
 const wbLeft=(rack,put)=>{const a=[...rack];for(const[,c]of put){const k=a.indexOf(c>='a'?'?':c);if(k>=0)a.splice(k,1)}return a};
-async function wbEnd(n,b,bon,T,pts,mine,theirs,moves,rest,until,deep=8){let tick=0;const capMe=deep>4?5:2,capYou=deep>4?6:1;
+async function wbEnd(n,b,bon,T,pts,mine,theirs,moves,rest,until,deep=8){let tick=0;const To=T.op||T; // their moves may use words the game probably takes
+const capMe=deep>4?5:2,capYou=deep>4?6:1;
  // past the searched turns, each side plays its best-scoring move until someone goes out (or both pass)
- const tail=(nb,me,you,turn)=>{let v=0,passes=0;const line=[];for(let k=0;k<16;k++){const P=wbPrep(n,nb,bon,T,pts),hand=turn?me:you,t=turn?wbTop(P,hand,T):wbTop(P,hand,T,WBVAL);
+ const tail=(nb,me,you,turn)=>{let v=0,passes=0;const line=[];for(let k=0;k<16;k++){const TT=turn?T:To,P=wbPrep(n,nb,bon,TT,pts),hand=turn?me:you,t=turn?wbTop(P,hand,T):wbTop(P,hand,To,WBVAL);
    if(!t){line.push({you:!!turn,pass:true});if(++passes>1)break}else{passes=0;nb=nb.slice();t.put.forEach(([i,c])=>nb[i]=c);const left=wbLeft(hand,t.put);v+=(turn?1:-1)*t.score;const e={you:!!turn,w:wbMain(n,nb,t.put,t.d),score:t.score};line.push(e);
     if(turn)me=left;else you=left;if(!left.length){const o=wbWorth(turn?you:me);v+=(turn?2:-2)*o;e.out=o;break}}turn=1-turn}return{v,line}};
  // value: (your points - theirs) from here to the end; turn 1 = yours
  const search=async(nb,me,you,turn,passes,depth,alpha,beta)=>{if(++tick%40===0&&rest&&await rest())throw 0;if(performance.now()>until)throw 1;
-  if(depth===0)return tail(nb,me,you,turn);const P=wbPrep(n,nb,bon,T,pts),hand=turn?me:you,ms=turn?wbCands(P,hand,T,capMe):wbCands(P,hand,T,capYou,WBVAL,null,0);
+  if(depth===0)return tail(nb,me,you,turn);const P=wbPrep(n,nb,bon,turn?T:To,pts),hand=turn?me:you,ms=turn?wbCands(P,hand,T,capMe):wbCands(P,hand,To,capYou,WBVAL,null,0);
   let best=turn?-1e9:1e9,bl=null;
   for(const m of[...ms.sort((x,y)=>y.score-x.score),null]){let v,line;
    if(!m){if(passes>=1){v=0;line=[{you:!!turn,pass:true}]}else{const r=await search(nb,me,you,1-turn,passes+1,depth-1,alpha,beta);v=r.v;line=[{you:!!turn,pass:true},...r.line]}}
@@ -108,7 +112,7 @@ async function wbEnd(n,b,bon,T,pts,mine,theirs,moves,rest,until,deep=8){let tick
  for(const m of moves){const b2=b.slice();m.put.forEach(([i,c])=>b2[i]=c);const left=wbLeft(mine,m.put);let v,line,plans=[];
   if(!left.length){const o=wbWorth(theirs);v=m.score+2*o;line=[{you:true,w:m.w,score:m.score,out:o}]}
   else{// each kind of plan they could follow: all their tiles at once, or starting with one set, or passing. Each is searched to the end
-   const P=wbPrep(n,b2,bon,T,pts),opp=wbCands(P,theirs,T,capYou,WBVAL,null,0),kinds=new Map();for(const o of opp){const k=o.key.length===theirs.length?'all':o.key;if(!kinds.has(k))kinds.set(k,[]);kinds.get(k).push(o)}
+   const P=wbPrep(n,b2,bon,To,pts),opp=wbCands(P,theirs,To,capYou,WBVAL,null,0),kinds=new Map();for(const o of opp){const k=o.key.length===theirs.length?'all':o.key;if(!kinds.has(k))kinds.set(k,[]);kinds.get(k).push(o)}
    // their biggest replies first: a move that's already worse than the best found so far is dropped early
    v=1e9;const order=[...kinds].sort((p,q2)=>Math.max(...q2[1].map(o=>o.score))-Math.max(...p[1].map(o=>o.score)));
    for(const[k,os]of[...order,['pass',[null]]]){if(v<alpha)break;let pv=1e9,pl=null;for(const o of os){let x,l;
@@ -132,7 +136,7 @@ function wbWords(n,b,bon,put,d,pts,pv){
   if(w.length>1)out.push({w,p:s*m})};
  run(put[0][0],d);put.forEach(p=>run(p[0],d?0:1));return out}
 // words the game accepts that aren't in the public list: from Zynga's 2026 update and from real boards (the last lines: 437 boards from December 2026, where every tile was read clearly)
-const WBPLUS=`BU DA DI EE EO EW FE FES FI FU GI GIS IO JA JE KI KIS OI OK OO OU PO QI QIS TE VU YI ZA ZAS ZEN
+const WBPLUS=`FORCEOUTS BU DA DI EE EO EW FE FES FI FU GI GIS IO JA JE KI KIS OI OK OO OU PO QI QIS TE VU YI ZA ZAS ZEN
 HUGGY MUNSIF MUNSIFS TEJ
 ACH ATM COQ CUZ DUM DUX DZO ESQ GAH ICK IDE LOQ LUR MID NAI ONO QUO SAZ SEQ UMU WAH XES ZHO
 AAPA APPS AURA BESTIE BUROO COOKED FIQH FLEEK GRATA JAMUN LARP MIKVA OOER OPEX REGEX SEQQ TALAQ TITCH VAXX VIVAED WAQF
@@ -255,6 +259,6 @@ async function wbSwapCheck({n,b,bon,rack,out,pts,limit=2500},T,rest,tell){
  return{room,best,bestWord:play&&play.w,out,swap:sum(sw),play:play&&sum(play)}}
 // in the background: gets the words once, then one position at a time. A newer position stops the one before
 if(typeof document==='undefined'&&typeof importScripts==='function'){let T=null,now=0;
- onmessage=e=>{const d=e.data;if(d.words){T=wbTree(d.words[0],d.words[1]);return}
+ onmessage=e=>{const d=e.data;if(d.words){T=wbTree(d.words[0],d.words[1]);T.op=d.words[2]&&d.words[2].length?wbTree([...d.words[0],...d.words[2]],d.words[1]):T;return}
   now=d.id;let t=performance.now();const rest=async()=>{if(performance.now()-t>60){await new Promise(r=>setTimeout(r));t=performance.now()}return d.id!==now};
   if(d.ask)wbSmart(d.ask,T,rest,p=>postMessage({id:d.id,p})).then(r=>postMessage({id:d.id,r}),()=>postMessage({id:d.id,r:null}))}}

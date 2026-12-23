@@ -2,6 +2,14 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.34 · 23 Dec 2026: defence, blocking moves and the squares you leave open
+Checked against a list of defensive tips. Smart pick already did most of them: for every move it deals your opponent letters at random from the ones you can't see (so the S's and blanks still out are counted), finds their best answer, and weighs your points against theirs. When your score is known, it goes for the best chance of winning rather than the most points, so it plays tighter when you're ahead. What was missing:
+- **Added** blocking moves to what Smart pick looks at. It used to look ahead only at the moves that scored the most or kept the best letters, so a low-scoring move that takes a dangerous square was never considered. Now it first finds the hot squares on the board as it is: bonus squares (TW, QW, DW, TL, QL) where your opponent's best move lands at least 1 time in 4 and scores more than their usual best. Your two best moves on each hot square are looked ahead at too, however few points they score, and the look-ahead decides whether giving up points to block is worth it. On 25 simulated midgames it added 20 such moves, and one became the pick.
+- **Added** the reason to the Smart pick card when it picks a lower-scoring move that stops a big reply: "It takes the QW at row 13, column 1, where they could score about 69." If the reason is that the top-scoring move opens a square, it says so: "TOP would leave the TW at row 4, column 1 open: their best answer used it about 60% of the time."
+- **Added** to each move's details which hot square it takes, and which bonus square it leaves for your opponent when their best answer used it at least 1 time in 3.
+- **Not added:** holding V or C as blockers when ahead. The value of the letters you keep was measured over 4,400 simulated games, and V costs about 3 points over your next two turns. The look-ahead already sees when a V-heavy play closes a lane.
+- **Checked** on your 13 Superscore screenshots: the same picks as before, and two now give the reason (JATI takes the QW at row 13, column 1, THIN takes the QL at row 7, column 1). Smart pick takes the same time as before (1.2 to 1.9 seconds on these boards).
+
 ## 0.33 · 23 Dec 2026: the endgame sees plurals the word list was missing
 - **Fixed** Smart pick told you to play PROBE and expected SUPERB for 45 in reply. The opponent played BUSTIER for 73 and went out instead, by adding an S to FORCEOUT to make FORCEOUTS. FORCEOUT was in the word list but FORCEOUTS wasn't, so the solver didn't think BUSTIER could go there.
 - **Added** FORCEOUTS to the words the game is known to accept.

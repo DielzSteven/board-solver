@@ -2,6 +2,15 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.38 · 24 Dec 2026: where the pre-endgame should start, measured
+You asked whether the pre-endgame could start earlier than 10 letters in the bag, without Smart pick thinking for longer. It doesn't think for longer either way: Smart pick always stops at its time limit. But playing every look-ahead to the end of the game takes longer per look-ahead, so it fits fewer of them in the same time, and the play-outs guess every move of the many turns still to come. So the question was where that stops paying off.
+- **Tested** 229 positions with 11 to 30 letters in the bag. From each one, the same player finished the game twice, once with the pre-endgame starting at 10 and once starting at 30, against the same opponent and the same draws.
+  - Starting with 11 to 20 in the bag: starting early was worse, about 3 to 4 points a game, and it turned 11 wins into losses against 3 losses into wins.
+  - Starting with 21 to 30 in the bag: no clear difference either way.
+  - Overall it won 5 fewer games (106.5 against 111.5).
+- From the 0.37 test, at 10 or fewer it helps at every size (it never turned a win into a loss). So **10 stays**: it's where playing to the end starts paying off. With more letters to come, looking two turns ahead and valuing the letters you keep (measured over thousands of test games) judges better than playing out a long, guessed game.
+- **Changed** nothing in how Smart pick plays. The 10 is now one named setting at the top of the solver (WBPRE), so it's easy to change if a later test says otherwise.
+
 ## 0.37 · 24 Dec 2026: the pre-endgame, the last 10 letters in the bag
 You asked for the endgame maths to start before the bag is empty, while you can still block or set something up. The exact endgame search needs both sets of letters known, so it still starts when the bag is empty. Before that, your opponent holds 7 of the letters you can't see, and any 7 of them could be theirs.
 - **Added** a pre-endgame mode when 10 or fewer letters are left in the bag. Smart pick used to play each look-ahead only two turns forward (their answer, then your next move) and guess the rest. Now each look-ahead plays the whole game out to the very end: who empties the bag, who gets stuck with which letters, who goes out and collects the other side's tiles.

@@ -197,6 +197,8 @@ function wbHot(n,b,bon,T,pts,unseen,cold,R=16){
  const avg=got?sum/got:0;
  // hot: their best move lands there at least 1 time in 4, and scores more than their usual best when it does
  return{avg,R,hot:[...at.values()].filter(e=>e.n/R>=.25&&e.sum/e.n>avg*.95).sort((x,y)=>y.n*y.sum-x.n*x.sum).slice(0,3).map(e=>({i:e.i,kind:e.kind,share:e.n/R,avg:e.sum/e.n}))}}
+// the pre-endgame starts when this many letters or fewer are left in the bag
+const WBPRE=10;
 async function wbSmart({n,b,bon,rack,moves,level=1,lead=null,limit=5000,pts=null,ice=null,left=null},T,rest,tell){
  if(!rack)return null;
  const cold=ice&&ice.length?new Uint8Array(n*n):null;if(cold)ice.forEach(i=>cold[i]=1); // frozen squares: only you can play there for now
@@ -212,7 +214,7 @@ async function wbSmart({n,b,bon,rack,moves,level=1,lead=null,limit=5000,pts=null
  const top=all.find(c=>c.m===moves[0])||all[0]; // everything is measured against the highest score
  let seed=12345;const rnd=()=>{seed=seed*1664525+1013904223|0;return(seed>>>0)/4294967296};
  // the pre-endgame: 10 or fewer letters in the bag. Every look-ahead then plays the game out to the very end
- const inbag=unseen.length-7,pre=!endgame&&!left&&inbag<=10;
+ const inbag=unseen.length-7,pre=!endgame&&!left&&inbag<=WBPRE;
  // with 1 or 2 in the bag, every way the letters can fall (which 7 they hold, and the order of the rest in the bag) is tried, each once
  let every=null,dn=0;if(pre&&inbag<=2){every=[];const u=unseen.length,pick=(st,ch)=>{if(ch.length===7){const rest=[...Array(u).keys()].filter(i=>!ch.includes(i)),th=ch.map(i=>unseen[i]);const perms=rest.length<2?[rest]:[rest,[rest[1],rest[0]]];for(const p of perms)every.push([...th,...p.map(i=>unseen[i])]);return}for(let i=st;i<u;i++)pick(i+1,[...ch,i])};pick(0,[]);
   for(let i=every.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[every[i],every[j]]=[every[j],every[i]]}}

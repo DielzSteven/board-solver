@@ -171,7 +171,7 @@ const wbUse=(rack,put)=>{const r=[...rack];for(const[,c]of put){const i=r.indexO
 const WBKEPT={A:-.3,B:-.3,C:.4,D:-1.4,E:.7,F:-2.2,G:-2.2,H:-1.8,I:-1.7,J:5.1,K:-.5,L:-.5,M:1.5,N:-.1,O:-1.6,P:.2,Q:-5,R:-1.2,S:2.8,T:-2,U:-2.8,V:-3.1,W:-2.3,X:3.7,Y:-2.6,Z:4.8,'?':12.8};
 const wbKeep=r=>{let s=0,v=0,k=0;const n={};for(const c of r){n[c]=(n[c]||0)+1;s+=WBKEPT[c];if(c!=='?'){k++;if('AEIOU'.includes(c))v++}}for(const c in n)if(n[c]>1&&c!=='?')s-=('AEIOU'.includes(c)?4.9:5.4)*(n[c]-1);if(n.Q&&n.U)s+=9.1;return s-(k>1?3.8*Math.abs(v-.43*k):0)};
 // how far a lead can still swing with this many letters unseen, from the same games
-const WBSWING=[[0,12],[7,33],[10,33],[16,39],[25,47],[35,54],[48,63],[62,72],[78,80],[98,87]];
+const WBSWING=[[0,12],[7,27],[10,32],[16,37],[25,44],[35,52],[48,60],[62,67],[78,72],[98,72]];
 const wbSwing=u=>{let i=1;while(i<WBSWING.length-1&&WBSWING[i][0]<u)i++;const[a,x]=WBSWING[i-1],[c,y]=WBSWING[i];return x+(y-x)*Math.min(1,(u-a)/(c-a))};
 const wbPhi=z=>{const t=1/(1+.2316419*Math.abs(z)),p=.3989423*Math.exp(-z*z/2)*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p};
 // every way to swap letters, best first by what's kept

@@ -219,7 +219,7 @@ async function readBoard(file,quarters,dim){
  const fits=(pv,v)=>{const s=String(v);if(!pv||!pv.rks||pv.rks.length!==s.length)return 1e9;let d=0;for(let j=0;j<s.length;j++)d+=pv.rks[j][s[j]]??1e9;return d};
  // boosts seen so far add 1 point. So on the board, a tile is boosted if its number looks clearly more like that than its usual value
  const boosted=(pv,c)=>{if(!pv||pv.v===null)return null;const s=STD[c],up=fits(pv,s+1),no=fits(pv,s);if(up<no-BM&&up<22*String(s+1).length)return s+1;return pv.sure&&pv.gap>15&&pv.v>s+1&&pv.v<=50?pv.v:null};
- const cells=[],soft=[],blanks=[],vals=[],vd=[],bon=[],mc=[];
+ const cells=[],soft=[],hid=[],blanks=[],vals=[],vd=[],bon=[],mc=[];
  for(let r=0;r<n;r++)for(let c=0;c<n;c++){const x=x0+c*p,y=y0+r*p,e=.34*p,px=[[],[],[]];let tot=0;
   for(let j=Math.round(y-e);j<=y+e;j+=2)for(let i=Math.round(x-e);i<=x+e;i+=2){const q=j*W+i;if(q<0||q>=N||i<0||i>=W)continue;tot++;for(let z=0;z<3;z++)px[z].push(D[q*4+z])}
   const m=px.map(median);let flat=0;for(let i=0;i<tot;i++)if(Math.abs(px[0][i]-m[0])+Math.abs(px[1][i]-m[1])+Math.abs(px[2][i]-m[2])<30)flat++;
@@ -231,7 +231,9 @@ async function readBoard(file,quarters,dim){
   const v=[],dk=[],w=t.w2;for(let j=Math.max(0,Math.round(y-.425*p));j<=y-.255*p;j++)for(let i=Math.round(x+.2*p);i<=x+.4*p&&i<W;i++)v.push(L[j*W+i]);
   for(let j=0;j<t.h;j++)for(let i=0;i<t.w;i++)if(t.k.lab[(t.o.y+j)*w+t.o.x+i]===t.o.id)dk.push(L[(t.y+j)*W+t.x+i]);
   v.sort((a,b)=>a-b);const bg=v[v.length>>1],k=Math.max(2,Math.round(v.length*.06)),num=(bg-v[t.white?v.length-k:k])/(bg-median(dk));
-  if(num<.3)blanks.push([num,cells.length]);
+  if(num<.3){/* an empty corner means a blank tile, unless the last move's score badge (orange, with cream digits) sits on the corner point and hides the number */
+   let o=0,cr=0,k2=0;for(let j=Math.round(y-.72*p);j<=y-.28*p;j+=2)for(let i=Math.round(x+.18*p);i<=x+.82*p&&i<W;i+=2){if(j<0)continue;const q=(j*W+i)*4,R=D[q],G=D[q+1],B=D[q+2];k2++;if(R>190&&G>70&&G<140&&B<95)o++;if(R>235&&G>185&&B>140&&R-B>35)cr++}
+   if(k2&&o/k2>=.4&&cr/k2>=.07)hid.push(cells.length);else blanks.push([num,cells.length])}
   const pv=pts(x,y,p,t);// a letter worth more than usual (a boost in some games). Its points only go up, and stay a sure read, so plain tiles never change
   vals[cells.length]=boosted(pv,t.ch);if(self.VDUMP!==undefined)vd[cells.length]=pv&&[pv.v,Math.round(pv.dist),Math.round(pv.gap),Math.round(fits(pv,STD[t.ch])),Math.round(fits(pv,STD[t.ch]+1))];if(self.VDUMP)vd[cells.length]=pv&&pv.all;
   if(t.ds>=GOOD)soft.push(cells.length);bon[cells.length]='';cells.push(t.ch)}
@@ -275,7 +277,7 @@ async function readBoard(file,quarters,dim){
  const placed=/10+1/.test(used);
  // the board runs off the sides of the picture when it's zoomed in
  const zoomed=x0-.5*p<-.02*W||x0+(n-.5)*p>1.02*W;
- return{n,cells,rack,soft,scores,placed,used,zoomed,vals,rv,bon,ice,lay,how,barv:self.VDUMP?self.BARV:undefined,target:(()=>{if(!bar)return null;const me=scores&&String(scores[0]);let t=null;
+ return{n,cells,rack,soft,scores,placed,used,zoomed,vals,rv,bon,ice,lay,how,hid,barv:self.VDUMP?self.BARV:undefined,target:(()=>{if(!bar)return null;const me=scores&&String(scores[0]);let t=null;
   // trusted only when the number before the / reads as your score: that checks the thin digits were read right
   if(me&&bar.startsWith(me+'#'))t=bar.slice(me.length+1);if(self.VDUMP)self.BARR=bar;
   return t&&/^\d{2,4}$/.test(t)?+t:null})(),bar,moves:moves&&moves<=(n===11?5:lay==='S'?10:20)?moves:null,vd,rd,bd,mc:self.VDUMP!==undefined?mc.map(m=>m&&m.map(Math.round)):undefined,geo:[x0/W,y0/W,p/W]};

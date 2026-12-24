@@ -2,6 +2,14 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.37 · 24 Dec 2026: the pre-endgame, the last 10 letters in the bag
+You asked for the endgame maths to start before the bag is empty, while you can still block or set something up. The exact endgame search needs both sets of letters known, so it still starts when the bag is empty. Before that, your opponent holds 7 of the letters you can't see, and any 7 of them could be theirs.
+- **Added** a pre-endgame mode when 10 or fewer letters are left in the bag. Smart pick used to play each look-ahead only two turns forward (their answer, then your next move) and guess the rest. Now each look-ahead plays the whole game out to the very end: who empties the bag, who gets stuck with which letters, who goes out and collects the other side's tiles.
+- **Added** when only 1 or 2 letters are left in the bag, it no longer guesses your opponent's letters at random: it tries every way they can fall, every possible set of 7 they could hold and every order of the last letters in the bag, each once. With 2 in the bag that's up to 72 ways. The Smart pick card says so, and says if time ran out before it tried them all.
+- **Tested** head-to-head: 269 positions with 1 to 10 letters in the bag, from test games on the classic board. From each one, the same player finished the game twice, once with the old Smart pick and once with the new, against the same opponent and the same draws. The new one scored about 1.3 points more per game (better in 25, worse in 12, the same in the rest), and won 5 games the old one lost, without losing any the old one won.
+- **Tried and left out:** letting the play-outs choose moves more cleverly once the bag is empty (going out first, not getting stuck with heavy letters). It scored a bit more on average, but it turned 7 wins into losses as well as 6 losses into wins, so it's not in.
+- **Checked** your screenshots with more than 10 letters in the bag: Smart pick works exactly as before (same picks, same numbers). Move-limited boards (Superscore, the pink board) keep their own handling of the last moves.
+
 ## 0.36 · 24 Dec 2026: Smart pick no longer gets stuck when your move ends the game
 - **Fixed** Smart pick stayed on "Looking ahead… 0%" for good on some endgames. The search finished, but writing out the opponent's best plan crashed when the top move uses all your letters and ends the game, because then the opponent has no plan to describe.
 - **Checked** on the board where it happened (blank G T D I S A, bag empty): Smart pick now shows HAGADIST for 51 across the top row, with the blank as the H, going out to win 443 to 370. It appears in about 10 seconds.

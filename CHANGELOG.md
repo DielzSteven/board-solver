@@ -2,6 +2,15 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.35 · 24 Dec 2026: does an open board swing more? Measured, and the win chances recalibrated
+- **Tested** the tip "play tight when ahead, keep the board open when behind" over 24,000 test games on the classic board, both sides playing the look-ahead's own way. At each point the question was: does the rest of the game swing more on an open board?
+  - How much the last two best moves scored: no effect. Boards where they scored big swung no more afterwards, even a little less, because the big spots get used up.
+  - How many empty TW squares are reachable: no effect.
+  - How much a random set of letters could score on the board right now: a small real effect. A board twice as open swings about 7% more over the rest of the game. In the last 30 tiles, the remaining swing is about 39 points on the most closed boards and about 44 on the most open.
+- **Not added** to Smart pick: that 7% is worth about 1 to 2% win chance, and measuring it would mean extra look-ahead work for every move, making Smart pick slower. The look-ahead already counts what matters most here, your opponent's actual best reply on the board your move leaves.
+- **Changed** how far a lead can still swing, which Smart pick uses for your win chances. Both sets of games showed the old figures were about 6% too wide, and up to 17% too wide early on (87 points with a full bag; now 72). The new figures predict results well on games they weren't fitted to: when they give 80%, the player won 80% of the time.
+- **Checked** on your 13 screenshots: the same picks as before. The win chances move by 1 or 2 points (SENTRY 76% → 78%, ZEE 33% → 31%).
+
 ## 0.34 · 23 Dec 2026: defence, blocking moves and the squares you leave open
 Checked against a list of defensive tips. Smart pick already did most of them: for every move it deals your opponent letters at random from the ones you can't see (so the S's and blanks still out are counted), finds their best answer, and weighs your points against theirs. When your score is known, it goes for the best chance of winning rather than the most points, so it plays tighter when you're ahead. What was missing:
 - **Added** blocking moves to what Smart pick looks at. It used to look ahead only at the moves that scored the most or kept the best letters, so a low-scoring move that takes a dangerous square was never considered. Now it first finds the hot squares on the board as it is: bonus squares (TW, QW, DW, TL, QL) where your opponent's best move lands at least 1 time in 4 and scores more than their usual best. Your two best moves on each hot square are looked ahead at too, however few points they score, and the look-ahead decides whether giving up points to block is worth it. On 25 simulated midgames it added 20 such moves, and one became the pick.

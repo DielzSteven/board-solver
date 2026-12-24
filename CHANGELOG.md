@@ -2,6 +2,10 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.36 · 24 Dec 2026: Smart pick no longer gets stuck when your move ends the game
+- **Fixed** Smart pick stayed on "Looking ahead… 0%" for good on some endgames. The search finished, but writing out the opponent's best plan crashed when the top move uses all your letters and ends the game, because then the opponent has no plan to describe.
+- **Checked** on the board where it happened (blank G T D I S A, bag empty): Smart pick now shows HAGADIST for 51 across the top row, with the blank as the H, going out to win 443 to 370. It appears in about 10 seconds.
+
 ## 0.35 · 24 Dec 2026: does an open board swing more? Measured, and the win chances recalibrated
 - **Tested** the tip "play tight when ahead, keep the board open when behind" over 24,000 test games on the classic board, both sides playing the look-ahead's own way. At each point the question was: does the rest of the game swing more on an open board?
   - How much the last two best moves scored: no effect. Boards where they scored big swung no more afterwards, even a little less, because the big spots get used up.

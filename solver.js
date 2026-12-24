@@ -211,19 +211,24 @@ async function wbSmart({n,b,bon,rack,moves,level=1,lead=null,limit=5000,pts=null
  const all=[...pick].map(m=>{const nb=b.slice();m.put.forEach(([i,c])=>nb[i]=c);return{m,nb,P:wbPrep(n,nb,bon,T,pts),left:m.swap?wbUse(mine,m.swap.map(c=>[0,c==='?'?'a':c])):wbUse(mine,m.put),reply:0,next:0,win:0,rel:0,obj:0,sq:0,oq:0,k:0}});let live=all;
  const top=all.find(c=>c.m===moves[0])||all[0]; // everything is measured against the highest score
  let seed=12345;const rnd=()=>{seed=seed*1664525+1013904223|0;return(seed>>>0)/4294967296};
- const deal=()=>{const u=unseen.slice();for(let i=u.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[u[i],u[j]]=[u[j],u[i]]}return u};
+ // the pre-endgame: 10 or fewer letters in the bag. Every look-ahead then plays the game out to the very end
+ const inbag=unseen.length-7,pre=!endgame&&!left&&inbag<=10;
+ // with 1 or 2 in the bag, every way the letters can fall (which 7 they hold, and the order of the rest in the bag) is tried, each once
+ let every=null,dn=0;if(pre&&inbag<=2){every=[];const u=unseen.length,pick=(st,ch)=>{if(ch.length===7){const rest=[...Array(u).keys()].filter(i=>!ch.includes(i)),th=ch.map(i=>unseen[i]);const perms=rest.length<2?[rest]:[rest,[rest[1],rest[0]]];for(const p of perms)every.push([...th,...p.map(i=>unseen[i])]);return}for(let i=st;i<u;i++)pick(i+1,[...ch,i])};pick(0,[]);
+  for(let i=every.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[every[i],every[j]]=[every[j],every[i]]}}
+ const deal=()=>{if(every)return every[dn++%every.length].slice();const u=unseen.slice();for(let i=u.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[u[i],u[j]]=[u[j],u[i]]}return u};
  const play=(c,u)=>{ // how the game goes after this move with the letters dealt this way
   const theirs=u.slice(0,Math.min(7,u.length)),bag=u.slice(theirs.length);let me=[...c.left,...bag.splice(0,mine.length-c.left.length)],you=theirs,diff=c.m.score,nb=c.nb,P=c.P,turn=1,pass=0,reply=0,next=0,over=false,kept=[0,0];
   if(c.m.swap)bag.push(...c.m.swap);
   const line=endgame?[{you:true,w:c.m.w,score:c.m.score}]:null;
   if(!me.length){diff+=2*wbWorth(you);over=true;if(line)line[0].out=wbWorth(you)}
   const stop=left?2*left-2:1e9;let ply=0;
-  for(;!over&&ply<stop&&(ply<2||!bag.length&&ply<24);ply++){const hand=turn?you:me,t=turn?wbTop(P,hand,T,WBVAL,cold):wbTop(P,hand,T);
+  for(;!over&&ply<stop&&(ply<2||(!bag.length||pre)&&ply<30);ply++){const hand=turn?you:me,t=turn?wbTop(P,hand,T,WBVAL,cold):wbTop(P,hand,T);
    if(!t){if(line)line.push({you:!turn,pass:true});if(++pass>1)break}else{pass=0;diff+=turn?-t.score:t.score;if(ply===0){reply=t.score;for(const[i]of t.put)if(WBHOTK[bon[i]]){const um=c.used||(c.used=new Map()),e=um.get(i)||{n:0,sum:0};e.n++;e.sum+=t.score;um.set(i,e)}}if(ply===1)next=t.score;
     if(line){const tb=nb.slice();t.put.forEach(([i,x])=>tb[i]=x);line.push({you:!turn,w:wbMain(n,tb,t.put,t.d),score:t.score})}
     const held=wbUse(hand,t.put);kept[turn]=bag.length?wbKeep(held):0;const rest=[...held,...bag.splice(0,t.put.length)];if(turn)you=rest;else me=rest;
     if(!rest.length){diff+=(turn?-2:2)*wbWorth(turn?me:you);over=true;if(line)line[line.length-1].out=wbWorth(turn?me:you);break}
-    if(ply<1||!bag.length){nb=nb===c.nb?nb.slice():nb;t.put.forEach(([i,x])=>nb[i]=x);P=wbPrep(n,nb,bon,T,pts)}}
+    if(ply<1||!bag.length||pre){nb=nb===c.nb?nb.slice():nb;t.put.forEach(([i,x])=>nb[i]=x);P=wbPrep(n,nb,bon,T,pts)}}
    turn=1-turn}
   if(left&&ply>=stop)over=true; // the moves ran out: what's still held counts for nothing
   else if(bag.length)diff+=kept[0]-kept[1];
@@ -240,7 +245,7 @@ async function wbSmart({n,b,bon,rack,moves,level=1,lead=null,limit=5000,pts=null
    return{endgame,exact:deep>4&&mine.length+unseen.length<=8,depth:deep,searched:true,them:unseen,list:ex.map(e=>({m:e.m,value:z.m.score+(e.v-z.v),reply:0,next:0,win:lead===null?null:(lead+e.v>0?1:lead+e.v<0?0:.5),left:wbLeft(mine,e.m.put),line:e.line,plans:e.plans,margin:e.v}))}}
   catch(x){if(x===0)return null}} // too slow: fall back to the quicker look below
  // look at every move a little, drop the weaker ones, then look harder at the rest
- const plan=endgame?[[99,1]]:[[99,5],[9,7],[4,12]].map(([a,k])=>[a,Math.round(k*level)]);const t0=performance.now(),share=[.3,.65,1];let done=0,step=0;const total=plan.reduce((s,[a,k])=>s+Math.min(a+1,live.length)*k,0),rank=(x,y)=>y.obj/y.k-x.obj/x.k||y.rel/y.k-x.rel/x.k;
+ const D=every?every.length:0,plan=endgame?[[99,1]]:every?[[99,Math.min(6,D)],[9,Math.min(10,Math.max(0,D-6))],[4,Math.max(0,D-16)]]:[[99,5],[9,7],[4,12]].map(([a,k])=>[a,Math.round(k*level)]);const t0=performance.now(),share=[.3,.65,1];let done=0,step=0;const total=plan.reduce((s,[a,k])=>s+Math.min(a+1,live.length)*k,0),rank=(x,y)=>y.obj/y.k-x.obj/x.k||y.rel/y.k-x.rel/x.k;
  for(const[keep,k]of plan){if(live.length>keep){live=live.slice().sort(rank);live=live.slice(0,keep);if(!live.includes(top))live.push(top)}
   const until=t0+limit*share[step++];for(let j=0;j<k&&(j<3||performance.now()<until);j++){const u=deal(),z=play(top,u);for(const c of live){if(rest&&await rest())return null;const r=c===top?z:play(c,u);const df=r.diff-z.diff,ob=lead===null?df:100*(r.win-z.win)+.02*df;c.rel+=df;c.sq+=df*df;c.obj+=ob;c.oq+=ob*ob;c.win+=r.win;c.reply+=r.reply;c.next+=r.next;c.k++;if(r.line)c.line=r.line;if(tell&&++done%5===0)tell(Math.min(1,done/total))}}}
  // how unsure the average still is. If nothing is clearly better than the highest score, take the points
@@ -249,7 +254,7 @@ async function wbSmart({n,b,bon,rack,moves,level=1,lead=null,limit=5000,pts=null
  const fair=c=>{const e=err(c.rel,c.sq,c.k);return c.rel/c.k*64/(64+e*e)},cap=Math.max(...live.map(fair)); // early averages are pulled toward zero, because the luckiest-looking one is usually partly luck
  // value = points, adjusted for what the move leads to. The highest score keeps its own points as its value, so the others can be read against it
  const item=c=>({m:c.m,value:top.m.score+(live.includes(c)||lead!==null?fair(c):Math.min(fair(c),cap-.5)),reply:c.reply/c.k,next:c.next/c.k,win:lead===null?null:c.win/c.k,left:c.left,line:c.line||null,takes:hot?hot.hot.filter(h=>c.m.put.some(p=>p[0]===h.i)):[],opens:wbOpens(c,bon)});
- return{endgame,them:endgame?unseen:null,hot,list:[...live,...all.filter(c=>!live.includes(c)).sort(rank)].map(item)}}
+ return{endgame,pre:pre?{inbag,every:D,tried:every?Math.min(D,live.reduce((a,c)=>Math.max(a,c.k),0)):0}:null,them:endgame?unseen:null,hot,list:[...live,...all.filter(c=>!live.includes(c)).sort(rank)].map(item)}}
 // Swap check: what swapping these letters is likely to give you next turn. Many random draws from the letters you can't see
 // (the bag and your opponent's rack, which is the same thing to you), and the best move each time on today's board.
 // Playing your best move now is played forward the same way, so the two can be compared over this turn and the next.

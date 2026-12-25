@@ -2,6 +2,11 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.47 · 25 Dec 2026: the newest screenshot sometimes didn't pop up when you came back
+- **Fixed** in the phone app: when you left the game, took a screenshot and came back, the popup sometimes didn't appear. Android can tell the app to look for a new screenshot a moment before the app's page counts as showing. The app then did nothing and didn't look again. Now it looks again as soon as the page is showing.
+- The simulated phones caught it: "pops up when you come back" failed once for 0.44 and once for 0.46, and passed when run again. It looked like chance, but it was this.
+- **Checked** by making the app look too early on purpose: 0.46 misses the popup and this version shows it. With nothing new, no popup appears, as before.
+
 ## 0.46 · 25 Dec 2026: Smart pick on Legendary Ladder
 Your Tile Bag screenshot from a Ladder game gave the tile set that was missing. The Tile Bag (41 letters), the board (18) and your letters (7) make 66 tiles.
 - **Added** the Ladder tile set: the same 64 tiles as Solo Challenge plus 2 more blanks, so 4 blanks. An earlier board of this kind also added up to 66. "Letters still to come" matches your Tile Bag screenshot letter by letter.

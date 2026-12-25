@@ -2,6 +2,16 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.44 · 25 Dec 2026: words players send are kept apart by where they came from
+You asked what happens when people send wrong words, by mistake or on purpose. Nothing a player sends goes into the list for everyone by itself. But the email called every word "learned from my boards", even ones typed in by hand, so you couldn't tell which had anything behind them.
+- **Changed** the email into two lists: "Read from a board", and "Added by hand, not checked". It asks for the game screenshot that shows each word. The "Report a problem" email keeps them apart too.
+- **Changed** the button from "Send the words it learned" to "Send new words", with how many there are, because it sends both kinds. Words the list already has are left out.
+- **Added** a line under "Words your game accepts or refuses" that shows which of your words were read from your boards and which were added by hand. It also says they count on this device only.
+- **Added** a move from one group to the other: when a word added by hand turns up clearly on a board you scan, it counts as read from a board.
+- **Added** WORDS.md: the rules for adding a word to the list for everyone (a screenshot of a real board, looked at first), the words still waiting, and the words refused.
+- Words saved by older versions start as "not checked", because the app didn't record where they came from. They move over when they turn up on a board you scan.
+- **Checked** 10 cases in a browser, including typing a made-up word, learning one from a board, forgetting it and reopening the app. Moves are the same as before.
+
 ## 0.43 · 25 Dec 2026: Mystery Tiles count for what they're worth
 - **Fixed** the reader itself, on top of 0.42's rule that a Superscore board has no Confetti Tiles. It also took ? squares for CT in slightly duller pictures. Both have many colours, but a ? is over half violet and a CT under a fifth, so that now decides it.
 - **Fixed** in the same dull pictures, QL could be read as DL and TW as DW, which gave wrong points. When everything else matches the Superscore board, those are now settled by the board. A board with its own layout still keeps what the picture shows.

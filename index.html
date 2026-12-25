@@ -105,7 +105,7 @@ footer{border-top:1.5px solid var(--line);color:var(--mute);font-size:14px;paddi
 <li>Using all 7 letters in one turn adds 35 points.</li>
 <li>Blank tiles are worth 0. Scans find them on their own. If you type a board in, tap the letter and choose Blank tile.</li>
 </ul></details>
-<details><summary>Words your game accepts or refuses</summary><p>The list starts from ENABLE, the public list Words With Friends was built on, plus newer words. The game keeps its full list private, so a few will be missing. Add them here and they count from then on, on this device.</p>
+<details><summary>Words your game accepts or refuses</summary><p>The list starts from ENABLE, the public list Words With Friends was built on, plus newer words. The game keeps its full list private, so a few will be missing. Add them here and they count from then on, on this device only. Nobody else gets them unless they're checked and added to the list for everyone, which takes a screenshot of the word on a real board.</p><p id="wbsrc" style="margin-top:12px" hidden></p>
 <label for="wbyes" style="display:block;margin-top:12px">My game accepts</label><textarea id="wbyes" spellcheck="false" autocomplete="off"></textarea><label for="wbno">My game refuses</label><textarea id="wbno" spellcheck="false" autocomplete="off"></textarea></details>
 </div></main>
 <style>
@@ -132,7 +132,7 @@ footer{border-top:1.5px solid var(--line);color:var(--mute);font-size:14px;paddi
 .rpb{display:flex;flex-direction:column;gap:10px;flex:none}.rpb a{text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center}
 @media(max-width:620px){.rpb{flex:1 1 100%}}
 </style>
-<div class="report" id="report"><div><b>Found a problem or have an idea?</b><p>For a problem, please attach your screenshot. You can also write to <span id="rpaddr"></span> <button id="rpcopy">Copy address</button></p></div><span class="rpb"><a class="btn" id="rpgo" href="#report">Report a problem</a><a class="chip" id="rpidea" href="#report">Suggest an improvement</a><a class="chip" id="rpwords" href="#report" hidden>Send the words it learned</a></span></div>
+<div class="report" id="report"><div><b>Found a problem or have an idea?</b><p>For a problem, please attach your screenshot. You can also write to <span id="rpaddr"></span> <button id="rpcopy">Copy address</button></p></div><span class="rpb"><a class="btn" id="rpgo" href="#report">Report a problem</a><a class="chip" id="rpidea" href="#report">Suggest an improvement</a><a class="chip" id="rpwords" href="#report" hidden>Send new words</a></span></div>
 <footer>Not connected with Zynga or Words With Friends.</footer>
 <script src="scan.js"></script><script src="shots.js"></script><script src="solver.js"></script><script src="app.js"></script>
 </body></html>

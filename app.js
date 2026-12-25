@@ -7,7 +7,7 @@ const LEVEL=3; // how hard Smart pick thinks
 const WBKINDS=['','DL','TL','DW','TW','QL','QW','CT','MY']; // CT gives no bonus itself; ? (MY) is a Mystery Tile, which gives a surprise bonus
 const wbList=t=>[...new Set(String(t||'').toUpperCase().split(/[^A-Z]+/).filter(w=>w.length>1&&w.length<16))];
 const wbNum=v=>v===''||v==null||!Number.isFinite(+v)?null:Math.max(0,Math.min(2000,Math.round(+v)));
-const WB=(()=>{const s=store('board-solver')||{},o={n:s.n===11?11:15,b:{},q:{},qs:{},r:String(s.r||'').toUpperCase().replace(/[^A-Z?]/g,'').slice(0,7),yes:wbList(s.yes),no:wbList(s.no),ex:s.ex!==false&&(!s.b||s.ex===true),me:wbNum(s.me),op:wbNum(s.op),by:s.by==='value'?'value':'points',v:{},ice:{},rt:[],goal:null,lay:{15:s.lay&&s.lay[15]==='S'?'S':15,11:11},nw:{15:[],11:[]},ml:wbNum(s.ml)||null}; // lay: which layout the 15 by 15 board has (S = Superscore)
+const WB=(()=>{const s=store('board-solver')||{},o={n:s.n===11?11:15,b:{},q:{},qs:{},r:String(s.r||'').toUpperCase().replace(/[^A-Z?]/g,'').slice(0,7),yes:wbList(s.yes),seen:wbList(s.seen),no:wbList(s.no),ex:s.ex!==false&&(!s.b||s.ex===true),me:wbNum(s.me),op:wbNum(s.op),by:s.by==='value'?'value':'points',v:{},ice:{},rt:[],goal:null,lay:{15:s.lay&&s.lay[15]==='S'?'S':15,11:11},nw:{15:[],11:[]},ml:wbNum(s.ml)||null}; // lay: which layout the 15 by 15 board has (S = Superscore)
  // boosted rack tiles from the last screenshot, as [letter or ?, points]
  if(Array.isArray(s.rt))o.rt=s.rt.filter(t=>Array.isArray(t)&&/^[A-Z?]$/.test(t[0])&&wbNum(t[1])).map(t=>[t[0],wbNum(t[1])]).slice(0,7);
  for(const n of[15,11]){const b=s.b&&s.b[n],q=s.q&&s.q[n];o.b[n]=typeof b==='string'&&b.length===n*n?[...b].map(c=>/[A-Za-z]/.test(c)?c:''):Array(n*n).fill('');
@@ -16,7 +16,7 @@ const WB=(()=>{const s=store('board-solver')||{},o={n:s.n===11?11:15,b:{},q:{},q
   const v=s.v&&s.v[n];o.v[n]={};if(v&&typeof v==='object')for(const i in v){const[c,p]=v[i]||[];if(+i>=0&&+i<n*n&&/^[A-Z]$/.test(c)&&wbNum(p))o.v[n][i]=[c,wbNum(p)]}
   const ice=s.ice&&s.ice[n];o.ice[n]=Array.isArray(ice)?ice.filter(i=>Number.isInteger(i)&&i>=0&&i<n*n):[]}return o})();
 let wbT=null,wbRun=0,wbAll=[],wbTimer=0,wbMoves=[],wbSel=-1,wbN=8,wbAt=-1,wbDown=0,wbTyped='',wbPaint=null,wbHist=[],wbBad=new Set(),wbSoft=new Set(),wbNew=new Map();
-const wbSave=()=>store('board-solver',{ex:WB.ex,me:WB.me,op:WB.op,by:WB.by,n:WB.n,b:{15:WB.b[15].map(c=>c||'.').join(''),11:WB.b[11].map(c=>c||'.').join('')},q:WB.q,v:WB.v,ice:WB.ice,rt:WB.rt,lay:WB.lay,ml:WB.ml,r:WB.r,yes:WB.yes.join(' '),no:WB.no.join(' ')});
+const wbSave=()=>store('board-solver',{ex:WB.ex,me:WB.me,op:WB.op,by:WB.by,n:WB.n,b:{15:WB.b[15].map(c=>c||'.').join(''),11:WB.b[11].map(c=>c||'.').join('')},q:WB.q,v:WB.v,ice:WB.ice,rt:WB.rt,lay:WB.lay,ml:WB.ml,r:WB.r,yes:WB.yes.join(' '),seen:WB.seen.filter(w=>WB.yes.includes(w)).join(' '),no:WB.no.join(' ')});
 // what the tiles are worth right now, for the solver: boosted tiles still on the board, and boosted letters still in your rack
 const wbPts=()=>{const n=WB.n,b=WB.b[n],cell=[];let any=false;for(const i in WB.v[n]){const[c,p]=WB.v[n][i];if(b[i]===c){cell[i]=p;any=true}}
  const rack={},tiles=[],left=WB.rt.slice();for(const c of WB.r){const j=left.findIndex(t=>t[0]===c);if(j<0){tiles.push([c,null]);continue}const p=left.splice(j,1)[0][1];tiles.push([c,p]);rack[c]=Math.max(rack[c]||0,p);any=true}
@@ -243,15 +243,22 @@ $('wbex').onclick=()=>{wbMark();wbExample()};
 const wbScores=()=>{$('sme').value=WB.me??'';$('sop').value=WB.op??'';$('sml').value=WB.ml??''};
 $('sme').oninput=$('sop').oninput=$('sml').oninput=()=>{WB.me=wbNum($('sme').value);WB.op=wbNum($('sop').value);WB.ml=Math.min(20,wbNum($('sml').value)||0)||null;WB.ex=false;wbSave();clearTimeout(smTimer);smTimer=setTimeout(()=>{if(wbAll.length||smEmpty)smStart(wbAll)},500)};
 const wbLists=()=>{$('wbyes').value=WB.yes.join(' ');$('wbno').value=WB.no.join(' ');if(typeof wordsMail==='function')wordsMail()};
-// words this phone learned from boards (the game accepted them) that the built-in list doesn't have yet: one tap emails them, so they go into the list for everyone
-function wordsMail(){const built=new Set(WBPLUS),ws=WB.yes.filter(w=>!built.has(w)),a=$('rpwords');if(!a)return;a.hidden=!ws.length;if(!ws.length)return;
- a.textContent=`Send the ${ws.length} word${ws.length>1?'s':''} it learned`;
- a.href=`mailto:wordwise.fb@gmail.com?subject=${encodeURIComponent('Board Solver: words learned')}&body=${encodeURIComponent(`Words Board Solver learned from my boards (the game accepted them):\r\n\r\n${ws.join(' ')}\r\n`)}`}
+// Added words count only on this device. They are kept in two groups: read from a scanned board, or put in by hand (typed, or added with the Add button),
+// which nothing backs up. One tap emails both, kept apart. Which ones go into the list for everyone is decided by the rules in WORDS.md
+function wbAdded(){const built=new Set([...WBPLUS,...XL,...CL,...RL]),ws=WB.yes.filter(w=>!built.has(w)),seen=new Set(WB.seen);return{board:ws.filter(w=>seen.has(w)),hand:ws.filter(w=>!seen.has(w))}}
+function wordsMail(){if(!CL.length)return; // the word list isn't in yet, so there's nothing to compare with
+ const{board,hand}=wbAdded(),n=board.length+hand.length,a=$('rpwords'),src=$('wbsrc');
+ if(src){src.hidden=!n;src.textContent=n?`Words you've added that the list doesn't have. Read from your boards: ${board.join(', ')||'none'}. Added by hand, not checked: ${hand.join(', ')||'none'}.`:''}
+ if(!a)return;a.hidden=!n;if(!n)return;a.textContent=`Send ${n} new word${n>1?'s':''}`;
+ const body=`${board.length?`READ FROM A BOARD (${board.length})\n${board.join(' ')}\n\nPlease attach the game screenshot that shows ${board.length>1?'each word':'the word'}. A word is only added for everyone once it's been seen on a real board.\n\n`:''}${hand.length?`ADDED BY HAND, NOT CHECKED (${hand.length})\n${hand.join(' ')}\n\nIf your game accepted ${hand.length>1?'any of these':'this'}, please attach a screenshot with the word on the board. Without one, ${hand.length>1?'they wait':'it waits'} until ${hand.length>1?'they turn':'it turns'} up on a real board.\n`:''}`;
+ a.href=`mailto:wordwise.fb@gmail.com?subject=${encodeURIComponent('Board Solver: new words')}&body=${encodeURIComponent(body.replace(/\n/g,'\r\n'))}`}
+// every word on the board whose letters were all read clearly
+function wbClear(){const n=WB.n,b=WB.b[n],out=new Set();for(let d=0;d<2;d++)for(let l=0;l<n;l++)for(let k=0,w='',ok=true;k<=n;k++){const i=d?k*n+l:l*n+k,c=k<n?b[i]:'';if(c){w+=c.toUpperCase();if(wbSoft.has(i))ok=false}else{if(w.length>1&&ok)out.add(w);w='';ok=true}}return out}
 $('wbyes').onchange=$('wbno').onchange=()=>{WB.no=wbList($('wbno').value);WB.yes=wbList($('wbyes').value).filter(w=>!WB.no.includes(w));wbLists();if(wbT){wbGrow();wbSolve()}else wbSave()};
 $('wbr').value=WB.r;wbScores();wbLists();if(WB.ex)wbExample();else wbDraw();
 // the word list
 const unpack=s=>{let p='';return s.split(' ').map(t=>p=p.slice(0,parseInt(t[0],36))+t.slice(1))};
-function loadWords(){$('wbst').textContent='Loading the word list…';fetch('dict.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(([c,r,x])=>{CL=unpack(c);RL=unpack(r);XL=x?unpack(x):[];wbGrow();if(!wbHold)wbSolve()}).catch(()=>{$('wbst').innerHTML='The word list did not load. <button class="chip" id="again">Try again</button>';$('again').onclick=loadWords})}
+function loadWords(){$('wbst').textContent='Loading the word list…';fetch('dict.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(([c,r,x])=>{CL=unpack(c);RL=unpack(r);XL=x?unpack(x):[];wbGrow();wordsMail();if(!wbHold)wbSolve()}).catch(()=>{$('wbst').innerHTML='The word list did not load. <button class="chip" id="again">Try again</button>';$('again').onclick=loadWords})}
 loadWords();
 // ---- read a screenshot ----
 let scanNo=0;
@@ -268,8 +275,10 @@ async function scanBoard(f,ready){ // ready: the answer, if it's already being r
   // every word on a real board was accepted by the game, so learn the new ones whose letters were all read clearly,
   // even when a letter somewhere else on the board was hard to read. Many new words at once usually means a misread board, so then none are learned
   wbCheck();const fresh=[...wbNew].filter(([w,clear])=>clear&&!WB.no.includes(w)).map(([w])=>w);
-  if(wbT&&fresh.length&&fresh.length<9){WB.yes=wbList([...WB.yes,...fresh].join(' '));wbLists();wbGrow();$('learnt').hidden=false;$('learnt').innerHTML=`<p>Learned from your board: <b>${fresh.join(', ')}</b>. To add ${fresh.length>1?'them':'it'} to the list for everyone, tap <b>Send the words it learned</b> at the bottom of the page.</p><button class="chip">Forget ${fresh.length>1?'them':'it'}</button>`;
-   $('learnt').querySelector('button').onclick=()=>{WB.yes=WB.yes.filter(w=>!fresh.includes(w));wbLists();wbGrow();$('learnt').hidden=true;wbSolve()}}
+  // a word added earlier that shows up clearly on a scanned board now has a board behind it
+  if(wbT&&fresh.length<9){const on=wbClear(),had=WB.yes.filter(w=>on.has(w)&&!WB.seen.includes(w));if(had.length){WB.seen=wbList([...WB.seen,...had].join(' '));wbLists();wbSave()}}
+  if(wbT&&fresh.length&&fresh.length<9){WB.yes=wbList([...WB.yes,...fresh].join(' '));WB.seen=wbList([...WB.seen,...fresh].join(' '));wbLists();wbGrow();$('learnt').hidden=false;$('learnt').innerHTML=`<p>Learned from your board: <b>${fresh.join(', ')}</b>. To add ${fresh.length>1?'them':'it'} to the list for everyone, tap <b>Send new words</b> at the bottom of the page and attach this screenshot.</p><button class="chip">Forget ${fresh.length>1?'them':'it'}</button>`;
+   $('learnt').querySelector('button').onclick=()=>{WB.yes=WB.yes.filter(w=>!fresh.includes(w));WB.seen=WB.seen.filter(w=>!fresh.includes(w));wbLists();wbGrow();$('learnt').hidden=true;wbSolve()}}
   wbSolve();
   const k=o.cells.filter(Boolean).length,bl=o.cells.filter(c=>c>='a').length;
   say(`${odd}Read ${k?`${k} letters on the board`:'an empty board'}${bl?` (${bl} blank ${bl>1?'tiles':'tile'})`:''}${o.scores?`, the score (${o.scores[0]} to ${o.scores[1]})`:''} and ${o.rack?`your letters: ${o.rack}`:'no letters below it. Type yours in below'}.${o.scores?'':' The scores were hidden, maybe by a banner, so type them in below for the win chance.'}`);
@@ -304,7 +313,7 @@ if('serviceWorker'in navigator&&/(^localhost|\.github\.io)$/.test(location.hostn
 // Report a problem / Suggest an improvement: each opens an email, with the details that help fix it filled in
 const FEEDBACK='wordwise.fb@gmail.com';
 const reportMail=()=>{const st=$('scst')?$('scst').textContent:'',sm=$('smart')&&!$('smart').hidden?$('smart').innerText.replace(/\s+/g,' ').slice(0,300):'';
- const body=`What went wrong?\n\n\n\n(Please attach your screenshot to this email.)\n\n--- Details that help us fix it ---\nApp: Board Solver\nBoard: ${WB.n} by ${WB.n}${WB.r?`, your letters ${WB.r}`:''}\n${st?`The page said: ${st}\n`:''}${sm?`Smart pick said: ${sm}\n`:''}${WB.yes.length?`Words learned from your boards (${WB.yes.length}): ${WB.yes.slice(-300).join(' ')}\n`:''}Screen: ${innerWidth} x ${innerHeight}\nPage updated: ${document.lastModified}\nBrowser: ${navigator.userAgent}`;
+ const body=`What went wrong?\n\n\n\n(Please attach your screenshot to this email.)\n\n--- Details that help us fix it ---\nApp: Board Solver\nBoard: ${WB.n} by ${WB.n}${WB.r?`, your letters ${WB.r}`:''}\n${st?`The page said: ${st}\n`:''}${sm?`Smart pick said: ${sm}\n`:''}${(({board,hand})=>`${board.length?`New words read from your boards (${board.length}): ${board.slice(-150).join(' ')}\n`:''}${hand.length?`New words added by hand, not checked (${hand.length}): ${hand.slice(-150).join(' ')}\n`:''}`)(wbAdded())}Screen: ${innerWidth} x ${innerHeight}\nPage updated: ${document.lastModified}\nBrowser: ${navigator.userAgent}`;
  return`mailto:${FEEDBACK}?subject=${encodeURIComponent('Board Solver problem')}&body=${encodeURIComponent(body.replace(/\n/g,'\r\n'))}`};
 // ideas get their own subject line, so they're easy to tell apart from problems
 const ideaMail=()=>`mailto:${FEEDBACK}?subject=${encodeURIComponent('Board Solver idea')}&body=${encodeURIComponent('What would you like Board Solver to do, or do better?\r\n\r\n\r\n')}`;

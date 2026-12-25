@@ -2,6 +2,13 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.43 · 25 Dec 2026: Mystery Tiles count for what they're worth
+- **Fixed** the reader itself, on top of 0.42's rule that a Superscore board has no Confetti Tiles. It also took ? squares for CT in slightly duller pictures. Both have many colours, but a ? is over half violet and a CT under a fifth, so that now decides it.
+- **Fixed** in the same dull pictures, QL could be read as DL and TW as DW, which gave wrong points. When everything else matches the Superscore board, those are now settled by the board. A board with its own layout still keeps what the picture shows.
+- **Added** what a Mystery Tile can give, from the game's own list: DL, TL, QL, DW, TW, QW, Points Plus (+10 to the move), Powerful Tile (+10 on one rack letter) and Fire Tile (+5 on three rack letters for 3 turns). A move that uses one now lists what it would score with each bonus, and its points are shown as the least it can score, such as 82+.
+- **Changed** Smart pick to count what a Mystery Tile is worth on average, for you and your opponent. Before, it counted one as nothing. The game doesn't publish the odds, so each bonus is taken as equally likely, except QW, which is taken as a fifth as likely because players say it's rare. Once the bag is empty, and in Swap check, a ? still counts as no bonus.
+- **Checked** the board that showed the problem in normal, duller and darker colours: all 12 Mystery Tiles and every other bonus square are right each time. All 583 saved screenshots read exactly as before, including the real Confetti Tiles, and the main app test passes.
+
 ## 0.42 · 25 Dec 2026: ? squares no longer called Confetti Tiles
 You sent a screenshot of the app calling a ? square a Confetti Tile (CT). 0.41 said that didn't happen. It did, on the phone.
 - **Why**: the reader tells a ? square by its middle colour. In a softer picture, like the copies used for testing, that comes out as a blurred purple it knows. In a crisper picture it comes out as the pure purple in the centre, which it didn't know, so it saw "many colours" and said CT. Sharpened copies of the same screenshot gave the same mistake on 11 or all 12 of the 12 ? squares.

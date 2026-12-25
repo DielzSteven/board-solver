@@ -24,8 +24,10 @@ const wbPts=()=>{const n=WB.n,b=WB.b[n],cell=[];let any=false;for(const i in WB.
 // takes the bonus squares and tile points from a scan. Returns a note about anything unusual, for the message
 // Solo Challenge's own layout: the usual 11 by 11 one, with DL in place of the four inner TL squares
 const wbSolo=()=>{const q=wbBonus(11);for(const i of[24,30,90,96])q[i]='DL';return q};
-const wbFromScan=o=>{const n=o.n;WB.lay[n]=o.lay==='S'?'S':n;const grid=o.how==='grid',solo=n===11&&!(o.bon||[]).some(x=>x==='QL'||x==='QW'),std=solo?wbSolo():wbBonus(n,WB.lay[n]),q=std.slice();let unk=0,ct=0,moved=0;WB.nw[n]=[];
- if(o.bon)for(let i=0;i<n*n;i++){if(o.cells[i])continue;const k=o.bon[i];if(k==='?'){unk++;continue}if(k===undefined)continue;q[i]=k;if(k==='CT')ct++;else if(k!==std[i]){moved++;if(solo&&!grid&&k)WB.nw[n].push(i)}}
+const wbFromScan=o=>{const n=o.n;WB.lay[n]=o.lay==='S'?'S':n;const grid=o.how==='grid',solo=n===11&&!(o.bon||[]).some(x=>x==='QL'||x==='QW'),std=solo?wbSolo():wbBonus(n,WB.lay[n]),q=std.slice(),
+ // Confetti Tiles are only on the 11 by 11 board. On a 15 by 15 board with QW or QL squares, a square of many colours is a ? square (a sharp picture can make the reader take one for a CT)
+  my=n===15&&(WB.lay[n]==='S'||(o.bon||[]).some(x=>x==='QL'||x==='QW'));let unk=0,ct=0,moved=0;WB.nw[n]=[];
+ if(o.bon)for(let i=0;i<n*n;i++){if(o.cells[i])continue;const k=my&&o.bon[i]==='CT'?'MY':o.bon[i];if(k==='?'){unk++;continue}if(k===undefined)continue;q[i]=k;if(k==='CT')ct++;else if(k!==std[i]){moved++;if(solo&&!grid&&k)WB.nw[n].push(i)}}
  WB.q[n]=q;WB.qs[n]=q.slice();WB.ice[n]=(o.ice||[]).filter(i=>i>=0&&i<n*n);WB.v[n]={};const up=[];(o.vals||[]).forEach((p,i)=>{if(p&&o.cells[i]&&o.cells[i]<'a'){WB.v[n][i]=[o.cells[i],p];up.push(o.cells[i]+' '+p)}});
  WB.rt=[];(o.rv||[]).forEach((p,j)=>{const c=o.rack[j];if(p&&c){WB.rt.push([c,p]);up.push((c==='?'?'blank':c)+' '+p)}});
  WB.ml=o.moves||null;WB.goal=o.target&&o.scores?o.target:null;const odd11=n===11&&q.some(x=>x==='QL'||x==='QW');let t=WB.lay[n]==='S'?'Superscore board. ':'';const all=n===11?5:WB.lay[n]==='S'?10:0;if(o.moves)t+=o.moves===1?(odd11?'Your last move. ':'Your last move, so Smart pick goes for points. '):`${o.moves}${all?` of ${all}`:''} moves left. `;if(WB.goal){const need=WB.goal-o.scores[0];t+=need>0?`Legendary Ladder: you need ${need} more points to reach the target of ${WB.goal}${o.moves?` in ${o.moves} move${o.moves>1?'s':''}`:''}. `:`Legendary Ladder: you've reached the target of ${WB.goal}. Beat the Legend's score too for a bonus. `}

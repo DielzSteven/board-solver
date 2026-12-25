@@ -2,9 +2,16 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.42 · 25 Dec 2026: ? squares no longer called Confetti Tiles
+You sent a screenshot of the app calling a ? square a Confetti Tile (CT). 0.41 said that didn't happen. It did, on the phone.
+- **Why**: the reader tells a ? square by its middle colour. In a softer picture, like the copies used for testing, that comes out as a blurred purple it knows. In a crisper picture it comes out as the pure purple in the centre, which it didn't know, so it saw "many colours" and said CT. Sharpened copies of the same screenshot gave the same mistake on 11 or all 12 of the 12 ? squares.
+- **Fixed**: a 15 by 15 board with QW or QL squares has ? squares and never Confetti Tiles, so a square of many colours there is now always a ? square. Moves on one say "on a ? square" and show the most it could add.
+- Points and Smart pick are the same as before: neither square adds anything to the counted score, because a ? square's bonus isn't known until it's played on.
+- Confetti Tiles on the pink 11 by 11 board work as before.
+
 ## 0.41 · 25 Dec 2026: ? squares are Mystery Tiles
 You sent the game's own Mystery Tile help, which lists what a ? square can give: Powerful Tile (+10 on one rack letter), Fire Tile (+5 on 3 rack letters for 3 turns), Points Plus (+10 to the move), QW, QL, TW, TL, DW or DL.
-- **Checked**: that's the list the app has used since 0.16, and the ? squares are read as ? squares, not as Confetti Tiles (CT). On your Pippa screenshot all 12 ? squares were read as ? squares, and LEGONGS (82 points) says it's on a ? square, counts it at the least it can add (Powerful and Fire Tiles add nothing to the move itself), and shows 190 if it turns out to be QW.
+- **Checked**: that's the list the app has used since 0.16, and the ? squares are read as ? squares, not as Confetti Tiles (CT). On your Superscore screenshot all 12 ? squares were read as ? squares, and LEGONGS (82 points) says it's on a ? square, counts it at the least it can add (Powerful and Fire Tiles add nothing to the move itself), and shows 190 if it turns out to be QW.
 - **Fixed** the wrong wording when you tap a ? square: it said "question mark square, no bonus". It now says it's a Mystery Tile and lists the surprises it can give. Move details now call it "a ? square (a Mystery Tile)", the game's own name.
 - Confetti Tiles (CT) are a different square, on the pink 11 by 11 board: no bonus themselves, but they add 2 bonus squares to the board.
 

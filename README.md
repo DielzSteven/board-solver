@@ -10,6 +10,7 @@ Reads a screenshot of a Words With Friends board and shows the strongest moves. 
 | `shots.js` | Brings up the newest screenshot: in the Android app by itself, on a computer from the folder you choose |
 | `solver.js` | Finds and scores moves, and looks ahead for the strategic value |
 | `dict.json` | Word lists: ENABLE (public domain), then about 14,600 words Words With Friends added later, gathered from [wwfred](https://github.com/gonsie/wwfred) and [WWF-Cracker](https://github.com/Emmennater/wwf-cracker). Words seen on real boards are listed in `solver.js` |
+| `WORDS.md` | The rules for adding words players send, and the words still waiting |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Installing, offline use and receiving shared screenshots |
 | `android/` | The Android app: shows the same files from inside the app, and gives them the newest screenshots |
 | `.github/workflows/android.yml` | Builds the app, tries it on simulated phones, and puts a build that passes under Releases |

@@ -2,6 +2,16 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.46 · 25 Dec 2026: Smart pick on Legendary Ladder
+Your Tile Bag screenshot from a Ladder game gave the tile set that was missing. The Tile Bag (41 letters), the board (18) and your letters (7) make 66 tiles.
+- **Added** the Ladder tile set: the same 64 tiles as Solo Challenge plus 2 more blanks, so 4 blanks. An earlier board of this kind also added up to 66. "Letters still to come" matches your Tile Bag screenshot letter by letter.
+- **Added** Smart pick, "Letters still to come" and the swap check on Ladder boards. They were off there because the tile set wasn't known.
+- **Added** a Ladder way of choosing. You win by reaching the target, so until you're there Smart pick counts your own points and not what the Legend scores. With 2 moves left it also says how often you reached the target when the game was played forward. Once you've reached it, Smart pick plays to beat the Legend, which gives a bonus.
+- **Added** how far short of the target, or past it, your last move leaves you.
+- **Changed** the target to be remembered when the app is closed and opened again.
+- **Not yet:** Ladder abilities still aren't counted, because the board doesn't show the points they add.
+- **Checked** 9 Ladder cases in a browser, and your other 15 boards sent for testing: the same moves and the same Smart picks as before.
+
 ## 0.45 · 25 Dec 2026: 26 new words from your videos, marked as not confirmed yet
 You recorded two videos, scrolling through another helper app's suggestions. Every word could be read: 396 different words, and none was scrolled past too fast. Board Solver already knew 370 of them.
 - **Added** the other 26: AMARONES, BROMELIA, DESTREAM, GRAMPSES, MATTERFUL, MEDRESES, MEISTERS, MESOSAUR, METRAZOL, MICROMESH, MINIMISER, MISNUMBER, MISRHYMED, MIXMASTER, PLEROMAS, REDGUMS, SCAMMERS, SCAMSTER, SEAMFREE, SEROMAS, SMOOGERS, SOMBRER, SOMBREST, STORMERS, SUPREMES and SURFMEN. I looked at each one in the video.

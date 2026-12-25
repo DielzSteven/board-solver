@@ -95,9 +95,11 @@ function readScores(L,W,H,yEnd){
 const BNAME={t:'TL',d:'DL',D:'DW',T:'TW'};
 function squareKind(m,px,tot){let bd=1e9,k='';for(const c of BCOL){const e=Math.hypot(m[0]-c[0],m[1]-c[1],m[2]-c[2]);if(e<bd){bd=e;k=c[3]}}
  if(bd<40)return BNAME[k];if(Math.hypot(m[0]-8,m[1]-163,m[2]-151)<40)return'QL';if(Math.hypot(m[0]-196,m[1]-63,m[2]-162)<40)return'QW';if(Math.hypot(m[0]-152,m[1]-87,m[2]-226)<35)return'MY';if(Math.max(...m)-Math.min(...m)<30)return'';
+ // a ? square (Mystery Tile) has a rainbow edge, so on some phones its colours alone looked like a CT. Its middle is violet: over half of it, against under a fifth of a CT
+ let vio=0;for(let i=0;i<tot;i++){const r=px[0][i],g=px[1][i],b=px[2][i];if(b>=r&&r>g&&b-g>.4*b)vio++}
  let hue=new Set();for(let i=0;i<tot;i++){const r=px[0][i],g=px[1][i],b=px[2][i],hi=Math.max(r,g,b),lo=Math.min(r,g,b);if(hi-lo<60)continue;
   const h=hi===r?((g-b)/(hi-lo)+6)%6:hi===g?(b-r)/(hi-lo)+2:(r-g)/(hi-lo)+4;hue.add(Math.floor(h))}
- return hue.size>=4?'CT':'?'}
+ return hue.size<4?'?':vio>.3*tot?'MY':'CT'}
 // squares under a see-through layer: ice (a freeze, 36% light blue, always a plus shape) or the green of a power-up's highlight (43%).
 // Each empty square is matched as it looks and with the layer taken off; the closer match wins. Returns the frozen squares
 const KC=[['',238,237,235],['TL',171,193,112],['DL',98,164,216],['DW',225,119,103],['TW',240,160,104],['QL',8,163,151],['QW',196,63,162],['MY',152,87,226]],ICE=[42,225,244,.36],GRN=[129,187,9,.43];

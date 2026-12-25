@@ -15,7 +15,7 @@ const WB=(()=>{const s=store('board-solver')||{},o={n:s.n===11?11:15,b:{},q:{},q
   // letters worth more than usual on the board (square: [letter, points]) and squares frozen for your opponent
   const v=s.v&&s.v[n];o.v[n]={};if(v&&typeof v==='object')for(const i in v){const[c,p]=v[i]||[];if(+i>=0&&+i<n*n&&/^[A-Z]$/.test(c)&&wbNum(p))o.v[n][i]=[c,wbNum(p)]}
   const ice=s.ice&&s.ice[n];o.ice[n]=Array.isArray(ice)?ice.filter(i=>Number.isInteger(i)&&i>=0&&i<n*n):[]}return o})();
-let wbT=null,wbRun=0,wbAll=[],wbTimer=0,wbMoves=[],wbSel=-1,wbN=8,wbAt=-1,wbDown=0,wbTyped='',wbPaint=null,wbHist=[],wbBad=new Set(),wbSoft=new Set();
+let wbT=null,wbRun=0,wbAll=[],wbTimer=0,wbMoves=[],wbSel=-1,wbN=8,wbAt=-1,wbDown=0,wbTyped='',wbPaint=null,wbHist=[],wbBad=new Set(),wbSoft=new Set(),wbNew=new Map();
 const wbSave=()=>store('board-solver',{ex:WB.ex,me:WB.me,op:WB.op,by:WB.by,n:WB.n,b:{15:WB.b[15].map(c=>c||'.').join(''),11:WB.b[11].map(c=>c||'.').join('')},q:WB.q,v:WB.v,ice:WB.ice,rt:WB.rt,lay:WB.lay,ml:WB.ml,r:WB.r,yes:WB.yes.join(' '),no:WB.no.join(' ')});
 // what the tiles are worth right now, for the solver: boosted tiles still on the board, and boosted letters still in your rack
 const wbPts=()=>{const n=WB.n,b=WB.b[n],cell=[];let any=false;for(const i in WB.v[n]){const[c,p]=WB.v[n][i];if(b[i]===c){cell[i]=p;any=true}}
@@ -67,9 +67,9 @@ const wbTypedCheck=()=>{const bad=!!wbTyped&&!wbFit();$('wbfit').hidden=!bad;$('
 const wbClose=()=>{wbAt=-1;wbTyped='';wbPanel()};
 // words on the board that aren't in the word list are usually typing slips
 function wbCheck(){
- const n=WB.n,b=WB.b[n],bad=new Map();wbBad=new Set();
+ const n=WB.n,b=WB.b[n],bad=new Map();wbBad=new Set();wbNew=new Map();
  if(wbT)for(let d=0;d<2;d++)for(let l=0;l<n;l++)for(let k=0;k<n;k++){const at=x=>d?x*n+l:l*n+x;if(!b[at(k)])continue;let w='',s=k;while(k<n&&b[at(k)])w+=b[at(k++)].toUpperCase();
-  if(w.length>1&&!wbT.has(w)){bad.set(w,1);for(let x=s;x<k;x++)wbBad.add(at(x))}}
+  if(w.length>1&&!wbT.has(w)){bad.set(w,1);let clear=true;for(let x=s;x<k;x++){wbBad.add(at(x));if(wbSoft.has(at(x)))clear=false}wbNew.set(w,wbNew.get(w)||clear)}}
  const ws=[...bad.keys()];$('wbwarn').hidden=!ws.length&&!wbSoft.size;
  $('wbwarn').innerHTML=(wbSoft.size?'<p><b>Check the squares outlined in red.</b> They were hard to read. Tap one to correct it.</p>':'')+(ws.length?`<p><b>${ws.length>1?'These words aren\'t':'This word isn\'t'} in the word list yet.</b> If ${ws.length>1?'they were':'it was'} read correctly, your game accepts ${ws.length>1?'them':'it'}, so add ${ws.length>1?'them':'it'}. If not, tap the wrong letter on the board.</p><div class="ln">${ws.length>1?'<button class="btn" data-all="1">Add all</button>':''}${ws.map(w=>`<button class="chip" data-w="${esc(w)}">Add ${esc(w)}</button>`).join('')}</div>`:'');
 }
@@ -249,9 +249,10 @@ async function scanBoard(f,ready){ // ready: the answer, if it's already being r
   wbMark();wbPaint=null;WB.n=o.n;WB.b[o.n]=o.cells.slice();WB.r=o.rack.slice(0,7);
   // the squares as the picture shows them (some boards have their own layout, and CT squares), and letters worth more than usual
   const odd=wbFromScan(o);$('wbr').value=WB.r;[WB.me,WB.op]=o.scores||[null,null];wbScores();wbSoft=new Set(o.soft.filter(i=>o.cells[i]));wbClose();
-  // every word on a real board was accepted by the game, so if all the letters were clear, learn the new ones
-  wbCheck();const fresh=[...$('wbwarn').querySelectorAll('[data-w]')].map(x=>x.dataset.w).filter(w=>!WB.no.includes(w));
-  if(wbT&&!wbSoft.size&&fresh.length&&fresh.length<9){WB.yes=wbList([...WB.yes,...fresh].join(' '));wbLists();wbGrow();$('learnt').hidden=false;$('learnt').innerHTML=`<p>Learned from your board: <b>${fresh.join(', ')}</b></p><button class="chip">Forget ${fresh.length>1?'them':'it'}</button>`;
+  // every word on a real board was accepted by the game, so learn the new ones whose letters were all read clearly,
+  // even when a letter somewhere else on the board was hard to read. Many new words at once usually means a misread board, so then none are learned
+  wbCheck();const fresh=[...wbNew].filter(([w,clear])=>clear&&!WB.no.includes(w)).map(([w])=>w);
+  if(wbT&&fresh.length&&fresh.length<9){WB.yes=wbList([...WB.yes,...fresh].join(' '));wbLists();wbGrow();$('learnt').hidden=false;$('learnt').innerHTML=`<p>Learned from your board: <b>${fresh.join(', ')}</b></p><button class="chip">Forget ${fresh.length>1?'them':'it'}</button>`;
    $('learnt').querySelector('button').onclick=()=>{WB.yes=WB.yes.filter(w=>!fresh.includes(w));wbLists();wbGrow();$('learnt').hidden=true;wbSolve()}}
   wbSolve();
   const k=o.cells.filter(Boolean).length,bl=o.cells.filter(c=>c>='a').length;
@@ -287,7 +288,7 @@ if('serviceWorker'in navigator&&/(^localhost|\.github\.io)$/.test(location.hostn
 // Report a problem / Suggest an improvement: each opens an email, with the details that help fix it filled in
 const FEEDBACK='wordwise.fb@gmail.com';
 const reportMail=()=>{const st=$('scst')?$('scst').textContent:'',sm=$('smart')&&!$('smart').hidden?$('smart').innerText.replace(/\s+/g,' ').slice(0,300):'';
- const body=`What went wrong?\n\n\n\n(Please attach your screenshot to this email.)\n\n--- Details that help us fix it ---\nApp: Board Solver\nBoard: ${WB.n} by ${WB.n}${WB.r?`, your letters ${WB.r}`:''}\n${st?`The page said: ${st}\n`:''}${sm?`Smart pick said: ${sm}\n`:''}Screen: ${innerWidth} x ${innerHeight}\nPage updated: ${document.lastModified}\nBrowser: ${navigator.userAgent}`;
+ const body=`What went wrong?\n\n\n\n(Please attach your screenshot to this email.)\n\n--- Details that help us fix it ---\nApp: Board Solver\nBoard: ${WB.n} by ${WB.n}${WB.r?`, your letters ${WB.r}`:''}\n${st?`The page said: ${st}\n`:''}${sm?`Smart pick said: ${sm}\n`:''}${WB.yes.length?`Words learned from your boards (${WB.yes.length}): ${WB.yes.slice(-300).join(' ')}\n`:''}Screen: ${innerWidth} x ${innerHeight}\nPage updated: ${document.lastModified}\nBrowser: ${navigator.userAgent}`;
  return`mailto:${FEEDBACK}?subject=${encodeURIComponent('Board Solver problem')}&body=${encodeURIComponent(body.replace(/\n/g,'\r\n'))}`};
 // ideas get their own subject line, so they're easy to tell apart from problems
 const ideaMail=()=>`mailto:${FEEDBACK}?subject=${encodeURIComponent('Board Solver idea')}&body=${encodeURIComponent('What would you like Board Solver to do, or do better?\r\n\r\n\r\n')}`;

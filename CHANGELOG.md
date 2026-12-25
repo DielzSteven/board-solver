@@ -2,6 +2,14 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.39 · 25 Dec 2026: learning every new word a board shows you
+You asked for every new word found on a board to be added to the word list. The app already learned words from your boards (since 0.4), because every word on a real board was accepted by the game. But it only did when every letter on the board was read clearly. One hard-to-read letter anywhere, outlined in red, and it learned nothing, even words nowhere near that letter.
+- **Changed** learning to go word by word: every new word whose letters were all read clearly is learned, even when a letter elsewhere on the board was hard to read. A new word that uses a hard-to-read letter still waits for you: check the letter, then tap Add.
+- **Kept** the guard against misread boards: if 9 or more clearly read words are new at once, the screenshot was almost certainly misread, so none are learned and they're listed for you to check instead.
+- **Kept** "Forget it" next to "Learned from your board", for when a word was learned from a misread letter.
+- **Added** the words learned from your boards to the problem report email ("Report a problem"), so they can be added to the word list everyone gets. Words learned on one phone or browser are kept there; they don't reach your other devices or other players by themselves.
+- **Checked**: a board with two new words, one using a hard-to-read letter, learns only the clear one. Your REEDITS screenshot, with REEDITS hidden from the list for the test, learns REEDITS and lists it in the report email.
+
 ## 0.38 · 24 Dec 2026: where the pre-endgame should start, measured
 You asked whether the pre-endgame could start earlier than 10 letters in the bag, without Smart pick thinking for longer. It doesn't think for longer either way: Smart pick always stops at its time limit. But playing every look-ahead to the end of the game takes longer per look-ahead, so it fits fewer of them in the same time, and the play-outs guess every move of the many turns still to come. So the question was where that stops paying off.
 - **Tested** 229 positions with 11 to 30 letters in the bag. From each one, the same player finished the game twice, once with the pre-endgame starting at 10 and once starting at 30, against the same opponent and the same draws.

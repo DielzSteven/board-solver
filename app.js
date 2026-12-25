@@ -230,7 +230,11 @@ const wbExample=()=>{wbSoft.clear();wbPaint=null;WB.ex=true;WB.me=WB.op=null;wbS
 $('wbex').onclick=()=>{wbMark();wbExample()};
 const wbScores=()=>{$('sme').value=WB.me??'';$('sop').value=WB.op??'';$('sml').value=WB.ml??''};
 $('sme').oninput=$('sop').oninput=$('sml').oninput=()=>{WB.me=wbNum($('sme').value);WB.op=wbNum($('sop').value);WB.ml=Math.min(20,wbNum($('sml').value)||0)||null;WB.ex=false;wbSave();clearTimeout(smTimer);smTimer=setTimeout(()=>{if(wbAll.length||smEmpty)smStart(wbAll)},500)};
-const wbLists=()=>{$('wbyes').value=WB.yes.join(' ');$('wbno').value=WB.no.join(' ')};
+const wbLists=()=>{$('wbyes').value=WB.yes.join(' ');$('wbno').value=WB.no.join(' ');if(typeof wordsMail==='function')wordsMail()};
+// words this phone learned from boards (the game accepted them) that the built-in list doesn't have yet: one tap emails them, so they go into the list for everyone
+function wordsMail(){const built=new Set(WBPLUS),ws=WB.yes.filter(w=>!built.has(w)),a=$('rpwords');if(!a)return;a.hidden=!ws.length;if(!ws.length)return;
+ a.textContent=`Send the ${ws.length} word${ws.length>1?'s':''} it learned`;
+ a.href=`mailto:wordwise.fb@gmail.com?subject=${encodeURIComponent('Board Solver: words learned')}&body=${encodeURIComponent(`Words Board Solver learned from my boards (the game accepted them):\r\n\r\n${ws.join(' ')}\r\n`)}`}
 $('wbyes').onchange=$('wbno').onchange=()=>{WB.no=wbList($('wbno').value);WB.yes=wbList($('wbyes').value).filter(w=>!WB.no.includes(w));wbLists();if(wbT){wbGrow();wbSolve()}else wbSave()};
 $('wbr').value=WB.r;wbScores();wbLists();if(WB.ex)wbExample();else wbDraw();
 // the word list
@@ -252,7 +256,7 @@ async function scanBoard(f,ready){ // ready: the answer, if it's already being r
   // every word on a real board was accepted by the game, so learn the new ones whose letters were all read clearly,
   // even when a letter somewhere else on the board was hard to read. Many new words at once usually means a misread board, so then none are learned
   wbCheck();const fresh=[...wbNew].filter(([w,clear])=>clear&&!WB.no.includes(w)).map(([w])=>w);
-  if(wbT&&fresh.length&&fresh.length<9){WB.yes=wbList([...WB.yes,...fresh].join(' '));wbLists();wbGrow();$('learnt').hidden=false;$('learnt').innerHTML=`<p>Learned from your board: <b>${fresh.join(', ')}</b></p><button class="chip">Forget ${fresh.length>1?'them':'it'}</button>`;
+  if(wbT&&fresh.length&&fresh.length<9){WB.yes=wbList([...WB.yes,...fresh].join(' '));wbLists();wbGrow();$('learnt').hidden=false;$('learnt').innerHTML=`<p>Learned from your board: <b>${fresh.join(', ')}</b>. To add ${fresh.length>1?'them':'it'} to the list for everyone, tap <b>Send the words it learned</b> at the bottom of the page.</p><button class="chip">Forget ${fresh.length>1?'them':'it'}</button>`;
    $('learnt').querySelector('button').onclick=()=>{WB.yes=WB.yes.filter(w=>!fresh.includes(w));wbLists();wbGrow();$('learnt').hidden=true;wbSolve()}}
   wbSolve();
   const k=o.cells.filter(Boolean).length,bl=o.cells.filter(c=>c>='a').length;
@@ -292,7 +296,7 @@ const reportMail=()=>{const st=$('scst')?$('scst').textContent:'',sm=$('smart')&
  return`mailto:${FEEDBACK}?subject=${encodeURIComponent('Board Solver problem')}&body=${encodeURIComponent(body.replace(/\n/g,'\r\n'))}`};
 // ideas get their own subject line, so they're easy to tell apart from problems
 const ideaMail=()=>`mailto:${FEEDBACK}?subject=${encodeURIComponent('Board Solver idea')}&body=${encodeURIComponent('What would you like Board Solver to do, or do better?\r\n\r\n\r\n')}`;
-$('rpaddr').textContent=FEEDBACK;$('rpgo').href=reportMail();$('rpidea').href=ideaMail();
+$('rpaddr').textContent=FEEDBACK;$('rpgo').href=reportMail();$('rpidea').href=ideaMail();wordsMail();
 // refresh the details at the moment of the tap
 $('rpgo').addEventListener('click',()=>{$('rpgo').href=reportMail()});
 $('rpcopy').onclick=async()=>{let ok=1;try{await navigator.clipboard.writeText(FEEDBACK)}catch(e){ok=0;const r=document.createRange();r.selectNodeContents($('rpaddr'));const z=getSelection();z.removeAllRanges();z.addRange(r)}

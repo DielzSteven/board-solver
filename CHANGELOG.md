@@ -2,6 +2,12 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.40 · 25 Dec 2026: new words from boards go into the list for everyone
+- **Added** 9 words the game accepted that the list didn't have: ATTED, BIGGY, DEPS, DOBE, GIF, LANCH, MIRINS, NUG and SHOOSH. I read all 583 screenshots sent so far and checked every word on every board. Only 12 were new, and I looked at each on its board: these 9 were really played. The other 3 (DETI, OIDS, WH) came from a zoomed-in screenshot taken in the middle of a move, so they're left out.
+- **Added** a "Send the words it learned" button next to Report a problem. Board Solver already learns new words from your boards, but only on your phone. One tap emails them to wordwise.fb@gmail.com, so they can be added to the list for everyone. The button only shows when your phone has learned words the list doesn't have, and says how many.
+- **Changed** when it learns a word from your board, the note now points to that button. (Learning itself is as 0.39 made it: word by word, whenever all of a word's letters were read clearly.)
+- **Checked** the button appears with the right count and email, and hides words already in the list. Reading a board with no new words learns nothing.
+
 ## 0.39 · 25 Dec 2026: learning every new word a board shows you
 You asked for every new word found on a board to be added to the word list. The app already learned words from your boards (since 0.4), because every word on a real board was accepted by the game. But it only did when every letter on the board was read clearly. One hard-to-read letter anywhere, outlined in red, and it learned nothing, even words nowhere near that letter.
 - **Changed** learning to go word by word: every new word whose letters were all read clearly is learned, even when a letter elsewhere on the board was hard to read. A new word that uses a hard-to-read letter still waits for you: check the letter, then tap Add.

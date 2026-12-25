@@ -46,7 +46,10 @@ const SHOTS=(()=>{
    wire();$('pickdir').onclick=pick;
    document.addEventListener('visibilitychange',()=>{if(!document.hidden)look(false)});if(o.shared)await SHOTS.seenNow();else look(false)},
   // inside the Android app. It calls these when it's opened, when a screenshot is saved, when one is shared to it, and for the Back button
-  app(o){solve=o.solve;SHOTS.Q=o.q;wire();draw();$('pickdir').onclick=()=>APP.ask();
+  app(o){solve=o.solve;SHOTS.Q=o.q;wire();draw();
+   // coming back to the app, Android can call look() a moment before the page counts as showing, and then it does nothing. So look again once it's showing
+   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&window.boardApp)window.boardApp.look()});
+   $('pickdir').onclick=()=>APP.ask();
    const shared=()=>{const p=APP.takeShared();if(!p)return false;close();busy=0;fetch(p).then(r=>r.blob()).then(b=>{const[f]=items(APP.recent(1));if(f)set('seen',f.name);solve(b)}).catch(()=>{$('scst').textContent='That picture couldn\'t be opened.'});return true};
    window.boardApp={look:()=>{draw();if(!shared())look(false)},back:()=>{if($('shots').open){close();return true}return false}};
    if(APP.hasGame()){$('game').hidden=false;$('game').onclick=()=>APP.openGame()}

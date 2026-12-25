@@ -2,6 +2,12 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.41 · 25 Dec 2026: ? squares are Mystery Tiles
+You sent the game's own Mystery Tile help, which lists what a ? square can give: Powerful Tile (+10 on one rack letter), Fire Tile (+5 on 3 rack letters for 3 turns), Points Plus (+10 to the move), QW, QL, TW, TL, DW or DL.
+- **Checked**: that's the list the app has used since 0.16, and the ? squares are read as ? squares, not as Confetti Tiles (CT). On your Pippa screenshot all 12 ? squares were read as ? squares, and LEGONGS (82 points) says it's on a ? square, counts it at the least it can add (Powerful and Fire Tiles add nothing to the move itself), and shows 190 if it turns out to be QW.
+- **Fixed** the wrong wording when you tap a ? square: it said "question mark square, no bonus". It now says it's a Mystery Tile and lists the surprises it can give. Move details now call it "a ? square (a Mystery Tile)", the game's own name.
+- Confetti Tiles (CT) are a different square, on the pink 11 by 11 board: no bonus themselves, but they add 2 bonus squares to the board.
+
 ## 0.40 · 25 Dec 2026: new words from boards go into the list for everyone
 - **Added** 9 words the game accepted that the list didn't have: ATTED, BIGGY, DEPS, DOBE, GIF, LANCH, MIRINS, NUG and SHOOSH. I read all 583 screenshots sent so far and checked every word on every board. Only 12 were new, and I looked at each on its board: these 9 were really played. The other 3 (DETI, OIDS, WH) came from a zoomed-in screenshot taken in the middle of a move, so they're left out.
 - **Added** a "Send the words it learned" button next to Report a problem. Board Solver already learns new words from your boards, but only on your phone. One tap emails them to wordwise.fb@gmail.com, so they can be added to the list for everyone. The button only shows when your phone has learned words the list doesn't have, and says how many.

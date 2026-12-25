@@ -141,6 +141,9 @@ function wbWords(n,b,bon,put,d,pts,pv){
   if(w.length>1)out.push({w,p:s*m})};
  run(put[0][0],d);put.forEach(p=>run(p[0],d?0:1));return out}
 // words the game accepts that aren't in the public list: from Zynga's 2026 update and from real boards (the last lines: 437 boards from December 2026, where every tile was read clearly)
+// words another Words With Friends helper suggests, but that haven't been seen on a real board yet. They can be suggested, marked as not confirmed.
+// Once one is seen on a board, move it to WBPLUS. If the game refuses one, take it out (see WORDS.md)
+const WBMAYBE='AMARONES BROMELIA DESTREAM GRAMPSES MATTERFUL MEDRESES MEISTERS MESOSAUR METRAZOL MICROMESH MINIMISER MISNUMBER MISRHYMED MIXMASTER PLEROMAS REDGUMS SCAMMERS SCAMSTER SEAMFREE SEROMAS SMOOGERS SOMBRER SOMBREST STORMERS SUPREMES SURFMEN'.split(' ');
 const WBPLUS=`FORCEOUTS ATTED BIGGY DEPS DOBE GIF LANCH MIRINS NUG SHOOSH BU DA DI EE EO EW FE FES FI FU GI GIS IO JA JE KI KIS OI OK OO OU PO QI QIS TE VU YI ZA ZAS ZEN
 HUGGY MUNSIF MUNSIFS TEJ
 ACH ATM COQ CUZ DUM DUX DZO ESQ GAH ICK IDE LOQ LUR MID NAI ONO QUO SAZ SEQ UMU WAH XES ZHO

@@ -2,6 +2,13 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.45 · 25 Dec 2026: 26 new words from your videos, marked as not confirmed yet
+You recorded two videos, scrolling through another helper app's suggestions. Every word could be read: 396 different words, and none was scrolled past too fast. Board Solver already knew 370 of them.
+- **Added** the other 26: AMARONES, BROMELIA, DESTREAM, GRAMPSES, MATTERFUL, MEDRESES, MEISTERS, MESOSAUR, METRAZOL, MICROMESH, MINIMISER, MISNUMBER, MISRHYMED, MIXMASTER, PLEROMAS, REDGUMS, SCAMMERS, SCAMSTER, SEAMFREE, SEROMAS, SMOOGERS, SOMBRER, SOMBREST, STORMERS, SUPREMES and SURFMEN. I looked at each one in the video.
+- **Added** a "not confirmed yet" mark on moves that use one of them. Another app suggesting a word doesn't prove the game takes it. The details and the Smart pick card say the game may refuse it, and "was refused" stops it being suggested again on that device.
+- **Added** confirming: when one of these words is read clearly on a real board, the mark goes away and "Send new words" includes it, so it can be confirmed for everyone.
+- **Checked** in a browser: a new word is suggested, marked, explained, refused and confirmed as it should be. The moves on the 4 real boards I compared are the same as before.
+
 ## 0.44 · 25 Dec 2026: words players send are kept apart by where they came from
 You asked what happens when people send wrong words, by mistake or on purpose. Nothing a player sends goes into the list for everyone by itself. But the email called every word "learned from my boards", even ones typed in by hand, so you couldn't tell which had anything behind them.
 - **Changed** the email into two lists: "Read from a board", and "Added by hand, not checked". It asks for the game screenshot that shows each word. The "Report a problem" email keeps them apart too.

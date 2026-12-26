@@ -177,9 +177,9 @@ async function readBoard(file,quarters,dim){
  if(fit&&(!n||fit.n!==n||Math.abs(fit.x0-x0)>.35*p||Math.abs(fit.y0-y0)>.35*p)&&(!n||best.z.size<.9*sq.length)){n=fit.n;p=fit.p;x0=fit.x0;y0=fit.y0;lay=String(n);how='grid'}
  if(!n)throw new Error('No board found');
  // the letter in a box around (x,y). hs = how tall letters can be. Tries dark letters, then the white ones used for the last move
- const ink=(x,y,rx,ry,lo,hi)=>{const a=Math.max(0,Math.round(x-rx)),b=Math.max(0,Math.round(y-ry)),c=Math.min(W,Math.round(x+rx)),d=Math.min(H,Math.round(y+ry)),w=c-a,h=d-b;if(w<8||h<8)return null;
+ const ink=(x,y,rx,ry,lo,hi,dk)=>{const a=Math.max(0,Math.round(x-rx)),b=Math.max(0,Math.round(y-ry)),c=Math.min(W,Math.round(x+rx)),d=Math.min(H,Math.round(y+ry)),w=c-a,h=d-b;if(w<8||h<8)return null;
   const v=[];for(let j=b;j<d;j+=2)for(let i=a;i<c;i+=2)v.push(L[j*W+i]);const bg=median(v);let got=null;
-  for(const white of[0,1]){const m=new Uint8Array(w*h),cut=white?Math.max(205,(bg+255)/2):Math.min(95,(bg+35)/2);
+  for(const white of dk?[0]:[0,1]){const m=new Uint8Array(w*h),cut=white?Math.max(205,(bg+255)/2):Math.min(dk||95,(bg+35)/2);
    for(let j=0;j<h;j++)for(let i=0;i<w;i++){const q=(b+j)*W+a+i;m[j*w+i]=white?(Math.min(D[q*4],D[q*4+1],D[q*4+2])>cut?1:0):(L[q]<cut?1:0)}
    const k=comps(m,w,h,0,0,w,h),o=k.out.filter(z=>z.h>lo&&z.h<hi&&z.w<hi*1.15&&Math.abs(z.x+z.w/2+a-x)<.3*hi&&Math.abs(z.y+z.h/2+b-y)<.4*hi).sort((s,t)=>t.n-s.n)[0];if(!o)continue;
    const F=new Float32Array(w*h).fill(255);for(let i=0;i<w*h;i++)if(k.lab[i]===o.id)F[i]=0;const[ch,ds]=classifyD(norm(F,w,o,128));
@@ -265,7 +265,10 @@ async function readBoard(file,quarters,dim){
   const big=ya<H?comps(m,W,H,0,ya,W,H).out.filter(z=>z.h>lt&&z.h<ht&&z.w<ht&&[0,1,2,3,4,5,6].some(i=>Math.abs(slot(i)-z.x-z.w/2)<.03*wide)):[];
   let row=[];for(const s of big){const g=big.filter(z=>Math.abs(z.y+z.h/2-s.y-s.h/2)<.02*wide);if(g.length>row.length)row=g}
   if(row.length){const y=median(row.map(z=>z.y+z.h/2));
-   for(let i=0;i<7;i++){const x=slot(i),t=ink(x,y,.07*wide,.065*wide,lt,ht);if(t&&!t.white&&t.ds<42){const pv=pts(x,y,RQ*wide,t,1);const bg=badge(x,y,RQ*wide);rv.push(bg?(bg.v>STD[t.ch]&&bg.v<=50&&bg.dist<60?bg.v:pv&&pv.v===STD[t.ch]&&pv.dist<20?null:STD[t.ch]+1):null); /* a cream patch with no number in it, while the tile's own number clearly reads the usual value: a tile design with cream in it (like the ice-cream tiles), not a boosted letter */if(self.VDUMP!==undefined)bd.push(bg&&(self.VDUMP?bg.all:[bg.v,Math.round(bg.dist),Math.round(bg.gap)]));if(self.VDUMP!==undefined)rd.push(pv&&(self.VDUMP?pv.all:[pv.v,Math.round(pv.dist),Math.round(pv.gap),Math.round(pv.cream*100)]));rack+=t.ch;used+=1;continue}
+   for(let i=0;i<7;i++){const x=slot(i);let t=ink(x,y,.07*wide,.065*wide,lt,ht);
+    // no clear letter: on some tile designs (like the crystals) dark edges or the points touch the letter and spoil its shape. Look again at only the very dark parts, which is just the letter
+    if(!t||t.white||t.ds>=42)for(const dk of[70,52,38]){const u=ink(x,y,.07*wide,.065*wide,lt,ht,dk);if(u&&u.ds<36&&(!t||t.white||u.ds<t.ds))t=u}
+    if(t&&!t.white&&t.ds<42){const pv=pts(x,y,RQ*wide,t,1);const bg=badge(x,y,RQ*wide);rv.push(bg?(bg.v>STD[t.ch]&&bg.v<=50&&bg.dist<60?bg.v:pv&&pv.v===STD[t.ch]&&pv.dist<20?null:STD[t.ch]+1):null); /* a cream patch with no number in it, while the tile's own number clearly reads the usual value: a tile design with cream in it (like the ice-cream tiles), not a boosted letter */if(self.VDUMP!==undefined)bd.push(bg&&(self.VDUMP?bg.all:[bg.v,Math.round(bg.dist),Math.round(bg.gap)]));if(self.VDUMP!==undefined)rd.push(pv&&(self.VDUMP?pv.all:[pv.v,Math.round(pv.dist),Math.round(pv.gap),Math.round(pv.cream*100)]));rack+=t.ch;used+=1;continue}
     let s=0,k=0;for(let b=-8;b<=8;b+=2)for(let a=-8;a<=8;a+=2){const q=(Math.round(y+b*.004*wide)*W+Math.round(x+a*.004*wide))*4;k++;if(Math.max(D[q],D[q+1],D[q+2])-Math.min(D[q],D[q+1],D[q+2])>45)s++}
     if(s>.7*k){rack+='?';const bg=badge(x,y,RQ*wide);rv.push(bg?(bg.v>0&&bg.v<=50&&bg.dist<60?bg.v:1):null);if(self.VDUMP!==undefined)bd.push(bg&&(self.VDUMP?bg.all:[bg.v,Math.round(bg.dist),Math.round(bg.gap)]));if(self.VDUMP!==undefined)rd.push(null);used+=1}else used+=0}}}
  // a game has two blanks at most: keep the clearest

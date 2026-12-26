@@ -235,11 +235,13 @@ $('wbpan').onclick=e=>{const c=e.target.closest('button');if(!c||c.id==='wbadd')
  else if(a==='blank'){wbMark();b[wbAt]=b[wbAt]>='a'?b[wbAt].toUpperCase():b[wbAt].toLowerCase();wbPanel();wbSolve()}
  else if(a==='del'){wbMark();b[wbAt]='';wbSoft.delete(wbAt);wbPanel();wbSolve()}};
 $('wbwarn').onclick=e=>{const c=e.target.closest('button');if(!c)return;const ws=c.dataset.all?[...$('wbwarn').querySelectorAll('[data-w]')].map(x=>x.dataset.w):[c.dataset.w];WB.yes=wbList([...WB.yes,...ws].join(' '));WB.no=WB.no.filter(x=>!ws.includes(x));wbLists();wbGrow();wbSolve()};
-$('wbr').oninput=()=>{const v=$('wbr').value.toUpperCase().replace(/[^A-Z?]/g,'').slice(0,7);if(v!==$('wbr').value)$('wbr').value=v;WB.r=v;WB.ex=false;wbSolve()};
-$('wbundo').onclick=()=>{const h=wbHist.pop();if(!h)return;const[n,b,r,me,op,q,ice]=JSON.parse(h);WB.me=me;WB.op=op;wbScores();WB.n=n;WB.b[n]=b;WB.r=r;if(q)WB.q[n]=q;if(ice)WB.ice[n]=ice;$('wbr').value=r;wbClose();wbSolve()};
+// after a scan: while there are letters in the bag you always hold 7, so fewer means some weren't read
+let rkShort=0;const rkCheck=()=>{const n=WB.r.length,el=$('rkwarn');if(n>=7||!n)rkShort=0;const on=rkShort>0;el.hidden=!on;$('wbr').style.borderColor=on?'#e0533a':'';if(on)el.textContent=`I could only read ${n} of your 7 letters. Type in the missing ${7-n>1?`${7-n} letters`:'letter'} (use ? for a blank), or the moves will be wrong.`};
+$('wbr').oninput=()=>{const v=$('wbr').value.toUpperCase().replace(/[^A-Z?]/g,'').slice(0,7);if(v!==$('wbr').value)$('wbr').value=v;WB.r=v;WB.ex=false;rkCheck();wbSolve()};
+$('wbundo').onclick=()=>{const h=wbHist.pop();if(!h)return;const[n,b,r,me,op,q,ice]=JSON.parse(h);WB.me=me;WB.op=op;wbScores();WB.n=n;WB.b[n]=b;WB.r=r;if(q)WB.q[n]=q;if(ice)WB.ice[n]=ice;$('wbr').value=r;rkCheck();wbClose();wbSolve()};
 $('wbfix').onclick=()=>$('wbbon').onclick();
 $('wbbon').onclick=()=>{$('wbb').scrollIntoView({behavior:'smooth',block:'center'});wbPaint=wbPaint?null:{v:'DL'};wbAt=-1;wbTyped='';wbPanel();wbDraw()};
-$('wbclear').onclick=()=>{wbMark();wbSoft.clear();WB.me=WB.op=null;WB.ml=null;WB.goal=null;wbScores();WB.b[WB.n]=Array(WB.n*WB.n).fill('');WB.v[WB.n]={};WB.ice[WB.n]=[];WB.nw[WB.n]=[];WB.rt=[];WB.r='';$('wbr').value='';wbClose();wbSolve()};
+$('wbclear').onclick=()=>{wbMark();wbSoft.clear();WB.me=WB.op=null;WB.ml=null;WB.goal=null;wbScores();WB.b[WB.n]=Array(WB.n*WB.n).fill('');WB.v[WB.n]={};WB.ice[WB.n]=[];WB.nw[WB.n]=[];WB.rt=[];WB.r='';$('wbr').value='';rkCheck();wbClose();wbSolve()};
 const wbSize=n=>{if(WB.n===n)return;wbSoft.clear();WB.n=n;wbPaint=null;wbClose();wbSolve();$('wbb').scrollIntoView({behavior:'smooth',block:'center'})};
 $('wb15').onclick=()=>wbSize(15);$('wb11').onclick=()=>wbSize(11);
 const wbExample=()=>{wbSoft.clear();wbPaint=null;WB.ex=true;WB.me=WB.op=null;wbScores();const n=WB.n,b=Array(n*n).fill(''),m=(n-1)/2,w=(s,r,c,d)=>[...s].forEach((x,i)=>b[(r+(d?i:0))*n+c+(d?0:i)]=x);
@@ -287,8 +289,9 @@ async function scanBoard(f,ready){ // ready: the answer, if it's already being r
   if(wbT&&fresh.length&&fresh.length<9){WB.yes=wbList([...WB.yes,...fresh].join(' '));WB.seen=wbList([...WB.seen,...fresh].join(' '));wbLists();wbGrow();$('learnt').hidden=false;$('learnt').innerHTML=`<p>Learned from your board: <b>${fresh.join(', ')}</b>. To add ${fresh.length>1?'them':'it'} to the list for everyone, tap <b>Send new words</b> at the bottom of the page and attach this screenshot.</p><button class="chip">Forget ${fresh.length>1?'them':'it'}</button>`;
    $('learnt').querySelector('button').onclick=()=>{WB.yes=WB.yes.filter(w=>!fresh.includes(w));WB.seen=WB.seen.filter(w=>!fresh.includes(w));wbLists();wbGrow();$('learnt').hidden=true;wbSolve()}}
   wbSolve();
+  rkShort=o.rack&&o.rack.length<7&&wbUnseen(WB.b[WB.n],WB.r,WB.n,wbLadder()).length>7?1:0;rkCheck();
   const k=o.cells.filter(Boolean).length,bl=o.cells.filter(c=>c>='a').length;
-  say(`${odd}Read ${k?`${k} letters on the board`:'an empty board'}${bl?` (${bl} blank ${bl>1?'tiles':'tile'})`:''}${o.scores?`, the score (${o.scores[0]} to ${o.scores[1]})`:''} and ${o.rack?`your letters: ${o.rack}`:'no letters below it. Type yours in below'}.${o.scores?'':' The scores were hidden, maybe by a banner, so type them in below for the win chance.'}`);
+  say(`${odd}Read ${k?`${k} letters on the board`:'an empty board'}${bl?` (${bl} blank ${bl>1?'tiles':'tile'})`:''}${o.scores?`, the score (${o.scores[0]} to ${o.scores[1]})`:''} and ${o.rack?`${rkShort?`only ${o.rack.length} of your 7 letters`:'your letters'}: ${o.rack}`:'no letters below it. Type yours in below'}.${o.scores?'':' The scores were hidden, maybe by a banner, so type them in below for the win chance.'}`);
  }catch(e){if(my===scanNo)say('Couldn\'t find a board in that picture. Use a full screenshot that shows the whole board, with the coloured DL, TL, DW and TW squares. You can also type the words in below.')}
  finally{if(my===scanNo)$('drop').classList.remove('busy')}
 }

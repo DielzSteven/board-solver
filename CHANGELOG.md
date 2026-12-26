@@ -2,6 +2,11 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.48 · 26 Dec 2026: a warning when some of your letters weren't read
+On a new tile design, the crystals, the app read only 5 of your 7 letters (T K R ? W, without H and N) and said nothing. So it suggested WRICK for 33 when WORTH for 61 was there.
+- **Added** a red warning under "Your letters" when fewer than 7 were read while there are still letters in the bag: how many are missing, and to type them in. The scan message says it too. It goes away when all 7 are in.
+- **Next:** the reader itself. The crystals' dark edges and the points number touch the letters and spoil their shape. A fix is ready on the `rack-fix` branch: it reads all 7 letters on 28 of 28 copies of that screenshot in different sizes and sharpness (this version: 4 of 28), with no change on the 18 real screenshots compared so far. It goes in once it's been compared on all your screenshots.
+
 ## 0.47 · 25 Dec 2026: the newest screenshot sometimes didn't pop up when you came back
 - **Fixed** in the phone app: when you left the game, took a screenshot and came back, the popup sometimes didn't appear. Android can tell the app to look for a new screenshot a moment before the app's page counts as showing. The app then did nothing and didn't look again. Now it looks again as soon as the page is showing.
 - The simulated phones caught it: "pops up when you come back" failed once for 0.44 and once for 0.46, and passed when run again. It looked like chance, but it was this.

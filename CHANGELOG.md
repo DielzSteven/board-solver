@@ -2,6 +2,14 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.49 · 28 Dec 2026: reads the extra points from a Fire Tile
+On a Superscore board, a Mystery Tile gave a Fire Tile, which adds 5 points to three of your letters. The game shows the new value in a purple flame. Board Solver only knew the cream circle, so it kept the old values: VIAND came out as 116 points when it's worth 156.
+- **Fixed:** the number in the flame is now read, on both tile designs I have screenshots of. "Letters worth more than usual" lists them, so you can check them against your game.
+- If a letter is on fire but its number isn't clear, it counts as 5 more than usual, because that's what a Fire Tile adds.
+- **Added** 4 words read from that board after they were played: EMERG, HELIOPAUSE, PHYTIN and TBH.
+- **Checked:** the flames read correctly at four sizes on both designs (8 of 8). On 583 older screenshots, no letter value changed. The 8 test boards still give the right answers.
+- **Not seen yet:** the badge for a Powerful Tile, which adds 10 to one letter.
+
 ## 0.48 · 26 Dec 2026: a warning when some of your letters weren't read
 On a new tile design, the crystals, the app read only 5 of your 7 letters (T K R ? W, without H and N) and said nothing. So it suggested WRICK for 33 when WORTH for 61 was there.
 - **Added** a red warning under "Your letters" when fewer than 7 were read while there are still letters in the bag: how many are missing, and to type them in. The scan message says it too. It goes away when all 7 are in.

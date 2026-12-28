@@ -215,6 +215,16 @@ async function readBoard(file,quarters,dim){
   let out='',dist=0,gap=1e9;const all=[];for(const z of ds){const F=new Float32Array(bw*bh).fill(255);for(let i=0;i<bw*bh;i++)if(z.ids.includes(k.lab[i]))F[i]=0;const nz=norm(F,bw,z,128),rk=tileRank(nz,3);let ch=rk[0][0];if('689'.includes(ch)&&tallHole(nz))ch='0';out+=ch;dist=Math.max(dist,rk[0][1]);gap=Math.min(gap,rk.length>1?rk[1][1]-rk[0][1]:99);if(self.VDUMP)all.push({v:Array.from(nz.v,x=>Math.round(x*100)),a:nz.a})}
   if(self.VDUMP)all.push({dbg:{a,b,w,h,q,disc,parts:parts.slice(0,4).map(z=>[z.x,z.y,z.w,z.h,z.n]),ds:k.out.map(z=>[z.x,z.y,z.w,z.h])}});
   return{v:+out,dist,gap,all,cream:1}};
+ // a tile on fire (the Fire Tile bonus): white digits in a pink and purple flame, in the same corner as the cream circle
+ const flame=(x,y,q)=>{const a=Math.max(0,Math.round(x-.1*q)),b=Math.max(0,Math.round(y-.8*q)),c=Math.min(W,Math.round(x+.8*q)),d=Math.min(H,Math.round(y-.02*q)),w=c-a,h=d-b;if(w<8||h<8)return null;
+  const fm=new Uint8Array(w*h),wm=new Uint8Array(w*h);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=((b+j)*W+a+i)*4,r=D[k],g=D[k+1],u=D[k+2];if(r-g>50&&u-g>90&&u>165&&g<130)fm[j*w+i]=1;if(Math.min(r,g,u)>185)wm[j*w+i]=1}
+  // white shapes the size of a digit, with flame on nearly all of the ring around them. The smoke has no number in it
+  const k=comps(wm,w,h,0,0,w,h),pad=Math.max(2,Math.round(.03*q)),ds=k.out.filter(v=>{if(v.h<.1*q||v.h>.26*q||v.w>.2*q||v.n<.2*v.w*v.h)return false;let t=0,f=0;const x0=v.x-pad,x1=v.x+v.w+pad-1,y0=v.y-pad,y1=v.y+v.h+pad-1;
+   for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){if(j>y0&&j<y1&&i>x0&&i<x1)continue;t++;if(i>=0&&j>=0&&i<w&&j<h&&(fm[j*w+i]||wm[j*w+i]))f++}return f>.8*t}).sort((u,v)=>u.x-v.x).slice(0,2);if(!ds.length)return null;
+  let out='',dist=0;for(const t of ds){const F=new Float32Array(w*h).fill(255);for(let i=0;i<w*h;i++)if(k.lab[i]===t.id)F[i]=0;const nz=norm(F,w,t,128),rk=tileRank(nz,3);let ch=rk[0][0];if('689'.includes(ch)&&tallHole(nz))ch='0';out+=ch;dist=Math.max(dist,rk[0][1])}
+  return{v:+out,dist}};
+ // what a tile on fire is worth: the number if it reads clearly, or its usual points plus 5
+ const burn=(x,y,q,base)=>{const f=flame(x,y,q);if(self.VDUMP!==undefined&&f)(self.FLAMES=self.FLAMES||[]).push([base,f.v,Math.round(f.dist)]);return f?(f.v>=base+5&&f.v<=50&&f.dist<45?f.v:base+5):null};
  // how well the number matches a given value (lower is better)
  const fits=(pv,v)=>{const s=String(v);if(!pv||!pv.rks||pv.rks.length!==s.length)return 1e9;let d=0;for(let j=0;j<s.length;j++)d+=pv.rks[j][s[j]]??1e9;return d};
  // boosts seen so far add 1 point. So on the board, a tile is boosted if its number looks clearly more like that than its usual value
@@ -265,9 +275,9 @@ async function readBoard(file,quarters,dim){
   const big=ya<H?comps(m,W,H,0,ya,W,H).out.filter(z=>z.h>lt&&z.h<ht&&z.w<ht&&[0,1,2,3,4,5,6].some(i=>Math.abs(slot(i)-z.x-z.w/2)<.03*wide)):[];
   let row=[];for(const s of big){const g=big.filter(z=>Math.abs(z.y+z.h/2-s.y-s.h/2)<.02*wide);if(g.length>row.length)row=g}
   if(row.length){const y=median(row.map(z=>z.y+z.h/2));
-   for(let i=0;i<7;i++){const x=slot(i),t=ink(x,y,.07*wide,.065*wide,lt,ht);if(t&&!t.white&&t.ds<42){const pv=pts(x,y,RQ*wide,t,1);const bg=badge(x,y,RQ*wide);rv.push(bg?(bg.v>STD[t.ch]&&bg.v<=50&&bg.dist<60?bg.v:pv&&pv.v===STD[t.ch]&&pv.dist<20?null:STD[t.ch]+1):null); /* a cream patch with no number in it, while the tile's own number clearly reads the usual value: a tile design with cream in it (like the ice-cream tiles), not a boosted letter */if(self.VDUMP!==undefined)bd.push(bg&&(self.VDUMP?bg.all:[bg.v,Math.round(bg.dist),Math.round(bg.gap)]));if(self.VDUMP!==undefined)rd.push(pv&&(self.VDUMP?pv.all:[pv.v,Math.round(pv.dist),Math.round(pv.gap),Math.round(pv.cream*100)]));rack+=t.ch;used+=1;continue}
+   for(let i=0;i<7;i++){const x=slot(i),t=ink(x,y,.07*wide,.065*wide,lt,ht);if(t&&!t.white&&t.ds<42){const pv=pts(x,y,RQ*wide,t,1);const fv=burn(x,y,RQ*wide,STD[t.ch]),bg=fv?null:badge(x,y,RQ*wide);rv.push(fv?fv:bg?(bg.v>STD[t.ch]&&bg.v<=50&&bg.dist<60?bg.v:pv&&pv.v===STD[t.ch]&&pv.dist<20?null:STD[t.ch]+1):null); /* a cream patch with no number in it, while the tile's own number clearly reads the usual value: a tile design with cream in it (like the ice-cream tiles), not a boosted letter */if(self.VDUMP!==undefined)bd.push(bg&&(self.VDUMP?bg.all:[bg.v,Math.round(bg.dist),Math.round(bg.gap)]));if(self.VDUMP!==undefined)rd.push(pv&&(self.VDUMP?pv.all:[pv.v,Math.round(pv.dist),Math.round(pv.gap),Math.round(pv.cream*100)]));rack+=t.ch;used+=1;continue}
     let s=0,k=0;for(let b=-8;b<=8;b+=2)for(let a=-8;a<=8;a+=2){const q=(Math.round(y+b*.004*wide)*W+Math.round(x+a*.004*wide))*4;k++;if(Math.max(D[q],D[q+1],D[q+2])-Math.min(D[q],D[q+1],D[q+2])>45)s++}
-    if(s>.7*k){rack+='?';const bg=badge(x,y,RQ*wide);rv.push(bg?(bg.v>0&&bg.v<=50&&bg.dist<60?bg.v:1):null);if(self.VDUMP!==undefined)bd.push(bg&&(self.VDUMP?bg.all:[bg.v,Math.round(bg.dist),Math.round(bg.gap)]));if(self.VDUMP!==undefined)rd.push(null);used+=1}else used+=0}}}
+    if(s>.7*k){rack+='?';const fv=burn(x,y,RQ*wide,0),bg=fv?null:badge(x,y,RQ*wide);rv.push(fv?fv:bg?(bg.v>0&&bg.v<=50&&bg.dist<60?bg.v:1):null);if(self.VDUMP!==undefined)bd.push(bg&&(self.VDUMP?bg.all:[bg.v,Math.round(bg.dist),Math.round(bg.gap)]));if(self.VDUMP!==undefined)rd.push(null);used+=1}else used+=0}}}
  // a game has two blanks at most: keep the clearest
  blanks.sort((a,b)=>a[0]-b[0]).slice(0,Math.max(0,3-rack.split('?').length)).forEach(([,i])=>cells[i]=cells[i].toLowerCase());
  let scores=null;try{scores=readScores(L,W,H,Math.max(0,Math.round(y0-.6*p)))}catch(e){}

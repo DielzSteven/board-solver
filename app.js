@@ -42,8 +42,8 @@ const wbFromScan=o=>{wbSuper(o);const n=o.n;WB.lay[n]=o.lay==='S'?'S':n;const gr
  if(WB.ice[n].length)t+=`${WB.ice[n].length} frozen squares (shown in blue). `;
  if(odd11&&!WB.goal)t+='This looks like a Legendary Ladder board, but I couldn\'t read its target, so Smart pick plays to beat your opponent. ';
  if(unk)t+=`${unk} square${unk>1?'s have a colour':' has a colour'} I don't know yet, so check them with Fix squares under the board. `;return t};
-// 11 by 11 boards with QL or QW squares are Legendary Ladder, which has its own tile set (66). The pink ones are Solo Challenge (64)
-const wbLadder=()=>WB.n===11&&(!!WB.goal||WB.q[11].some(x=>x==='QL'||x==='QW'));
+// boards with QL or QW squares have their own tile set. 11 by 11: Legendary Ladder, 66 (the pink ones are Solo Challenge, 64). 15 by 15: Superscore, 95 instead of 104
+const wbOwnSet=()=>WB.n===11&&!!WB.goal||WB.n===15&&WB.lay[15]==='S'||WB.q[WB.n].some(x=>x==='QL'||x==='QW');
 const wbNeed=()=>WB.goal&&WB.me!==null?Math.max(0,WB.goal-WB.me):0;
 const wbNow=()=>wbMoves[wbSel].all[wbMoves[wbSel].at];
 const wbMark=()=>{WB.ex=false;wbHist.push(JSON.stringify([WB.n,WB.b[WB.n],WB.r,WB.me,WB.op,WB.q[WB.n],WB.ice[WB.n]]));if(wbHist.length>40)wbHist.shift()};
@@ -90,7 +90,7 @@ let smW=null,smId=0,smAsk=null,smR=null,smV=new Map(),smTimer=0,smEmpty=false;
 const smKey=m=>[m.w,m.d,m.r,m.c].join(),smOf=m=>smV.get(smKey(m));
 const smHere=ask=>{const id=smId;let t=performance.now();wbSmart(ask,wbT,async()=>{if(performance.now()-t>30){await new Promise(r=>setTimeout(r));t=performance.now()}return id!==smId},p=>smTell({id,p})).then(r=>smTell({id,r}))};
 function smStart(ms){smId++;smR=null;smAsk=null;smV=new Map();smDraw();if(!WB.r||WB.ex&&!ms.length){if(smW)smW.postMessage({id:smId});return}
- smAsk={n:WB.n,b:WB.b[WB.n],bon:WB.q[WB.n],rack:WB.r,left:WB.ml,pts:wbPts(),ice:WB.ice[WB.n],moves:ms.slice(0,200),level:LEVEL,lead:WB.me!==null&&WB.op!==null?WB.me-WB.op:null,lad:wbLadder(),need:wbNeed()};smDraw(0);if(smW)smW.postMessage({id:smId,ask:smAsk});else smHere(smAsk)}
+ smAsk={n:WB.n,b:WB.b[WB.n],bon:WB.q[WB.n],rack:WB.r,left:WB.ml,pts:wbPts(),ice:WB.ice[WB.n],moves:ms.slice(0,200),level:LEVEL,lead:WB.me!==null&&WB.op!==null?WB.me-WB.op:null,lad:wbOwnSet(),need:wbNeed()};smDraw(0);if(smW)smW.postMessage({id:smId,ask:smAsk});else smHere(smAsk)}
 let smTouched=false; // once you've tapped a move yourself, it isn't changed under you
 const smTell=d=>{if(d.id!==smId)return;if(d.p!==undefined)return smDraw(d.p);smR=d.r;smAsk=null;if(smR){const have=new Set(wbAll.map(smKey)),add=smR.list.filter(x=>!x.m.swap&&!have.has(smKey(x.m))).map(x=>x.m);if(add.length){wbAll=[...wbAll,...add].sort((a,b)=>b.score-a.score);if(WB.by!=='value'){const on=wbSel>=0&&wbMoves[wbSel]&&wbNow();wbGroup();if(on)wbOpen(on)}}}smV=new Map(smR?smR.list.filter(x=>!x.m.swap).map(x=>[smKey(x.m),x]):[]);
  // put the list in the new order, but keep the move that's open on the board
@@ -105,6 +105,13 @@ function wbMystery(m,k,at){const last=+WB.ml===1,later=last?'':` Or it boosts yo
 const smSq=h=>`the ${h.kind} at row ${Math.floor(h.i/WB.n)+1}, column ${h.i%WB.n+1}`;
 const smMy=m=>!m.swap&&m.put.some(p=>WB.q[WB.n][p[0]]==='MY');
 const pct=w=>w>.99?'over 99%':w<.01?'under 1%':'about '+Math.round(w*100)+'%';
+// why the pick beats the top scorer: a Mystery Tile, your next turn or their answer, the biggest reason first, leaving out differences too small to matter.
+// And whether it matters at all when you're far ahead
+function smBecause(a,z){const R=Math.round,mine=a.next-z.next,theirs=z.reply-a.reply,w=z.m.w,
+ // what the Mystery Tiles it lands on are worth on average, over any the top scorer lands on
+ my=(a.ev||0)-(z.ev||0),
+ why=[[my,`Its Mystery Tile (?) should add about ${R(my)} on average.`],[mine,`Your next turn averages ${R(a.next)} points after it, against ${R(z.next)} after ${w}.`],[theirs,`Their best answer averages ${R(a.reply)} points, against ${R(z.reply)} after ${w}.`]].sort((p,q)=>q[0]-p[0]);
+ return why.filter(([d],i)=>d>=(i?4:1.5)).slice(0,2).map(([,t])=>' '+t).join('')+(a.win!==null&&Math.min(a.win,z.win)>=.985?` You're far enough ahead to win with either, so ${w} is fine too.`:'')}
 function smDraw(p){const el=$('smart');el.hidden=p===undefined&&!smR;$('sort').hidden=!wbMoves.length;if(p!==undefined){el.disabled=true;el.innerHTML=`<small>Smart pick</small><span>Looking ahead… ${Math.round(p*100)}%</span>`;return}if(!smR)return;
  let odds;const a=smR.list[0],m=a.m,top=wbAll[0],z=top&&smOf(top),R=Math.round;odds=(a.win===null?'':` Against an equally strong player, you'd win ${pct(a.win)} of the time.`)+(smR.pre?` Only ${smR.pre.inbag} ${smR.pre.inbag===1?'letter is':'letters are'} left in the bag, so every look-ahead played the game out to the end${smR.pre.every?`, trying ${smR.pre.tried>=smR.pre.every?'all':smR.pre.tried+' of the'} ${smR.pre.every} ways your opponent's letters and the last draw could turn out`:''}.`:'');el.disabled=!!m.swap;
  if(m.swap){el.innerHTML=`<small>Smart pick</small><b>Swap ${m.swap.join(' ')}</b><span>${top?`Scoring nothing this turn looks better than ${top.w} for ${top.score}, because of the letters you'd keep${a.left.length?`: ${a.left.join(' ')}`:''}.`:a.left.length?`There's no move to play. Keep ${a.left.join(' ')} and swap the rest.`:`There's no move to play, so swap them all.`}${odds}</span>`;return}
@@ -116,7 +123,7 @@ function smDraw(p){const el=$('smart');el.hidden=p===undefined&&!smR;$('sort').h
  // your last move in an event game: nothing comes after it, so it's simply the most points
  if(+WB.ml===1&&!m.swap){const me=WB.me!==null?WB.me+m.score:null;el.innerHTML=`<small>Smart pick</small><b>${m.w}</b><em>${m.score}${smMy(m)?'+':''} points</em><span>It's your last move, so nothing comes after it: the most points is the best move.${smMy(m)?` It lands on a Mystery Tile (?), so ${m.score} is the least it can score, and on average it's worth the most.`:WB.goal&&me!==null&&WB.me<WB.goal?me>=WB.goal?` That takes you to ${me}, past the target of ${WB.goal}.`:` That takes you to ${me}, ${WB.goal-me} short of the target.`:me!==null&&WB.op!==null?` That ends the game ${me} to ${WB.op}${me>WB.op?', a win':me<WB.op?'. No word scores enough to win':', a tie'}.`:''}</span>`;return}
  el.innerHTML=`<small>Smart pick</small><b>${m.w}</b><em>${m.score}${smMy(m)?'+':''} points</em><span>${same?`It scores the most, and nothing else looks clearly better when the game is played forward.${smR.endgame?'':` Their best answer averages ${R(a.reply)} points.`}`
-  :gain>0?`${top.score>m.score?`${top.score-m.score} fewer points than ${top.w} now`:'The same points as the top move'}, but worth about ${gain} more ${smR.endgame?'by the end of the game':'once you look ahead'}.${smR.endgame||R(z.reply-a.reply)<=1?'':a.takes&&a.takes.length?` It takes ${smSq(a.takes[0])}, where they could score about ${R(a.takes[0].avg)}.`:z.opens&&(!a.opens||a.opens.i!==z.opens.i)?` ${top.w} would leave ${smSq(z.opens)} open: their best answer used it ${pct(z.opens.share)} of the time.`:''}${smR.endgame?'':R(z.reply-a.reply)>1?` Their best answer averages ${R(a.reply)} points, not ${R(z.reply)}.`:R(a.next-z.next)>1?` Your next turn averages ${R(a.next)} points, not ${R(z.next)}.`:''}`
+  :gain>0?`${top.score>m.score?`${top.score-m.score} fewer points than ${top.w} now`:'The same points as the top move'}, but worth about ${gain} more ${smR.endgame?'by the end of the game':'once you look ahead'}.${smR.endgame||R(z.reply-a.reply)<=1||a.next-z.next>z.reply-a.reply?'':a.takes&&a.takes.length?` It takes ${smSq(a.takes[0])}, where they could score about ${R(a.takes[0].avg)}.`:z.opens&&(!a.opens||a.opens.i!==z.opens.i)?` ${top.w} would leave ${smSq(z.opens)} open: their best answer used it ${pct(z.opens.share)} of the time.`:''}${smR.endgame?'':smBecause(a,z)}`
   :`It gives you the best chance of winning from this score, though ${top.w} is worth as much or more in points.`}${fin||odds}${smMy(m)?` It lands on a Mystery Tile (?), so ${m.score} is the least it can score.`:''}</span>`}
 $('sort').onclick=e=>{smTouched=true;const c=e.target.closest('[data-by]');if(!c||c.dataset.by===WB.by)return;WB.by=c.dataset.by;wbSave();wbGroup();wbSel=wbMoves.length?0:-1;wbClose();wbDraw();wbOut()};
 function wbSolve(){
@@ -129,13 +136,13 @@ function wbSolve(){
   if(!ms||run!==wbRun)return;wbAll=ms;smEmpty=!ms.length;wbGroup();wbSel=ms.length?0:-1;wbN=8;
   $('wbst').textContent=ms.length?`${ms[0].score} points is the highest score`:'No moves with these letters.';wbOut();wbDraw();smStart(ms)},250);
 }
-function wbTiles(){const el=$('wbleft'),b=WB.b[WB.n].filter(Boolean),left={...wbBagOf(WB.n,wbLadder())};if(!b.length&&!WB.r){el.hidden=true;return}
+function wbTiles(){const el=$('wbleft'),b=WB.b[WB.n].filter(Boolean),left={...wbBagOf(WB.n,wbOwnSet())};if(!b.length&&!WB.r){el.hidden=true;return}
  for(const c of b)left[c>='a'?'?':c]--;for(const c of WB.r)left[c]--;const over=Object.keys(left).filter(c=>left[c]<0),n=Object.values(left).reduce((s,v)=>s+Math.max(0,v),0);el.hidden=false;
  el.innerHTML=`<h2>${over.length?'Check the letters':n&&n<=7?'Your opponent holds':'Letters still to come'}</h2><p>${over.length?`There are more of these than the game has: ${over.map(c=>c==='?'?'blank':c).join(', ')}. One may be a blank tile or typed wrong.`:n?n<=7?'These are the only letters you can\'t see.':`${n} letters are in the bag or with your opponent.`:'Every letter has been played or is yours.'}</p>${n&&!over.length?`<div class="set">${Object.keys(left).filter(c=>left[c]>0).map(c=>`<span>${c==='?'?'Blank':c}${left[c]>1?` <small>× ${left[c]}</small>`:''}</span>`).join('')}</div>`:''}`}
 // Swap check: tap the letters you'd swap to see your chances of a better word next turn
 let swSel=[],swKey='',swRes=null,swRank=null,swId=0,swProg=null,swTimer=0;
 function swPanel(){const el=$('wbswap');if(!WB.r||!wbT||WB.ex){el.hidden=true;return}
- const b=WB.b[WB.n],room=wbUnseen(b,WB.r,WB.n,wbLadder()).length-7;
+ const b=WB.b[WB.n],room=wbUnseen(b,WB.r,WB.n,wbOwnSet()).length-7;
  if(room<1){el.hidden=true;return}
  const key=WB.n+WB.r+b.join(',')+WB.q[WB.n].join(',');if(key!==swKey){swKey=key;swSel=[];swRes=null;swRank=null;swId++}
  el.hidden=false;swDraw()}
@@ -157,7 +164,7 @@ function swDraw(){const el=$('wbswap'),r=[...WB.r],R=Math.round;
  else if(swRank&&swRank.length)h+=`<p>No swap tried yet.</p>`;
  el.innerHTML=h}
 function swRun(out){const id=++swId;swProg=0;swDraw();let t=performance.now();
- const ask={n:WB.n,b:WB.b[WB.n],bon:WB.q[WB.n],rack:WB.r,out,pts:wbPts(),lad:wbLadder(),limit:out?2200:1800};
+ const ask={n:WB.n,b:WB.b[WB.n],bon:WB.q[WB.n],rack:WB.r,out,pts:wbPts(),lad:wbOwnSet(),limit:out?2200:1800};
  wbSwapCheck(ask,wbT,async()=>{if(performance.now()-t>30){await new Promise(r=>setTimeout(r));t=performance.now()}return id!==swId},p=>{if(id===swId){swProg=p;swDraw()}}).then(res=>{if(id!==swId||!res)return;swProg=null;
   if(!out){swRank=res.rank||[];const top=swRank[0];if(!top){swRes=null;swDraw();return}
    // select the best swap's letters in the rack, then look at it properly
@@ -289,7 +296,7 @@ async function scanBoard(f,ready){ // ready: the answer, if it's already being r
   if(wbT&&fresh.length&&fresh.length<9){WB.yes=wbList([...WB.yes,...fresh].join(' '));WB.seen=wbList([...WB.seen,...fresh].join(' '));wbLists();wbGrow();$('learnt').hidden=false;$('learnt').innerHTML=`<p>Learned from your board: <b>${fresh.join(', ')}</b>. To add ${fresh.length>1?'them':'it'} to the list for everyone, tap <b>Send new words</b> at the bottom of the page and attach this screenshot.</p><button class="chip">Forget ${fresh.length>1?'them':'it'}</button>`;
    $('learnt').querySelector('button').onclick=()=>{WB.yes=WB.yes.filter(w=>!fresh.includes(w));WB.seen=WB.seen.filter(w=>!fresh.includes(w));wbLists();wbGrow();$('learnt').hidden=true;wbSolve()}}
   wbSolve();
-  rkShort=o.rack&&o.rack.length<7&&wbUnseen(WB.b[WB.n],WB.r,WB.n,wbLadder()).length>7?1:0;rkCheck();
+  rkShort=o.rack&&o.rack.length<7&&wbUnseen(WB.b[WB.n],WB.r,WB.n,wbOwnSet()).length>7?1:0;rkCheck();
   const k=o.cells.filter(Boolean).length,bl=o.cells.filter(c=>c>='a').length;
   say(`${odd}Read ${k?`${k} letters on the board`:'an empty board'}${bl?` (${bl} blank ${bl>1?'tiles':'tile'})`:''}${o.scores?`, the score (${o.scores[0]} to ${o.scores[1]})`:''} and ${o.rack?`${rkShort?`only ${o.rack.length} of your 7 letters`:'your letters'}: ${o.rack}`:'no letters below it. Type yours in below'}.${o.scores?'':' The scores were hidden, maybe by a banner, so type them in below for the win chance.'}`);
  }catch(e){if(my===scanNo)say('Couldn\'t find a board in that picture. Use a full screenshot that shows the whole board, with the coloured DL, TL, DW and TW squares. You can also type the words in below.')}

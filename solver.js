@@ -170,7 +170,11 @@ YER YEZ ZES ZHOS ZINE ZOOT EMERG HELIOPAUSE PHYTIN TBH`.split(/\s+/);
 // the 11 by 11 game (Solo Challenge) has 64 tiles: from the game's own Tile Bag at the start of a game, plus the board and rack
 const WBBAG11={A:5,B:2,C:2,D:2,E:7,F:2,G:2,H:2,I:4,J:1,K:2,L:2,M:2,N:2,O:4,P:2,Q:1,R:2,S:4,T:2,U:2,V:2,W:2,X:1,Y:2,Z:1,'?':2},
  // Legendary Ladder (11 by 11 with QL squares) has 66: the same with 2 more blanks. From its Tile Bag during a game, plus the board and rack
- WBLADDER={...WBBAG11,'?':4},wbBagOf=(n,lad)=>n===11?lad?WBLADDER:WBBAG11:WBBAG;
+ WBLADDER={...WBBAG11,'?':4},
+ // Superscore (15 by 15 with QW and QL squares) has 95, not 104. From its Tile Bag near the end of a game, plus the board and rack. 15 other Superscore boards also add up to 95
+ WBSUPER={A:7,B:2,C:3,D:4,E:12,F:2,G:3,H:4,I:7,J:1,K:1,L:3,M:2,N:4,O:7,P:2,Q:1,R:5,S:4,T:6,U:4,V:2,W:2,X:1,Y:3,Z:1,'?':2},
+ // lad: the game has its own set: Legendary Ladder on 11 by 11, Superscore on 15 by 15
+ wbBagOf=(n,lad)=>n===11?lad?WBLADDER:WBBAG11:lad?WBSUPER:WBBAG;
 const WBBAG={A:9,B:2,C:2,D:5,E:13,F:2,G:3,H:4,I:8,J:1,K:1,L:4,M:2,N:5,O:8,P:2,Q:1,R:6,S:5,T:7,U:4,V:2,W:2,X:1,Y:2,Z:1,'?':2};
 const wbWorth=r=>{let s=0;for(const c of r)s+=WBV[c]||0;return s};
 // the letters you can't see: in the bag or with the other player
@@ -208,7 +212,7 @@ function wbHot(n,b,bon,T,pts,unseen,cold,R=16){
  return{avg,R,hot:[...at.values()].filter(e=>e.n/R>=.25&&e.sum/e.n>avg*.95).sort((x,y)=>y.n*y.sum-x.n*x.sum).slice(0,3).map(e=>({i:e.i,kind:e.kind,share:e.n/R,avg:e.sum/e.n}))}}
 // the pre-endgame starts when this many letters or fewer are left in the bag
 const WBPRE=10;
-// lad: a Legendary Ladder game. need: the points still to go to its target. Until you're there only your own points matter, so what they score isn't counted against a move
+// lad: a game with its own tile set (Legendary Ladder or Superscore). need: the points still to go to its target. Until you're there only your own points matter, so what they score isn't counted against a move
 async function wbSmart({n,b,bon,rack,moves,level=1,lead=null,limit=5000,pts=null,ice=null,left=null,lad=false,need=0},T,rest,tell){
  if(!rack)return null;
  const cold=ice&&ice.length?new Uint8Array(n*n):null;if(cold)ice.forEach(i=>cold[i]=1); // frozen squares: only you can play there for now

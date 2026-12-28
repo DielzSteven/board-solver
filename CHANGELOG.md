@@ -2,6 +2,13 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.50 · 28 Dec 2026: the right letters for Superscore, and clearer reasons
+Superscore games have 95 tiles. The app counted 104, the number in a normal game, so near the end it said 27 letters were left when there were 16.
+- **Fixed:** Superscore boards now use their own tile set. It comes from a game's Tile Bag plus the board and rack, and 15 other Superscore boards add up to 95 as well. "Letters still to come", Smart pick, the swap check and the missing-letters warning all use it. Normal games stay at 104, Solo Challenge at 64 and Legendary Ladder at 66.
+- **Changed:** when Smart pick isn't the highest score, the card now gives the biggest reason first: your next turn, their best answer, or the Mystery Tile it lands on. It used to name a small difference in their answer even when your next turn was the real reason.
+- **Added:** when you're far enough ahead to win with either move, the card says so.
+- **Checked** on 18 boards. The highest-scoring moves are the same on all of them. Smart pick changed on one, a Superscore board, from an 88-point move to a 100-point one.
+
 ## 0.49 · 28 Dec 2026: reads the extra points from a Fire Tile
 On a Superscore board, a Mystery Tile gave a Fire Tile, which adds 5 points to three of your letters. The game shows the new value in a purple flame. Board Solver only knew the cream circle, so it kept the old values: VIAND came out as 116 points when it's worth 156.
 - **Fixed:** the number in the flame is now read, on both tile designs I have screenshots of. "Letters worth more than usual" lists them, so you can check them against your game.

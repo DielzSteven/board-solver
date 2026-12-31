@@ -2,6 +2,13 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.52 · 31 Dec 2026: green when a move wins the game, red when it loses
+Once the bag is empty the app plays every move out to the end, but you had to read through the text to find out whether you'd win.
+- **Added** a colour label with the final margin: green "Win by 7", red "Lose by 11", grey for a tie. It's on the Smart pick card, on the quick buttons under the board and on each move in the list, so you can see at a glance which words win. The label says win or lose in words too, for anyone who can't tell red from green.
+- The win and lose parts inside the longer text are highlighted the same way. None of the text was taken out.
+- The labels need both scores filled in. They only show when the bag is empty, because before that the result isn't known yet.
+- **Checked** on 8 made-up end games: all 240 moves had the right colour, in dark and light mode.
+
 ## 0.51 · 31 Dec 2026: new words on your boards go straight into the dictionary
 You're the only one using the app for now, so there's no need to send words in to be checked.
 - **Changed:** when a board you scan has a word the list doesn't know, the message now says "Added to your dictionary", and it counts straight away. It no longer asks you to send the word. "Take it out" is there in case a letter was misread.

@@ -293,7 +293,7 @@ async function scanBoard(f,ready){ // ready: the answer, if it's already being r
   if(wbT)for(const w of wbClear())if(WBMAYBE.includes(w)&&!WB.yes.includes(w)&&!WB.no.includes(w))fresh.push(w);
   // a word added earlier that shows up clearly on a scanned board now has a board behind it
   if(wbT&&fresh.length<9){const on=wbClear(),had=WB.yes.filter(w=>on.has(w)&&!WB.seen.includes(w));if(had.length){WB.seen=wbList([...WB.seen,...had].join(' '));wbLists();wbSave()}}
-  if(wbT&&fresh.length&&fresh.length<9){WB.yes=wbList([...WB.yes,...fresh].join(' '));WB.seen=wbList([...WB.seen,...fresh].join(' '));wbLists();wbGrow();$('learnt').hidden=false;$('learnt').innerHTML=`<p>Learned from your board: <b>${fresh.join(', ')}</b>. To add ${fresh.length>1?'them':'it'} to the list for everyone, tap <b>Send new words</b> at the bottom of the page and attach this screenshot.</p><button class="chip">Forget ${fresh.length>1?'them':'it'}</button>`;
+  if(wbT&&fresh.length&&fresh.length<9){WB.yes=wbList([...WB.yes,...fresh].join(' '));WB.seen=wbList([...WB.seen,...fresh].join(' '));wbLists();wbGrow();$('learnt').hidden=false;$('learnt').innerHTML=`<p>Added to your dictionary: <b>${fresh.join(', ')}</b></p><button class="chip">Take ${fresh.length>1?'them':'it'} out</button>`;
    $('learnt').querySelector('button').onclick=()=>{WB.yes=WB.yes.filter(w=>!fresh.includes(w));WB.seen=WB.seen.filter(w=>!fresh.includes(w));wbLists();wbGrow();$('learnt').hidden=true;wbSolve()}}
   wbSolve();
   rkShort=o.rack&&o.rack.length<7&&wbUnseen(WB.b[WB.n],WB.r,WB.n,wbOwnSet()).length>7?1:0;rkCheck();

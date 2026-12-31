@@ -2,6 +2,13 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.51 · 31 Dec 2026: new words on your boards go straight into the dictionary
+You're the only one using the app for now, so there's no need to send words in to be checked.
+- **Changed:** when a board you scan has a word the list doesn't know, the message now says "Added to your dictionary", and it counts straight away. It no longer asks you to send the word. "Take it out" is there in case a letter was misread.
+- A word with a letter the app couldn't read clearly is still outlined in red with an Add button. If 9 or more words look new at once, none go in by themselves, because that usually means the board was misread.
+- **Added** 4 words from your boards to the built-in list, so every copy of the app has them: ZEDA, CREDS, BELLINGS and COMPAS.
+- WORDS.md says this is how it works for now. The stricter rules start when the app is shared.
+
 ## 0.50 · 28 Dec 2026: the right letters for Superscore, and clearer reasons
 Superscore games have 95 tiles. The app counted 104, the number in a normal game, so near the end it said 27 letters were left when there were 16.
 - **Fixed:** Superscore boards now use their own tile set. It comes from a game's Tile Bag plus the board and rack, and 15 other Superscore boards add up to 95 as well. "Letters still to come", Smart pick, the swap check and the missing-letters warning all use it. Normal games stay at 104, Solo Challenge at 64 and Legendary Ladder at 66.

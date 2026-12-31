@@ -2,6 +2,8 @@
 
 The game keeps its full list private, so Board Solver's list has gaps. Players can send words with **Send new words**. Some will be wrong, by mistake or on purpose, so these are the rules.
 
+**For now (from 31 Dec 2026):** only the owner uses the app, and it hasn't been shared. So every new word on the owner's own boards goes straight in: on the phone when the board is scanned, and into `WBPLUS` when a screenshot is looked at here. Letters are still checked for misreads. The rules below start when the app is shared with other players.
+
 1. **Nothing is added automatically.** A word a player adds counts only on that player's device. The button only sends an email.
 2. **An email is not proof.** Anyone can change its text, including the part that says a word was read from a board.
 3. **The proof is a screenshot of a real game with the word on the board**, after it was played. The game only keeps words it accepts. Look at the word on the picture before adding it: check for misread letters, and that it isn't a move still being placed.

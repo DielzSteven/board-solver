@@ -26,3 +26,4 @@ Words added from boards are in `WBPLUS` in `solver.js`.
 
 | Word | Why |
 |---|---|
+| HOWF, HOWFS | The game turned HOWF down in a Letter dice game, 1 Jan 2027. HOWFS is its plural |

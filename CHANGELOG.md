@@ -2,6 +2,9 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.53 · 1 Jan 2027: HOWF is out
+- **Removed** HOWF and HOWFS from the list for everyone. The game turned HOWF down in a Letter dice game. It's noted in WORDS.md.
+
 ## 0.52 · 31 Dec 2026: green when a move wins the game, red when it loses
 Once the bag is empty the app plays every move out to the end, but you had to read through the text to find out whether you'd win.
 - **Added** a colour label with the final margin: green "Win by 7", red "Lose by 11", grey for a tie. It's on the Smart pick card, on the quick buttons under the board and on each move in the list, so you can see at a glance which words win. The label says win or lose in words too, for anyone who can't tell red from green.

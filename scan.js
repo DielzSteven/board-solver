@@ -237,10 +237,11 @@ async function readBoard(file,quarters,dim){
   const t=ink(x,y,.5*p,.5*p,.42*p,.72*p);
   if(!t||t.ds>42){cells.push('');if(t)soft.push(cells.length-1);continue} // a bonus label or the start square
   // the points in the top corner, compared with how dark (or white) the letter is. Nothing there means it's a blank tile
-  const v=[],dk=[],w=t.w2;for(let j=Math.max(0,Math.round(y-.425*p));j<=y-.255*p;j++)for(let i=Math.round(x+.2*p);i<=x+.4*p&&i<W;i++)v.push(L[j*W+i]);
+  const v=[],dk=[],w=t.w2;let red=0;for(let j=Math.max(0,Math.round(y-.425*p));j<=y-.255*p;j++)for(let i=Math.round(x+.2*p);i<=x+.4*p&&i<W;i++){const q=j*W+i;v.push(L[q]);if(Math.max(Math.abs(D[q*4]-245),Math.abs(D[q*4+1]-83),Math.abs(D[q*4+2]-34))<14)red++}
   for(let j=0;j<t.h;j++)for(let i=0;i<t.w;i++)if(t.k.lab[(t.o.y+j)*w+t.o.x+i]===t.o.id)dk.push(L[(t.y+j)*W+t.x+i]);
   v.sort((a,b)=>a-b);const bg=v[v.length>>1],k=Math.max(2,Math.round(v.length*.06)),num=(bg-v[t.white?v.length-k:k])/(bg-median(dk));
-  if(num<.3)blanks.push([num,cells.length]);
+  // the last move's score sits in an orange bubble (245, 83, 34 once the browser has applied the picture's colour profile) that can hide the number. Then there's no telling, and few tiles are blanks
+  if(num<.3&&red<.1*v.length)blanks.push([num,cells.length]);
   const pv=pts(x,y,p,t);// a letter worth more than usual (a boost in some games). Its points only go up, and stay a sure read, so plain tiles never change
   vals[cells.length]=boosted(pv,t.ch);
   if(t.ds>=GOOD)soft.push(cells.length);bon[cells.length]='';cells.push(t.ch)}
@@ -277,8 +278,10 @@ async function readBoard(file,quarters,dim){
    for(let i=0;i<7;i++){const x=slot(i),t=ink(x,y,.07*wide,.065*wide,lt,ht);if(t&&!t.white&&t.ds<42){const pv=pts(x,y,RQ*wide,t,1);const fv=burn(x,y,RQ*wide,STD[t.ch]),bg=fv?null:badge(x,y,RQ*wide);rv.push(fv?fv:bg?(bg.v>STD[t.ch]&&bg.v<=50&&bg.dist<60?bg.v:pv&&pv.v===STD[t.ch]&&pv.dist<20?null:STD[t.ch]+1):null); /* a cream patch with no number in it, while the tile's own number clearly reads the usual value: a tile design with cream in it (like the ice-cream tiles), not a boosted letter */rack+=t.ch;used+=1;continue}
     let s=0,k=0;for(let b=-8;b<=8;b+=2)for(let a=-8;a<=8;a+=2){const q=(Math.round(y+b*.004*wide)*W+Math.round(x+a*.004*wide))*4;k++;if(Math.max(D[q],D[q+1],D[q+2])-Math.min(D[q],D[q+1],D[q+2])>45)s++}
     if(s>.7*k){rack+='?';const fv=burn(x,y,RQ*wide,0),bg=fv?null:badge(x,y,RQ*wide);rv.push(fv?fv:bg?(bg.v>0&&bg.v<=50&&bg.dist<60?bg.v:1):null);used+=1}else used+=0}}}
- // a game has two blanks at most: keep the clearest
- blanks.sort((a,b)=>a[0]-b[0]).slice(0,Math.max(0,3-rack.split('?').length)).forEach(([,i])=>cells[i]=cells[i].toLowerCase());
+ // how many blanks the game has: 4 on Legendary Ladder, 3 on Superscore, otherwise 2 (the same as the tile sets in solver.js).
+ // The clearest ones on the board are kept, after any on your rack
+ const quad=bon.some(k=>k==='QL'||k==='QW'),most=n===11?quad||bar&&bar.includes('#')?4:2:quad||lay==='S'?3:2,held=rack.split('?').length-1;
+ blanks.sort((a,b)=>a[0]-b[0]).slice(0,Math.max(0,most-held)).forEach(([,i])=>cells[i]=cells[i].toLowerCase());
  let scores=null;try{scores=readScores(L,W,H,Math.max(0,Math.round(y0-.6*p)))}catch(e){}
  // a gap between your letters means some of them are on the board but not played yet
  const placed=/10+1/.test(used);

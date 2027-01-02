@@ -204,8 +204,8 @@ FAV FAVS FIDDLINGS OFFA BANC VOGS GAUCHERS ATRETIC YEETS ONCET CATRIGGED BEGEM J
 const WBBAG11={A:5,B:2,C:2,D:2,E:7,F:2,G:2,H:2,I:4,J:1,K:2,L:2,M:2,N:2,O:4,P:2,Q:1,R:2,S:4,T:2,U:2,V:2,W:2,X:1,Y:2,Z:1,'?':2},
  // Legendary Ladder (11 by 11 with QL squares) has 66: the same with 2 more blanks. From its Tile Bag during a game, plus the board and rack
  WBLADDER={...WBBAG11,'?':4},
- // Superscore (15 by 15 with QW and QL squares) has 95, not 104. From its Tile Bag near the end of a game, plus the board and rack. 15 other Superscore boards also add up to 95
- WBSUPER={A:7,B:2,C:3,D:4,E:12,F:2,G:3,H:4,I:7,J:1,K:1,L:3,M:2,N:4,O:7,P:2,Q:1,R:5,S:4,T:6,U:4,V:2,W:2,X:1,Y:3,Z:1,'?':2},
+ // Superscore (15 by 15 with QW and QL squares) has 95, not 104. On 13 boards, the most ever seen of each tile adds up to exactly these 95
+ WBSUPER={A:7,B:2,C:3,D:4,E:11,F:2,G:3,H:4,I:7,J:1,K:1,L:3,M:2,N:4,O:7,P:2,Q:1,R:5,S:4,T:6,U:4,V:2,W:2,X:1,Y:3,Z:1,'?':3},
  // lad: the game has its own set: Legendary Ladder on 11 by 11, Superscore on 15 by 15
  wbBagOf=(n,lad)=>n===11?lad?WBLADDER:WBBAG11:lad?WBSUPER:WBBAG;
 const WBBAG={A:9,B:2,C:2,D:5,E:13,F:2,G:3,H:4,I:8,J:1,K:1,L:4,M:2,N:5,O:8,P:2,Q:1,R:6,S:5,T:7,U:4,V:2,W:2,X:1,Y:2,Z:1,'?':2};

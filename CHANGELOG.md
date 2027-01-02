@@ -2,6 +2,15 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.66 · 2 Jan 2027: blanks are counted right
+The scan kept at most 2 blanks on any board, but some games have more.
+- **Fixed:** Legendary Ladder boards can now have 4 blanks. On one Ladder screenshot with 2 blanks on the rack, a blank L on the board was taken for an ordinary L.
+- **Fixed:** Superscore has 3 blanks and 11 E's. The app had 2 blanks and 12 E's, because the count it came from had taken a blank for an E. On 13 Superscore boards, the most ever seen of each tile adds up to exactly 95, the whole set. Nine of those boards have 3 blanks.
+- **Fixed:** the orange bubble with the last move's score can cover a tile's points, and the scan took that tile for a blank. On 30 of 447 boards an ordinary tile counted as 0 points because of it. A tile whose points are covered now counts as an ordinary letter. If it really is a blank, tap it and choose Blank tile.
+- "Letters still to come" is right on these boards now. On one Superscore board it used to say there were too many D's. Now it says your opponent holds C, O and O.
+- **Checked** on 447 screenshots: blanks changed on 40 boards, each changed tile was looked at, and no letter, rack or target changed. On 5 of those boards the best move scores 1 point more than the app said.
+- **Not solved:** on a darkened screen the bubble has a different colour, so it isn't recognised there.
+
 ## 0.65 · 2 Jan 2027: 57 more words
 - **Added** to the built-in list, so every copy of the app has them: ATRETIC, BANC, BARFIS, BEGEM, CATRIGGED, CAURI, CHEUGY, CHICALOTE, COLBY, COLBYS, DATINGS, DEP, DEVI, DIVULSED, DOMA, ERUVS, EXOME, FAM, FAV, FAVS, FIDDLINGS, FUBAR, GACH, GALED, GAUCHERS, GITCH, GORDITA, GOY, HORSIE, HOTLINERS, HOUSIEST, JARGONY, JIAOS, LOR, LOTTER, LUN, MES, MEWSES, OFFA, ONCET, PERC, RAVIER, REKNOT, SHAMBLY, SHHH, TEC, TRACHL, UNBURY, UNTRACKS, VAX, VOGS, VOLKS, WAGYU, WELP, YEET, YEETS, ZAIDA.
 - **Checked** that the solver finds all 57 as moves.

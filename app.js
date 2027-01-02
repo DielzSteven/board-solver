@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let CL=[],RL=[],XL=[],wbHold=/[?&]shared\b/.test(location.search); // opened by a shared screenshot: wait for it instead of solving the last board
+let CL=[],RL=[],XL=[],wbHold=/[?&]shared\b/.test(location.search)&&self===top; // opened by a shared screenshot: wait for it instead of solving the last board
 const LEVEL=3; // how hard Smart pick thinks
 const WBKINDS=['','DL','TL','DW','TW','QL','QW','CT','MY']; // CT gives no bonus itself; ? (MY) is a Mystery Tile, which gives a surprise bonus
 const wbList=t=>[...new Set(String(t||'').toUpperCase().split(/[^A-Z]+/).filter(w=>w.length>1&&w.length<16))];
@@ -333,26 +333,31 @@ const fromShot=async(f,r)=>{scrollTo(0,0);if(await scanBoard(f,r))$('wbb').scrol
 if(window.BoardApp)SHOTS.start({q:WBQ,solve:fromShot});
 // ---- on its own web address: installs like an app, works offline, and takes a screenshot shared from the game ----
 // The Android app does all of that itself, so none of this may run there, whatever address it loads from
-else if('serviceWorker'in navigator&&/(^localhost|\.github\.io)$/.test(location.hostname)){
- const link=(rel,href)=>{const l=document.createElement('link');l.rel=rel;l.href=href;document.head.appendChild(l)},app=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
- link('manifest','manifest.webmanifest');link('apple-touch-icon','icons/apple-180.png');navigator.serviceWorker.register('sw.js').catch(()=>{});
- let ask=null;const tell=(t,b)=>{$('link').hidden=false;$('linkt').innerHTML=t;$('linkb').hidden=!b};
- if(ios)tell(app?'After a screenshot, tap its preview, then Share and Copy. Come back here and tap Paste screenshot.':'<b>Add it to your phone.</b> Tap your browser\'s Share button, then Add to Home Screen.',false);
- else if(app&&/Android/.test(navigator.userAgent))tell('<b>Quickest way:</b> after a screenshot, tap Send (or Share) under its preview, then Board Solver. It solves straight away, with no list to pick from.',false);
- // Chrome only offers its one-tap install after you've used the page for a bit (a tap and about 30 seconds), so say where the menu item is until then
- else if(/Android/.test(navigator.userAgent))tell('<b>Install it on your phone.</b> Tap ⋮ at the top right of Chrome, then <b>Add to home screen</b>, then <b>Install</b>. It updates itself, the same as this page.',false);
- addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;tell('<b>Install it on your phone.</b> It updates itself, and you can share a screenshot straight to Board Solver so it reads the board at once.',true)});
- addEventListener('appinstalled',()=>tell('<b>Installed.</b> After a screenshot, tap Send (or Share) under its preview, then Board Solver.',false));
- $('linkb').onclick=async()=>{if(!ask)return;const a=ask;ask=null;$('linkb').hidden=true;a.prompt();if((await a.userChoice).outcome!=='accepted')tell('<b>Install it later</b> from Chrome\'s ⋮ menu: <b>Add to home screen</b>, then <b>Install</b>.',false)};
+// A copy shown inside another page, like the one in Claude, can't be installed or paste pictures, so it's left out there too
+else if(self===top){
+ // sw.js only loads on a secure site that has it, so installing works on any address and is never offered where it can't
+ if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').then(installable,()=>{});
+ function installable(){
+  const link=(rel,href)=>{const l=document.createElement('link');l.rel=rel;l.href=href;document.head.appendChild(l)},app=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+  link('manifest','manifest.webmanifest');link('apple-touch-icon','icons/apple-180.png');
+  let ask=null;const tell=(t,b)=>{$('link').hidden=false;$('linkt').innerHTML=t;$('linkb').hidden=!b};
+  if(ios)tell(app?'After a screenshot, tap its preview, then Share and Copy. Come back here and tap Paste screenshot.':'<b>Add it to your phone.</b> Tap your browser\'s Share button, then Add to Home Screen.',false);
+  else if(app&&/Android/.test(navigator.userAgent))tell('<b>Quickest way:</b> after a screenshot, tap Send (or Share) under its preview, then Board Solver. It solves straight away, with no list to pick from.',false);
+  // Chrome only offers its one-tap install after you've used the page for a bit (a tap and about 30 seconds), so say where the menu item is until then
+  else if(/Android/.test(navigator.userAgent))tell('<b>Install it on your phone.</b> Tap ⋮ at the top right of Chrome, then <b>Add to home screen</b>, then <b>Install</b>. It updates itself, the same as this page.',false);
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;tell('<b>Install it on your phone.</b> It updates itself, and you can share a screenshot straight to Board Solver so it reads the board at once.',true)});
+  addEventListener('appinstalled',()=>tell('<b>Installed.</b> After a screenshot, tap Send (or Share) under its preview, then Board Solver.',false));
+  $('linkb').onclick=async()=>{if(!ask)return;const a=ask;ask=null;$('linkb').hidden=true;a.prompt();if((await a.userChoice).outcome!=='accepted')tell('<b>Install it later</b> from Chrome\'s ⋮ menu: <b>Add to home screen</b>, then <b>Install</b>.',false)};
+  // it opens from the copy on this device, then checks for a newer version
+  navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='updated')$('upd').hidden=false});$('upd').onclick=()=>location.reload();
+  setTimeout(()=>{const c=navigator.serviceWorker.controller;if(c)c.postMessage('check')},2500);
+ }
  // copy a screenshot, then one tap here
  if(navigator.clipboard&&navigator.clipboard.read){$('paste').hidden=false;$('paste').onclick=async()=>{try{for(const it of await navigator.clipboard.read()){const t=it.types.find(x=>/^image\//.test(x));if(t)return scanBoard(await it.getType(t))}$('scst').textContent='There\'s no picture to paste. Copy your screenshot first.'}catch(e){$('scst').textContent='Your phone didn\'t allow pasting. Choose the screenshot instead.'}}}
  // a screenshot shared from the game is read at once
  const shared=async()=>{const c=await caches.open('board-solver'),k=new URL('shared-screenshot',location.href.split(/[?#]/)[0]).href,r=await c.match(k);if(!r)return;await c.delete(k);await fromShot(await r.blob())},wasShared=/[?&]shared\b/.test(location.search);
  if(wasShared){history.replaceState(null,'',location.pathname);shared().catch(()=>{}).finally(()=>{if(wbHold){wbHold=false;if(!wbAll.length)wbSolve()}})}
  SHOTS.start({q:WBQ,shared:wasShared,solve:fromShot});
- // it opens from the copy on this device, then checks for a newer version
- navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='updated')$('upd').hidden=false});$('upd').onclick=()=>location.reload();
- setTimeout(()=>{const c=navigator.serviceWorker.controller;if(c)c.postMessage('check')},2500);
 }
 // Report a problem / Suggest an improvement: each opens an email, with the details that help fix it filled in
 const FEEDBACK='wordwise.fb@gmail.com';

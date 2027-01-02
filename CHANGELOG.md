@@ -2,6 +2,11 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.67 · 2 Jan 2027: installing works on any address
+- **Fixed:** installing, working offline and taking a shared screenshot, and the Paste button, only worked on a github.io address. On your own domain they would have been missing, with no message. Now the page asks for its offline file (sw.js) and sets these up if it loads.
+- The copy on Claude still leaves these out, because a page shown inside another page can't be installed.
+- **Checked** in Chrome on a made-up domain, on localhost, inside a frame and on a copy without sw.js. On the made-up domain it can be installed, opens offline and reads a shared screenshot. Before, none of those worked there.
+
 ## 0.66 · 2 Jan 2027: blanks are counted right
 The scan kept at most 2 blanks on any board, but some games have more.
 - **Fixed:** Legendary Ladder boards can now have 4 blanks. On one Ladder screenshot with 2 blanks on the rack, a blank L on the board was taken for an ordinary L.

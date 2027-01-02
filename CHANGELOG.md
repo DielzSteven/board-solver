@@ -2,6 +2,12 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.70 · 2 Jan 2027: code that's easier to change
+Nothing changes in what the app does.
+- The letter and number shapes moved out of scan.js into their own file, shapes.js, one shape per line. scan.js goes from 139 KB to 60 KB, and adding a shape is now a one-line change.
+- The code is laid out with Prettier, one step per line. Before, whole functions sat on single lines, so a small change was hard to spot. That commit has layout only, and .git-blame-ignore-revs keeps it out of GitHub's blame view.
+- **Checked:** before and after the layout change, all five files are the same program with the same comments. All 373 shapes are identical. The reader gave the same answers on 98 pictures and the solver on the 8 test boards, at the same speed. Updating an installed app works, and so does scanning offline.
+
 ## 0.69 · 2 Jan 2027: a proper card when the link is shared
 - **Added** a description for search engines, and a title, text and logo for the card that shows when the link is pasted in a chat or a post. The two web addresses in it are written out in full, so they need changing if the site moves.
 - The page's styles are all in its head now. They were spread over 6 places in the body, which browsers allow but HTML doesn't.

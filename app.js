@@ -786,6 +786,7 @@
   const swName = t => (t[0] === '?' ? 'blank' : t[0]) + (t.length > 1 ? `(${t.slice(1)})` : '');
   let swSel = [],
     swKey = '',
+    swT = null, // the word list the result was worked out with
     swRes = null,
     swRank = null,
     swId = 0,
@@ -803,10 +804,11 @@
       el.hidden = true;
       return;
     } // on your last move there's no next turn to swap for
-    const key =
-      WB.n + WB.r + b.join(',') + WB.q[WB.n].join(',') + WB.ml + JSON.stringify([WB.rt, WB.v[WB.n]]);
-    if (key !== swKey) {
+    // everything swRun hands over. A result stays up only while all of it is the same. Scores aren't used, so changing one keeps it
+    const key = JSON.stringify([WB.n, b, WB.q[WB.n], WB.r, wbPts(), wbOwnSet(), WB.ml]);
+    if (key !== swKey || swT !== wbT) {
       swKey = key;
+      swT = wbT;
       swSel = [];
       swRes = null;
       swRank = null;

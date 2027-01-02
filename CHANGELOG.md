@@ -2,6 +2,11 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.75 · 2 Jan 2027: the swap check starts again when your words change
+- **Fixed:** if you said a word was refused, or added one to your list, "Thinking of swapping?" kept its old numbers on the screen. It could go on saying a swap "beats UNIVERSE" after you'd said UNIVERSE was refused. It now clears, and your next tap uses the new word list.
+- It also clears if the tile set changes, as when a Ladder target is read. Changing only a score keeps the result, because scores aren't part of it.
+- **Checked** with two real boards with boosted letters. The result clears when boosts on the rack or the board arrive with a scan, and again on Undo. 0.73 kept the old numbers in all 4 cases, and 0.74 already cleared them.
+
 ## 0.74 · 2 Jan 2027: swapping the letter you tapped
 - **Fixed:** with two of the same letter and one of them boosted, such as an E worth 15 and a plain E, tapping the boosted one in "Thinking of swapping?" worked out swapping the plain one. The numbers looked as if you'd kept the good E. On a test board, the average next turn went from 82 to 36 points for that swap.
 - **Fixed:** "Pick the best letters to swap" could cross out the boosted letter when its numbers were for swapping the plain one. It now crosses out the one it means, which is always the copy worth less.

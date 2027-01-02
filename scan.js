@@ -194,11 +194,11 @@ async function readBoard(file,quarters,dim){
   let cream=0;if(isRack)for(let j=b;j<d;j++)for(let i=a;i<c;i++){const q=(j*W+i)*4,r=D[q],g=D[q+1],u=D[q+2];if(r>225&&g>195&&u>100&&u<215&&r-u>35)cream++}cream/=w*h;
   const k=comps(m,w,h,0,0,w,h),lx=t.x,ly=t.y,lw=t.w,lh=t.h;
   const ds=k.out.filter(z=>z.h>.09*q&&z.h<.24*q&&z.w<.2*q&&z.n>.12*z.w*z.h&&!(a+z.x<lx+lw&&a+z.x+z.w>lx&&b+z.y<ly+lh&&b+z.y+z.h>ly)).sort((u,v)=>u.x-v.x);
-  const none={v:null,sure:false,dist:1e9,gap:0,all:[],cream};if(!ds.length)return none;const hh=median(ds.map(z=>z.h)),yy=median(ds.map(z=>z.y+z.h/2));
-  const row=ds.filter(z=>Math.abs(z.h-hh)<.3*hh&&Math.abs(z.y+z.h/2-yy)<.3*hh).slice(-2);if(!row.length)return none;let out='',dist=0,gap=1e9,all=[],rks=[];
-  for(const z of row){const F=new Float32Array(w*h).fill(255);for(let i=0;i<w*h;i++)if(k.lab[i]===z.id)F[i]=0;const nz=norm(F,w,z,128),rk=tileRank(nz,isRack?2:t.white?1:0);rks.push(Object.fromEntries(rk));out+=rk[0][0];dist=Math.max(dist,rk[0][1]);gap=Math.min(gap,rk[1][1]-rk[0][1]);if(self.VDUMP)all.push({v:Array.from(nz.v,x=>Math.round(x*100)),a:nz.a,w:t.white?1:0})}
+  const none={v:null,sure:false,dist:1e9,gap:0,cream};if(!ds.length)return none;const hh=median(ds.map(z=>z.h)),yy=median(ds.map(z=>z.y+z.h/2));
+  const row=ds.filter(z=>Math.abs(z.h-hh)<.3*hh&&Math.abs(z.y+z.h/2-yy)<.3*hh).slice(-2);if(!row.length)return none;let out='',dist=0,gap=1e9;const rks=[];
+  for(const z of row){const F=new Float32Array(w*h).fill(255);for(let i=0;i<w*h;i++)if(k.lab[i]===z.id)F[i]=0;const nz=norm(F,w,z,128),rk=tileRank(nz,isRack?2:t.white?1:0);rks.push(Object.fromEntries(rk));out+=rk[0][0];dist=Math.max(dist,rk[0][1]);gap=Math.min(gap,rk[1][1]-rk[0][1]);}
   // sure: every digit looks like one digit and not another (checked on 5,600 real tile numbers)
-  return{v:+out,sure:dist<20&&gap>10,dist,gap,all,cream,rks}};
+  return{v:+out,sure:dist<20&&gap>10,dist,gap,cream,rks}};
  // the points in the cream circle of a boosted rack tile: find the circle, then the dark digits inside it
  const badge=(x,y,q)=>{const a=Math.max(0,Math.round(x-.1*q)),b=Math.max(0,Math.round(y-.66*q)),c=Math.min(W,Math.round(x+.78*q)),d=Math.min(H,Math.round(y-.1*q)),w=c-a,h=d-b;if(w<8||h<8)return null;
   const cm=new Uint8Array(w*h);let n=0;for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=((b+j)*W+a+i)*4,r=D[k],g=D[k+1],u=D[k+2];if(r>225&&g>195&&u>100&&u<215&&r-u>35){cm[j*w+i]=1;n++}}
@@ -212,9 +212,8 @@ async function readBoard(file,quarters,dim){
   const oy=disc.y-by,pc=k.out.filter(z=>z.n>.004*disc.w*disc.h&&z.y+z.h/2>oy+.12*disc.h&&z.y+z.h/2<oy+.88*disc.h&&z.x+z.w/2>ox+.1*disc.w&&z.x+z.w/2<ox+.9*disc.w&&z.y>=oy-1&&z.y+z.h<=oy+disc.h+1).sort((u,v)=>u.y-v.y),grp=[];for(const z of pc){const g=grp.find(g=>Math.min(g.x+g.w,z.x+z.w)-Math.max(g.x,z.x)>.5*Math.min(g.w,z.w)&&z.y-(g.y+g.h)<.12*disc.h);
    if(g){const x1=Math.min(g.x,z.x),y1=Math.min(g.y,z.y);g.w=Math.max(g.x+g.w,z.x+z.w)-x1;g.h=Math.max(g.y+g.h,z.y+z.h)-y1;g.x=x1;g.y=y1;g.ids.push(z.id)}else grp.push({x:z.x,y:z.y,w:z.w,h:z.h,ids:[z.id]})}
   const ds=grp.filter(z=>z.h>.35*disc.h&&z.h<.95*disc.h&&z.w<.8*disc.w&&z.x+z.w/2>ox+.1*disc.w&&z.x+z.w/2<ox+.9*disc.w).sort((u,v)=>u.x-v.x).slice(-2);if(!ds.length)return{v:null,cream:1};
-  let out='',dist=0,gap=1e9;const all=[];for(const z of ds){const F=new Float32Array(bw*bh).fill(255);for(let i=0;i<bw*bh;i++)if(z.ids.includes(k.lab[i]))F[i]=0;const nz=norm(F,bw,z,128),rk=tileRank(nz,3);let ch=rk[0][0];if('689'.includes(ch)&&tallHole(nz))ch='0';out+=ch;dist=Math.max(dist,rk[0][1]);gap=Math.min(gap,rk.length>1?rk[1][1]-rk[0][1]:99);if(self.VDUMP)all.push({v:Array.from(nz.v,x=>Math.round(x*100)),a:nz.a})}
-  if(self.VDUMP)all.push({dbg:{a,b,w,h,q,disc,parts:parts.slice(0,4).map(z=>[z.x,z.y,z.w,z.h,z.n]),ds:k.out.map(z=>[z.x,z.y,z.w,z.h])}});
-  return{v:+out,dist,gap,all,cream:1}};
+  let out='',dist=0,gap=1e9;for(const z of ds){const F=new Float32Array(bw*bh).fill(255);for(let i=0;i<bw*bh;i++)if(z.ids.includes(k.lab[i]))F[i]=0;const nz=norm(F,bw,z,128),rk=tileRank(nz,3);let ch=rk[0][0];if('689'.includes(ch)&&tallHole(nz))ch='0';out+=ch;dist=Math.max(dist,rk[0][1]);gap=Math.min(gap,rk.length>1?rk[1][1]-rk[0][1]:99);}
+  return{v:+out,dist,gap,cream:1}};
  // a tile on fire (the Fire Tile bonus): white digits in a pink and purple flame, in the same corner as the cream circle
  const flame=(x,y,q)=>{const a=Math.max(0,Math.round(x-.1*q)),b=Math.max(0,Math.round(y-.8*q)),c=Math.min(W,Math.round(x+.8*q)),d=Math.min(H,Math.round(y-.02*q)),w=c-a,h=d-b;if(w<8||h<8)return null;
   const fm=new Uint8Array(w*h),wm=new Uint8Array(w*h);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=((b+j)*W+a+i)*4,r=D[k],g=D[k+1],u=D[k+2];if(r-g>50&&u-g>90&&u>165&&g<130)fm[j*w+i]=1;if(Math.min(r,g,u)>185)wm[j*w+i]=1}
@@ -224,12 +223,12 @@ async function readBoard(file,quarters,dim){
   let out='',dist=0;for(const t of ds){const F=new Float32Array(w*h).fill(255);for(let i=0;i<w*h;i++)if(k.lab[i]===t.id)F[i]=0;const nz=norm(F,w,t,128),rk=tileRank(nz,3);let ch=rk[0][0];if('689'.includes(ch)&&tallHole(nz))ch='0';out+=ch;dist=Math.max(dist,rk[0][1])}
   return{v:+out,dist}};
  // what a tile on fire is worth: the number if it reads clearly, or its usual points plus 5
- const burn=(x,y,q,base)=>{const f=flame(x,y,q);if(self.VDUMP!==undefined&&f)(self.FLAMES=self.FLAMES||[]).push([base,f.v,Math.round(f.dist)]);return f?(f.v>=base+5&&f.v<=50&&f.dist<45?f.v:base+5):null};
+ const burn=(x,y,q,base)=>{const f=flame(x,y,q);return f?(f.v>=base+5&&f.v<=50&&f.dist<45?f.v:base+5):null};
  // how well the number matches a given value (lower is better)
  const fits=(pv,v)=>{const s=String(v);if(!pv||!pv.rks||pv.rks.length!==s.length)return 1e9;let d=0;for(let j=0;j<s.length;j++)d+=pv.rks[j][s[j]]??1e9;return d};
  // boosts seen so far add 1 point. So on the board, a tile is boosted if its number looks clearly more like that than its usual value
  const boosted=(pv,c)=>{if(!pv||pv.v===null)return null;const s=STD[c],up=fits(pv,s+1),no=fits(pv,s);if(up<no-BM&&up<22*String(s+1).length)return s+1;return pv.sure&&pv.gap>15&&pv.v>s+1&&pv.v<=50?pv.v:null};
- const cells=[],soft=[],blanks=[],vals=[],vd=[],bon=[],mc=[];
+ const cells=[],soft=[],blanks=[],vals=[],bon=[],mc=[];
  for(let r=0;r<n;r++)for(let c=0;c<n;c++){const x=x0+c*p,y=y0+r*p,e=.34*p,px=[[],[],[]];let tot=0;
   for(let j=Math.round(y-e);j<=y+e;j+=2)for(let i=Math.round(x-e);i<=x+e;i+=2){const q=j*W+i;if(q<0||q>=N||i<0||i>=W)continue;tot++;for(let z=0;z<3;z++)px[z].push(D[q*4+z])}
   const m=px.map(median);let flat=0;for(let i=0;i<tot;i++)if(Math.abs(px[0][i]-m[0])+Math.abs(px[1][i]-m[1])+Math.abs(px[2][i]-m[2])<30)flat++;
@@ -243,7 +242,7 @@ async function readBoard(file,quarters,dim){
   v.sort((a,b)=>a-b);const bg=v[v.length>>1],k=Math.max(2,Math.round(v.length*.06)),num=(bg-v[t.white?v.length-k:k])/(bg-median(dk));
   if(num<.3)blanks.push([num,cells.length]);
   const pv=pts(x,y,p,t);// a letter worth more than usual (a boost in some games). Its points only go up, and stay a sure read, so plain tiles never change
-  vals[cells.length]=boosted(pv,t.ch);if(self.VDUMP!==undefined)vd[cells.length]=pv&&[pv.v,Math.round(pv.dist),Math.round(pv.gap),Math.round(fits(pv,STD[t.ch])),Math.round(fits(pv,STD[t.ch]+1))];if(self.VDUMP)vd[cells.length]=pv&&pv.all;
+  vals[cells.length]=boosted(pv,t.ch);
   if(t.ds>=GOOD)soft.push(cells.length);bon[cells.length]='';cells.push(t.ch)}
  if(bon[(n*n-1)/2]==='?')bon[(n*n-1)/2]=''; // the purple start square
  const ice=underLayers(n,cells,bon,mc);
@@ -265,19 +264,19 @@ async function readBoard(file,quarters,dim){
    for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=((b+j)*W+a+i)*4;m[j*w+i]=Math.min(D[k],D[k+1],D[k+2])>205?1:0}
    const k=comps(m,w,h,0,0,w,h),cs=k.out.filter(z=>z.h>.02*q&&z.h<.05*q&&z.w<.05*q&&Math.abs(z.y+z.h/2-(yc-b))<.012*q).sort((u,z)=>u.x-z.x);if(cs.length<3)return null;
    const row=[cs[0]];for(const z of cs.slice(1)){const l=row[row.length-1];if(z.x-(l.x+l.w)<.6*cs[0].h)row.push(z);else break}
-   return row.map(z=>{const F=new Float32Array(w*h).fill(255);for(let i=0;i<w*h;i++)if(k.lab[i]===z.id)F[i]=0;const nz=norm(F,w,z,128);if(self.VDUMP)(self.BARV=self.BARV||[]).push({v:Array.from(nz.v,x=>Math.round(x*100)),a:nz.a});const[ch,dd]=digitOf(nz,barDigits());return lean(z,k.lab,w)?'#':dd>45?'?':ch}).join('')};
+   return row.map(z=>{const F=new Float32Array(w*h).fill(255);for(let i=0;i<w*h;i++)if(k.lab[i]===z.id)F[i]=0;const nz=norm(F,w,z,128);const[ch,dd]=digitOf(nz,barDigits());return lean(z,k.lab,w)?'#':dd>45?'?':ch}).join('')};
   // the / leans: its ink is further right at the top than at the bottom
   const lean=(z,lab,w)=>{let t=0,tn=0,u=0,un=0;for(let j=0;j<z.h;j++)for(let i=0;i<z.w;i++)if(lab[(z.y+j)*w+z.x+i]===z.id){if(j<z.h/3){t+=i;tn++}else if(j>2*z.h/3){u+=i;un++}}return tn&&un&&t/tn-u/un>.3*z.w};
   for(let yc=top-.01*q;yc>top-.27*q&&yc>.04*q;yc-=.006*q){const n=at(Math.round(yc));if(n){bar=goal(Math.round(yc));return n}}return null})();
  // your letters: a row of big tiles under the board, seven places across the same width
- const wide=n*p,left=x0-.5*p,slot=i=>left+(.0577+.1474*i)*wide,lt=.052*wide,ht=.095*wide;let rack='',used='';const rv=[],rd=[],bd=[]; // used: which of the 7 places hold a tile, as 1s and 0s
+ const wide=n*p,left=x0-.5*p,slot=i=>left+(.0577+.1474*i)*wide,lt=.052*wide,ht=.095*wide;let rack='',used='';const rv=[]; // used: which of the 7 places hold a tile, as 1s and 0s
  {const m=new Uint8Array(N),ya=Math.round(y0+(n-.3)*p);for(let i=ya*W;i<N;i++)m[i]=L[i]<62?1:0;
   const big=ya<H?comps(m,W,H,0,ya,W,H).out.filter(z=>z.h>lt&&z.h<ht&&z.w<ht&&[0,1,2,3,4,5,6].some(i=>Math.abs(slot(i)-z.x-z.w/2)<.03*wide)):[];
   let row=[];for(const s of big){const g=big.filter(z=>Math.abs(z.y+z.h/2-s.y-s.h/2)<.02*wide);if(g.length>row.length)row=g}
   if(row.length){const y=median(row.map(z=>z.y+z.h/2));
-   for(let i=0;i<7;i++){const x=slot(i),t=ink(x,y,.07*wide,.065*wide,lt,ht);if(t&&!t.white&&t.ds<42){const pv=pts(x,y,RQ*wide,t,1);const fv=burn(x,y,RQ*wide,STD[t.ch]),bg=fv?null:badge(x,y,RQ*wide);rv.push(fv?fv:bg?(bg.v>STD[t.ch]&&bg.v<=50&&bg.dist<60?bg.v:pv&&pv.v===STD[t.ch]&&pv.dist<20?null:STD[t.ch]+1):null); /* a cream patch with no number in it, while the tile's own number clearly reads the usual value: a tile design with cream in it (like the ice-cream tiles), not a boosted letter */if(self.VDUMP!==undefined)bd.push(bg&&(self.VDUMP?bg.all:[bg.v,Math.round(bg.dist),Math.round(bg.gap)]));if(self.VDUMP!==undefined)rd.push(pv&&(self.VDUMP?pv.all:[pv.v,Math.round(pv.dist),Math.round(pv.gap),Math.round(pv.cream*100)]));rack+=t.ch;used+=1;continue}
+   for(let i=0;i<7;i++){const x=slot(i),t=ink(x,y,.07*wide,.065*wide,lt,ht);if(t&&!t.white&&t.ds<42){const pv=pts(x,y,RQ*wide,t,1);const fv=burn(x,y,RQ*wide,STD[t.ch]),bg=fv?null:badge(x,y,RQ*wide);rv.push(fv?fv:bg?(bg.v>STD[t.ch]&&bg.v<=50&&bg.dist<60?bg.v:pv&&pv.v===STD[t.ch]&&pv.dist<20?null:STD[t.ch]+1):null); /* a cream patch with no number in it, while the tile's own number clearly reads the usual value: a tile design with cream in it (like the ice-cream tiles), not a boosted letter */rack+=t.ch;used+=1;continue}
     let s=0,k=0;for(let b=-8;b<=8;b+=2)for(let a=-8;a<=8;a+=2){const q=(Math.round(y+b*.004*wide)*W+Math.round(x+a*.004*wide))*4;k++;if(Math.max(D[q],D[q+1],D[q+2])-Math.min(D[q],D[q+1],D[q+2])>45)s++}
-    if(s>.7*k){rack+='?';const fv=burn(x,y,RQ*wide,0),bg=fv?null:badge(x,y,RQ*wide);rv.push(fv?fv:bg?(bg.v>0&&bg.v<=50&&bg.dist<60?bg.v:1):null);if(self.VDUMP!==undefined)bd.push(bg&&(self.VDUMP?bg.all:[bg.v,Math.round(bg.dist),Math.round(bg.gap)]));if(self.VDUMP!==undefined)rd.push(null);used+=1}else used+=0}}}
+    if(s>.7*k){rack+='?';const fv=burn(x,y,RQ*wide,0),bg=fv?null:badge(x,y,RQ*wide);rv.push(fv?fv:bg?(bg.v>0&&bg.v<=50&&bg.dist<60?bg.v:1):null);used+=1}else used+=0}}}
  // a game has two blanks at most: keep the clearest
  blanks.sort((a,b)=>a[0]-b[0]).slice(0,Math.max(0,3-rack.split('?').length)).forEach(([,i])=>cells[i]=cells[i].toLowerCase());
  let scores=null;try{scores=readScores(L,W,H,Math.max(0,Math.round(y0-.6*p)))}catch(e){}
@@ -285,10 +284,10 @@ async function readBoard(file,quarters,dim){
  const placed=/10+1/.test(used);
  // the board runs off the sides of the picture when it's zoomed in
  const zoomed=x0-.5*p<-.02*W||x0+(n-.5)*p>1.02*W;
- return{n,cells,rack,soft,scores,placed,used,zoomed,vals,rv,bon,ice,lay,how,barv:self.VDUMP?self.BARV:undefined,target:(()=>{if(!bar)return null;const me=scores&&String(scores[0]);let t=null;
+ return{n,cells,rack,soft,scores,placed,used,zoomed,vals,rv,bon,ice,lay,how,target:(()=>{if(!bar)return null;const me=scores&&String(scores[0]);let t=null;
   // trusted only when the number before the / reads as your score: that checks the thin digits were read right
-  if(me&&bar.startsWith(me+'#'))t=bar.slice(me.length+1);if(self.VDUMP)self.BARR=bar;
-  return t&&/^\d{2,4}$/.test(t)?+t:null})(),bar,moves:moves&&moves<=(n===11?5:lay==='S'?10:20)?moves:null,vd,rd,bd,mc:self.VDUMP!==undefined?mc.map(m=>m&&m.map(Math.round)):undefined,geo:[x0/W,y0/W,p/W]};
+  if(me&&bar.startsWith(me+'#'))t=bar.slice(me.length+1);
+  return t&&/^\d{2,4}$/.test(t)?+t:null})(),bar,moves:moves&&moves<=(n===11?5:lay==='S'?10:20)?moves:null,geo:[x0/W,y0/W,p/W]};
 }
 const DIMS=[[.394,[7,34,62]],[.245,[0,11,50]]];
 // a dimmed screen is only tried when the normal reading finds no board

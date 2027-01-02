@@ -2,6 +2,11 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.64 · 2 Jan 2027: leftover debug code is gone from the screenshot reader
+- Removed VDUMP, FLAMES, BARV and BARR from scan.js, and the lists that were only there to fill them. They collected number shapes while the reader was learning to read tile points. The app never turned them on, so boards are read exactly as before.
+- To collect those shapes again, the code is in 0.63's scan.js.
+- **Checked:** compiled with the switch off, the old file and the new one are the same program. They also gave identical answers on 74 pictures, 59 of them boards.
+
 ## 0.63 · 2 Jan 2027: the Android app can't start the popup twice
 - The newest-screenshot popup has one start for the Android app and one for the website. If the app were ever loaded from the website's address, both would run: the page would listen twice for you coming back to it, and the website's install card and offline copy would turn up inside the app. Now only the app's own start runs. Nobody has seen this happen, because the app loads from its own address.
 

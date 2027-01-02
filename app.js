@@ -1746,81 +1746,99 @@
   // The Android app does all of that itself, so none of this may run there, whatever address it loads from
   // A copy shown inside another page, like the one in Claude, can't be installed or paste pictures, so it's left out there too
   else if (self === top) {
-    // sw.js only loads on a secure site that has it, so installing works on any address and is never offered where it can't
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(installable, () => {});
-    function installable() {
-      const link = (rel, href) => {
-          const l = document.createElement('link');
-          l.rel = rel;
-          l.href = href;
-          document.head.appendChild(l);
-        },
-        app = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true,
+    // the icon and the manifest are all a phone needs to add the app properly, so they don't wait for sw.js
+    const link = (rel, href) => {
+      const l = document.createElement('link');
+      l.rel = rel;
+      l.href = href;
+      document.head.appendChild(l);
+    };
+    link('manifest', 'manifest.webmanifest');
+    link('apple-touch-icon', 'icons/apple-180.png');
+    // ready: sw.js is in. It only loads on a secure site that has it, so the card is never shown where the app can't work offline.
+    // ask: Chrome's offer to install, which can come before that and is only sent once
+    let ready = false,
+      ask = null,
+      installed = false;
+    const tell = (t, b) => {
+      $('link').hidden = false;
+      $('linkt').innerHTML = t;
+      $('linkb').hidden = !b;
+    };
+    const card = () => {
+      if (!ready) return;
+      const app = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true,
+        android = /Android/.test(navigator.userAgent),
         ios =
           /iPhone|iPad|iPod/.test(navigator.userAgent) ||
           (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-      link('manifest', 'manifest.webmanifest');
-      link('apple-touch-icon', 'icons/apple-180.png');
-      let ask = null;
-      const tell = (t, b) => {
-        $('link').hidden = false;
-        $('linkt').innerHTML = t;
-        $('linkb').hidden = !b;
-      };
-      if (ios)
+      if (installed)
+        tell(
+          '<b>Installed.</b> After a screenshot, tap Send (or Share) under its preview, then Board Solver.',
+          false,
+        );
+      else if (ask)
+        tell(
+          '<b>Install it on your phone.</b> It updates itself, and you can share a screenshot straight to Board Solver so it reads the board at once.',
+          true,
+        );
+      else if (ios)
         tell(
           app
             ? 'After a screenshot, tap its preview, then Share and Copy. Come back here and tap Paste screenshot.'
             : "<b>Add it to your phone.</b> Tap your browser's Share button, then Add to Home Screen.",
           false,
         );
-      else if (app && /Android/.test(navigator.userAgent))
+      else if (app && android)
         tell(
           '<b>Quickest way:</b> after a screenshot, tap Send (or Share) under its preview, then Board Solver. It solves straight away, with no list to pick from.',
           false,
         );
       // Chrome only offers its one-tap install after you've used the page for a bit (a tap and about 30 seconds), so say where the menu item is until then
-      else if (/Android/.test(navigator.userAgent))
+      else if (android)
         tell(
           '<b>Install it on your phone.</b> Tap ⋮ at the top right of Chrome, then <b>Add to home screen</b>, then <b>Install</b>. It updates itself, the same as this page.',
           false,
         );
-      addEventListener('beforeinstallprompt', e => {
-        e.preventDefault();
-        ask = e;
+    };
+    addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      ask = e;
+      card();
+    });
+    addEventListener('appinstalled', () => {
+      installed = true;
+      card();
+    });
+    $('linkb').onclick = async () => {
+      if (!ask) return;
+      const a = ask;
+      ask = null;
+      $('linkb').hidden = true;
+      a.prompt();
+      if ((await a.userChoice).outcome !== 'accepted')
         tell(
-          '<b>Install it on your phone.</b> It updates itself, and you can share a screenshot straight to Board Solver so it reads the board at once.',
-          true,
-        );
-      });
-      addEventListener('appinstalled', () =>
-        tell(
-          '<b>Installed.</b> After a screenshot, tap Send (or Share) under its preview, then Board Solver.',
+          "<b>Install it later</b> from Chrome's ⋮ menu: <b>Add to home screen</b>, then <b>Install</b>.",
           false,
-        ),
+        );
+    };
+    if ('serviceWorker' in navigator)
+      navigator.serviceWorker.register('sw.js').then(
+        () => {
+          ready = true;
+          card();
+          // it opens from the copy on this device, then checks for a newer version
+          navigator.serviceWorker.addEventListener('message', e => {
+            if (e.data === 'updated') $('upd').hidden = false;
+          });
+          $('upd').onclick = () => location.reload();
+          setTimeout(() => {
+            const c = navigator.serviceWorker.controller;
+            if (c) c.postMessage('check');
+          }, 2500);
+        },
+        () => {},
       );
-      $('linkb').onclick = async () => {
-        if (!ask) return;
-        const a = ask;
-        ask = null;
-        $('linkb').hidden = true;
-        a.prompt();
-        if ((await a.userChoice).outcome !== 'accepted')
-          tell(
-            "<b>Install it later</b> from Chrome's ⋮ menu: <b>Add to home screen</b>, then <b>Install</b>.",
-            false,
-          );
-      };
-      // it opens from the copy on this device, then checks for a newer version
-      navigator.serviceWorker.addEventListener('message', e => {
-        if (e.data === 'updated') $('upd').hidden = false;
-      });
-      $('upd').onclick = () => location.reload();
-      setTimeout(() => {
-        const c = navigator.serviceWorker.controller;
-        if (c) c.postMessage('check');
-      }, 2500);
-    }
     // copy a screenshot, then one tap here
     if (navigator.clipboard && navigator.clipboard.read) {
       $('paste').hidden = false;

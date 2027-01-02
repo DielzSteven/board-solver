@@ -2,6 +2,12 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.71 · 2 Jan 2027: the app icon doesn't wait for the offline file
+- **Fixed:** the icon and the manifest were only added to the page once sw.js, the offline file, had loaded. On a slow connection, or if it failed, adding the site to a phone gave a plain bookmark. They're there from the start now.
+- **Fixed:** if Chrome offers to install before sw.js is in, the offer is kept and the Install button shows as soon as it is.
+- The install card still waits for sw.js, so a copy of the site without it never offers something it can't do. The wording is the same.
+- **Checked** in Chrome with sw.js quick, 4 seconds late and missing, as an iPhone, an Android phone and a computer.
+
 ## 0.70 · 2 Jan 2027: code that's easier to change
 Nothing changes in what the app does.
 - The letter and number shapes moved out of scan.js into their own file, shapes.js, one shape per line. scan.js goes from 139 KB to 60 KB, and adding a shape is now a one-line change.

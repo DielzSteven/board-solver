@@ -5,7 +5,9 @@ const SHOTS=(()=>{
  const APP=window.BoardApp||null; // the bridge to the Android app, see android/MainActivity.java
  const $=id=>document.getElementById(id),PIC=/\.(jpe?g|png|webp)$/i,get=k=>{try{return JSON.parse(localStorage.getItem('board-solver-shots')||'{}')[k]}catch(e){}},set=(k,v)=>{try{const o=JSON.parse(localStorage.getItem('board-solver-shots')||'{}');o[k]=v;localStorage.setItem('board-solver-shots',JSON.stringify(o))}catch(e){}};
  // the folder is remembered in the browser's own database: it's the only place that can hold one
- const db=(mode,f)=>new Promise((ok,no)=>{const o=indexedDB.open('board-solver',1);o.onupgradeneeded=()=>o.result.createObjectStore('keep');o.onerror=()=>no(o.error);o.onsuccess=()=>{const t=o.result.transaction('keep',mode),r=f(t.objectStore('keep'));t.oncomplete=()=>{ok(r.result);o.result.close()};t.onerror=()=>no(t.error)}});
+ const db=(mode,f)=>new Promise((ok,no)=>{const o=indexedDB.open('board-solver',1);o.onupgradeneeded=()=>o.result.createObjectStore('keep');o.onerror=()=>no(o.error);
+  // a failed request ends in an abort too, and so does a full disk, which gives no error event. close() waits for the transaction to finish
+  o.onsuccess=()=>{const d=o.result;try{const t=d.transaction('keep',mode),r=f(t.objectStore('keep'));t.oncomplete=()=>ok(r.result);t.onabort=()=>no(t.error)}catch(e){no(e)}finally{d.close()}}});
  let dir=null,solve=null,list=[],shown=[],urls=[],ready=null,denied=false,busy=0;
  // newest first. Screenshot names carry the date and time, so only a few files need opening
  const when=n=>{const m=n.match(/20\d\d[-_.]?\d\d[-_.]?\d\d[-_ .T]*(?:at)?[-_ .]*\d\d[-_.]?\d\d[-_.]?\d\d/);return m?m[0].replace(/\D/g,''):''};
@@ -50,7 +52,9 @@ const SHOTS=(()=>{
    // coming back to the app, Android can call look() a moment before the page counts as showing, and then it does nothing. So look again once it's showing
    document.addEventListener('visibilitychange',()=>{if(!document.hidden&&window.boardApp)window.boardApp.look()});
    $('pickdir').onclick=()=>APP.ask();
-   const shared=()=>{const p=APP.takeShared();if(!p)return false;close();busy=0;fetch(p).then(r=>r.blob()).then(b=>{const[f]=items(APP.recent(1));if(f)set('seen',f.name);solve(b)}).catch(()=>{$('scst').textContent='That picture couldn\'t be opened.'});return true};
+   const shared=()=>{const p=APP.takeShared();if(!p)return false;close();busy=0;fetch(p).then(r=>r.blob()).then(b=>{
+    // remembering it as seen only stops the popup from offering it again, so a problem there mustn't stop the board from being read
+    try{const[f]=items(APP.recent(1));if(f)set('seen',f.name)}catch(e){}solve(b)}).catch(()=>{$('scst').textContent='That picture couldn\'t be opened.'});return true};
    window.boardApp={look:()=>{draw();if(!shared())look(false)},back:()=>{if($('shots').open){close();return true}return false}};
    if(APP.hasGame()){$('game').hidden=false;$('game').onclick=()=>APP.openGame()}
    window.boardApp.look()}}})();

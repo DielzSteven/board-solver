@@ -48,8 +48,8 @@ function digitTemplates(){if(DGT)return DGT;DGT=unpack(DD,'0123456789');const c=
   const D=x.getImageData(0,0,160,160).data,Lc=new Float32Array(160*160);for(let i=0;i<Lc.length;i++)Lc[i]=D[i*4];
   const b=bbox(Lc,160,0,0,160,160,128);if(b)DGT.push({ch:d,...norm(Lc,160,b,128)})}
  return DGT}
-function tileDigits(){if(TVT)return TVT;const raw=atob(TV),k=2+N*N/2;TVT=unpack(TV,'01234567890123456789012345678901234567890123456789').map((t,j)=>({...t,kind:Math.floor(raw.charCodeAt(j*k)/10)}));
- DGT.filter(t=>t.ch==='7').forEach(t=>TVT.push({...t,kind:0},{...t,kind:1},{...t,kind:2}));return TVT}
+function tileDigits(){if(TVT)return TVT;const sevens=digitTemplates().filter(t=>t.ch==='7'),raw=atob(TV),k=2+N*N/2;TVT=unpack(TV,'01234567890123456789012345678901234567890123456789').map((t,j)=>({...t,kind:Math.floor(raw.charCodeAt(j*k)/10)}));
+ sevens.forEach(t=>TVT.push({...t,kind:0},{...t,kind:1},{...t,kind:2}));return TVT}
 // a 0 has one hole that runs most of its height; a 9 or 6 has a smaller one at the top or bottom, an 8 two. The badge digits had
 // no 0 to learn from, so the 0 of a boosted 10 was read as a 9
 function tallHole(s){const N2=20,ink=i=>s.v[i]>.5,seen=new Uint8Array(N2*N2),st=[];for(let i=0;i<N2;i++)for(const p of[i,(N2-1)*N2+i,i*N2,i*N2+N2-1])if(!ink(p)&&!seen[p]){seen[p]=1;st.push(p)}
@@ -67,7 +67,7 @@ let THIN=null;function thinDigits(){if(THIN)return THIN;THIN=[];const c=canvas(1
  return THIN}
 // the bar's digits: those learnt from a real Ladder screenshot (kind 4 in TV), then thin fonts for the rest
 function barDigits(){const own=tileDigits().filter(t=>t.kind===4),have=new Set(own.map(t=>t.ch));return own.concat(thinDigits().filter(t=>!have.has(t.ch)))}
-function digitOf(s,set=DGT){let best='?',bd=1e9;for(const t of set){let d=0;for(let i=0;i<s.v.length;i++){const e=s.v[i]-t.v[i];d+=e*e}const r=Math.log(s.a/t.a);d+=30*r*r;if(d<bd){bd=d;best=t.ch}}return[best,bd]}
+function digitOf(s,set=digitTemplates()){let best='?',bd=1e9;for(const t of set){let d=0;for(let i=0;i<s.v.length;i++){const e=s.v[i]-t.v[i];d+=e*e}const r=Math.log(s.a/t.a);d+=30*r*r;if(d<bd){bd=d;best=t.ch}}return[best,bd]}
 // the two big numbers above the board: your score on the left, theirs on the right
 function readScores(L,W,H,yEnd){
  digitTemplates();if(yEnd<20)return null;
@@ -231,6 +231,7 @@ async function readBoard(file,quarters,dim){
  const cells=[],soft=[],blanks=[],vals=[],bon=[],mc=[];
  for(let r=0;r<n;r++)for(let c=0;c<n;c++){const x=x0+c*p,y=y0+r*p,e=.34*p,px=[[],[],[]];let tot=0;
   for(let j=Math.round(y-e);j<=y+e;j+=2)for(let i=Math.round(x-e);i<=x+e;i+=2){const q=j*W+i;if(q<0||q>=N||i<0||i>=W)continue;tot++;for(let z=0;z<3;z++)px[z].push(D[q*4+z])}
+  if(!tot){bon[cells.length]='';cells.push('');continue} // off the edge of the picture: nothing to read
   const m=px.map(median);let flat=0;for(let i=0;i<tot;i++)if(Math.abs(px[0][i]-m[0])+Math.abs(px[1][i]-m[1])+Math.abs(px[2][i]-m[2])<30)flat++;
   bon[cells.length]=squareKind(m,px,tot);if(bon[cells.length]==='?'&&cells.length!==(n*n-1)/2){const t=readLabel(x,y,p,D,L,W,H),k=near(m);const kb=['DL','TL','QL','DW','TW','QW'].includes(k[0])&&k[1]<75?k[0]:'';bon[cells.length]=t&&(t[0]==='T'||!kb||kb[1]!==t[1])?t:kb||'?'}/* the label decides; colour only settles D or Q, which look alike in a label */mc[cells.length]=m;
   if(flat>.93*tot){cells.push('');continue} // plain empty square
@@ -285,8 +286,8 @@ async function readBoard(file,quarters,dim){
  let scores=null;try{scores=readScores(L,W,H,Math.max(0,Math.round(y0-.6*p)))}catch(e){}
  // a gap between your letters means some of them are on the board but not played yet
  const placed=/10+1/.test(used);
- // the board runs off the sides of the picture when it's zoomed in
- const zoomed=x0-.5*p<-.02*W||x0+(n-.5)*p>1.02*W;
+ // the board runs off the picture: at the sides when it's zoomed in, at the top or bottom when the picture was cropped
+ const zoomed=x0-.5*p<-.02*W||x0+(n-.5)*p>1.02*W||y0-.5*p<-.02*W||y0+(n-.5)*p>H+.02*W;
  return{n,cells,rack,soft,scores,placed,used,zoomed,vals,rv,bon,ice,lay,how,target:(()=>{if(!bar)return null;const me=scores&&String(scores[0]);let t=null;
   // trusted only when the number before the / reads as your score: that checks the thin digits were read right
   if(me&&bar.startsWith(me+'#'))t=bar.slice(me.length+1);

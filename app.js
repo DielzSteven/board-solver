@@ -304,7 +304,7 @@ async function scanBoard(f,ready){
  if(f.type&&!/^image\//.test(f.type)){say('That file isn\'t a picture. Choose a screenshot of your game.');return}
  say('Reading your board…');$('learnt').hidden=true;$('drop').classList.add('busy');
  try{await new Promise(r=>setTimeout(r,30));const o=await(ready||SCAN.read(f,WBQ));if(my!==scanNo)return;
-  if(o.zoomed){say('Your board is zoomed in, so part of it is cut off. Zoom back out in the game, tap Recall if you placed any letters, then take the screenshot again.');return}
+  if(o.zoomed){say('Part of your board is cut off, so the moves would be wrong. If it\'s zoomed in, zoom back out in the game and tap Recall if you placed any letters. Then take the screenshot again, and don\'t crop it.');return}
   if(o.placed){say('Some of your letters are on the board but not played yet. In the game, tap Recall, then take the screenshot again.');return}
   const ex=WB.ex;wbMark();wbPaint=null;if(WB.n!==o.n){wbPark();WB.g[WB.n].ex=ex;delete WB.g[o.n]}WB.n=o.n;WB.b[o.n]=o.cells.slice();WB.r=o.rack.slice(0,7);
   // the squares as the picture shows them (some boards have their own layout, and CT squares), and letters worth more than usual

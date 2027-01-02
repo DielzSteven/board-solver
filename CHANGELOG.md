@@ -2,6 +2,15 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.68 · 2 Jan 2027: cut-off boards get a warning
+- **Fixed:** if a picture had the top or bottom of the board cut off, the app suggested moves from the part it could see. It now says part of the board is cut off, as it already did for the sides.
+- **Fixed:** squares that fell outside the picture were filled in as Mystery Tiles (?). They're left empty now.
+- **Fixed** in the Android app: if the phone's list of screenshots can't be read, a picture you share to the app is still solved.
+- **Fixed** on computers: if the browser can't save which Screenshots folder you chose, the app carries on and lets go of its storage. Some failures used to leave it waiting for good.
+- The reader loads its digit shapes itself whenever it needs them, so it can't end up without its 7s.
+- **Checked** on 74 screenshots, which read exactly as before, and on 90 made by cutting boards off. 44 of those had made-up ? squares before, and none do now.
+- **Not solved:** on a Superscore or 11 × 11 board with the top or bottom cut off, the reader can misjudge where the board starts and give no warning. That happened on 16 of the 90.
+
 ## 0.67 · 2 Jan 2027: installing works on any address
 - **Fixed:** installing, working offline and taking a shared screenshot, and the Paste button, only worked on a github.io address. On your own domain they would have been missing, with no message. Now the page asks for its offline file (sw.js) and sets these up if it loads.
 - The copy on Claude still leaves these out, because a page shown inside another page can't be installed.

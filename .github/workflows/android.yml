@@ -3,7 +3,7 @@ name: Android app
 on:
   push:
     branches: [main, android]
-    paths: [index.html, app.js, shots.js, solver.js, scan.js, dict.json, 'android/**', .github/workflows/android.yml]
+    paths: [index.html, app.js, shots.js, solver.js, scan.js, shapes.js, dict.json, 'android/**', .github/workflows/android.yml]
 permissions:
   contents: write
 concurrency:

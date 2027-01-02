@@ -1,7 +1,7 @@
 // Makes Board Solver work offline, and receives screenshots shared from other apps once it's installed.
 // It opens from the copy on the device, so it starts at once. The page then asks it to check for a newer version,
 // which replaces all the files together. There is no version number to change here.
-const CACHE='board-solver',FILES=['./','app.js','shots.js','solver.js','scan.js','dict.json','manifest.webmanifest'],BASE=new URL('./',self.location).href,SHARED=BASE+'shared-screenshot';
+const CACHE='board-solver',FILES=['./','app.js','shots.js','solver.js','scan.js','shapes.js','dict.json','manifest.webmanifest'],BASE=new URL('./',self.location).href,SHARED=BASE+'shared-screenshot';
 const keyOf=url=>{const u=new URL(url);u.search='';u.hash='';return u.href===BASE+'index.html'?BASE:u.href};
 const save=async url=>{const r=await fetch(url,{cache:'no-cache'});if(!r.ok)throw Error(url);await(await caches.open(CACHE)).put(keyOf(new URL(url,BASE)),r)};
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(Promise.all(FILES.map(save)))});

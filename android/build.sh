@@ -6,7 +6,7 @@ OUT=$(realpath -m "$1"); CODE=$2; NAME=$3; DEBUG=${4:-}
 BT=$(ls -d "$ANDROID_HOME"/build-tools/3[5-9]* | grep -v rc | sort -V | tail -1); JAR=$(ls -d "$ANDROID_HOME"/platforms/android-3[4-6]/android.jar | sort -V | tail -1)
 echo "build tools $BT, platform $JAR"
 W=$(mktemp -d); mkdir -p "$W/assets/www" "$W/gen" "$W/cls" "$W/dex" "$(dirname "$OUT")"
-cp index.html app.js shots.js solver.js scan.js dict.json "$W/assets/www/"
+cp index.html app.js shots.js solver.js scan.js shapes.js dict.json "$W/assets/www/"
 "$BT/aapt2" compile --dir android/res -o "$W/res.zip"
 "$BT/aapt2" link -o "$W/a.apk" -I "$JAR" --manifest android/AndroidManifest.xml -A "$W/assets" --java "$W/gen" --custom-package io.github.dielzsteven.boardsolver --min-sdk-version 26 --target-sdk-version 34 --version-code "$CODE" --version-name "$NAME" ${DEBUG:+--debug-mode} "$W/res.zip"
 javac -nowarn -source 11 -target 11 -classpath "$JAR" -d "$W/cls" $(find "$W/gen" -name '*.java') android/MainActivity.java

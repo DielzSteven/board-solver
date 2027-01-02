@@ -2,6 +2,13 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.73 · 2 Jan 2027: the right squares on 11 × 11 boards
+- **Fixed:** after a Legendary Ladder game, "Clear board" and "Load example" went back to the Solo Challenge tiles but put TL on the four inner squares, where the game has DL. The app was working out the layout from the board it was about to replace. It now notes which game a board is from when you scan it.
+- **Fixed:** "Use the standard layout" on a Ladder board gives the Ladder's own squares. It used to turn them into squares no game has, without the QL ones. Painting a QL on a Solo Challenge board by mistake no longer confuses it either.
+- **Fixed:** the 11 × 11 board started with the same wrong TL squares on a new phone, before any scan. An empty board saved that way is put right when the app opens. One with letters on it is left as it is, so use "Use the standard layout" there.
+- A normal Ladder scan no longer says "This board has its own bonus squares".
+- **Checked** each of these in the old and new versions, with Undo and after closing the app. 72 pictures (31 of them 11 × 11) gave the same squares and moves as before. The Ladder's layout comes from one screenshot.
+
 ## 0.72 · 2 Jan 2027: updates still come through if registering fails
 - **Fixed:** the "New version ready" button was only set up once sw.js had registered. On a phone that already had the app, a failed or stuck registration meant staying on the old version with no message. The page now listens from the start and asks the worker from your last visit.
 - **Checked** in Chrome on a second visit with a newer version on the site, with registering working, failing and never answering. The button shows and loads the new version each time.

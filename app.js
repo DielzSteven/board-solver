@@ -24,6 +24,16 @@
   ];
   const wbNum = v =>
     v === '' || v == null || !Number.isFinite(+v) ? null : Math.max(0, Math.min(2000, Math.round(+v)));
+  // the standard squares of a board. lay is the game it's for: S = Superscore, L = Legendary Ladder, otherwise the usual game of that size.
+  // Both 11 by 11 games have DL on the four inner squares where wbBonus(11) has TL. The Ladder also has QL, not DW, near the corners
+  const wbStd = (n, lay) => {
+    const q = wbBonus(n, lay);
+    if (n === 11) {
+      for (const i of [24, 30, 90, 96]) q[i] = 'DL';
+      if (lay === 'L') for (const i of [12, 20, 100, 108]) q[i] = 'QL';
+    }
+    return q;
+  };
   const WB = (() => {
     const s = store('board-solver') || {},
       o = {
@@ -46,10 +56,10 @@
         ice: {},
         rt: [],
         goal: wbNum(s.goal) || null,
-        lay: { 15: s.lay && s.lay[15] === 'S' ? 'S' : 15, 11: 11 },
+        lay: { 15: s.lay && s.lay[15] === 'S' ? 'S' : 15, 11: s.lay && s.lay[11] === 'L' ? 'L' : 11 },
         nw: { 15: [], 11: [] },
         ml: wbNum(s.ml) || null,
-      }; // lay: which layout the 15 by 15 board has (S = Superscore)
+      }; // lay: which game each board is from, for wbStd
     // boosted rack tiles from the last screenshot, as [letter or ?, points]
     const rt = a =>
       Array.isArray(a)
@@ -83,7 +93,10 @@
         typeof b === 'string' && b.length === n * n
           ? [...b].map(c => (/[A-Za-z]/.test(c) ? c : ''))
           : Array(n * n).fill('');
-      o.q[n] = Array.isArray(q) && q.length === n * n && q.every(x => WBKINDS.includes(x)) ? q : wbBonus(n);
+      o.q[n] =
+        Array.isArray(q) && q.length === n * n && q.every(x => WBKINDS.includes(x)) ? q : wbStd(n, o.lay[n]);
+      // up to 0.72 an unused 11 by 11 board was saved with TL on its four inner squares. A board with letters keeps the squares it has
+      if (n === 11 && !o.b[n].some(Boolean) && o.q[n].join() === wbBonus(n).join()) o.q[n] = wbStd(n, n);
       // letters worth more than usual on the board (square: [letter, points]) and squares frozen for your opponent
       const v = s.v && s.v[n];
       o.v[n] = {};
@@ -161,12 +174,6 @@
     return any ? { cell, tiles } : null;
   };
   // takes the bonus squares and tile points from a scan. Returns a note about anything unusual, for the message
-  // Solo Challenge's own layout: the usual 11 by 11 one, with DL in place of the four inner TL squares
-  const wbSolo = () => {
-    const q = wbBonus(11);
-    for (const i of [24, 30, 90, 96]) q[i] = 'DL';
-    return q;
-  };
   // the Superscore board is always the same. In a dull picture QL can pass for DL, and TW for DW. So when everything else matches the Superscore board
   // (its ? squares included), those pairs are settled by the board. A board that differs in any other way keeps what the picture shows
   const wbSuper = o => {
@@ -192,13 +199,15 @@
   const wbFromScan = o => {
     wbSuper(o);
     const n = o.n;
-    WB.lay[n] = o.lay === 'S' ? 'S' : n;
+    const quad = (o.bon || []).some(x => x === 'QL' || x === 'QW'),
+      goal = o.target && o.scores ? o.target : null;
+    WB.lay[n] = n === 11 ? (quad || goal ? 'L' : 11) : o.lay === 'S' ? 'S' : 15;
     const grid = o.how === 'grid',
-      solo = n === 11 && !(o.bon || []).some(x => x === 'QL' || x === 'QW'),
-      std = solo ? wbSolo() : wbBonus(n, WB.lay[n]),
+      solo = WB.lay[n] === 11,
+      std = wbStd(n, WB.lay[n]),
       q = std.slice(),
       // Confetti Tiles are only on the 11 by 11 board. On a 15 by 15 board with QW or QL squares, a square of many colours is a ? square, whatever the reader made of it
-      my = n === 15 && (WB.lay[n] === 'S' || (o.bon || []).some(x => x === 'QL' || x === 'QW'));
+      my = n === 15 && (WB.lay[n] === 'S' || quad);
     let unk = 0,
       ct = 0,
       moved = 0;
@@ -239,7 +248,7 @@
       }
     });
     WB.ml = o.moves || null;
-    WB.goal = o.target && o.scores ? o.target : null;
+    WB.goal = goal;
     const odd11 = n === 11 && q.some(x => x === 'QL' || x === 'QW');
     let t = WB.lay[n] === 'S' ? 'Superscore board. ' : '';
     const all = n === 11 ? 5 : WB.lay[n] === 'S' ? 10 : 0;
@@ -288,14 +297,11 @@
     if (wbHist.length > 40) wbHist.shift();
     WB.ex = false;
   };
-  // the standard squares for a board: on 11 by 11, the pink Solo Challenge ones unless it has QL or QW squares
-  const wbStd = n =>
-    n === 11 && !WB.q[11].some(x => x === 'QL' || x === 'QW') ? wbSolo() : wbBonus(n, WB.lay[n]);
   // a new game on this board size: nothing carries over from the last one, its layout and tile set included
   const wbFresh = () => {
     const n = WB.n;
     WB.lay[n] = n;
-    WB.q[n] = wbStd(n);
+    WB.q[n] = wbStd(n, n);
     delete WB.qs[n];
     WB.v[n] = {};
     WB.ice[n] = [];
@@ -1372,7 +1378,7 @@
       wbSolve();
     } else if (a === 'std') {
       wbMark();
-      WB.q[n] = wbStd(n);
+      WB.q[n] = wbStd(n, WB.lay[n]);
       WB.nw[n] = [];
       WB.ice[n] = [];
       wbSolve();

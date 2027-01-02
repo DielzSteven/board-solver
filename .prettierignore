@@ -1,0 +1,8 @@
+# data, and files with their own layout
+shapes.js
+dict.json
+*.html
+*.md
+manifest.webmanifest
+.github/
+android/

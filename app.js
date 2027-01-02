@@ -1822,23 +1822,25 @@
           false,
         );
     };
-    if ('serviceWorker' in navigator)
-      navigator.serviceWorker.register('sw.js').then(
+    if ('serviceWorker' in navigator) {
+      const sw = navigator.serviceWorker;
+      // it opens from the copy on this device, then checks for a newer version. The worker from an earlier visit does that,
+      // so updates still come through if registering fails this time
+      sw.addEventListener('message', e => {
+        if (e.data === 'updated') $('upd').hidden = false;
+      });
+      $('upd').onclick = () => location.reload();
+      setTimeout(() => {
+        if (sw.controller) sw.controller.postMessage('check');
+      }, 2500);
+      sw.register('sw.js').then(
         () => {
           ready = true;
           card();
-          // it opens from the copy on this device, then checks for a newer version
-          navigator.serviceWorker.addEventListener('message', e => {
-            if (e.data === 'updated') $('upd').hidden = false;
-          });
-          $('upd').onclick = () => location.reload();
-          setTimeout(() => {
-            const c = navigator.serviceWorker.controller;
-            if (c) c.postMessage('check');
-          }, 2500);
         },
         () => {},
       );
+    }
     // copy a screenshot, then one tap here
     if (navigator.clipboard && navigator.clipboard.read) {
       $('paste').hidden = false;

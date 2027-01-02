@@ -2,6 +2,10 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.72 · 2 Jan 2027: updates still come through if registering fails
+- **Fixed:** the "New version ready" button was only set up once sw.js had registered. On a phone that already had the app, a failed or stuck registration meant staying on the old version with no message. The page now listens from the start and asks the worker from your last visit.
+- **Checked** in Chrome on a second visit with a newer version on the site, with registering working, failing and never answering. The button shows and loads the new version each time.
+
 ## 0.71 · 2 Jan 2027: the app icon doesn't wait for the offline file
 - **Fixed:** the icon and the manifest were only added to the page once sw.js, the offline file, had loaded. On a slow connection, or if it failed, adding the site to a phone gave a plain bookmark. They're there from the start now.
 - **Fixed:** if Chrome offers to install before sw.js is in, the offer is kept and the Install button shows as soon as it is.

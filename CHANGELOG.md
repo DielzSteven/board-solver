@@ -2,6 +2,11 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.57 · 2 Jan 2027: each board size keeps its own game
+- **Fixed:** the score, moves left and target were shared between the 15 × 15 and 11 × 11 boards. Going from a Legendary Ladder game to a 15 × 15 board took the Ladder's target along. Now each size keeps its own, and its letters and boosted letters too, so you can go back and forth between two games. They're still there after you close the app.
+- A size with no game yet starts empty, but letters you've already typed come along, in case you typed them before choosing the size.
+- Scanning or clearing a board on one size leaves the game on the other alone.
+
 ## 0.56 · 2 Jan 2027: a boost belongs to one tile
 A Fire Tile or Powerful Tile raises the points of particular tiles. The list of moves knew which copy was boosted, but everything that looks further ahead gave the boost to the letter: every copy you held, every copy you drew later, and even after you'd swapped the boosted tile away. So Smart pick, the end game and the swap check could promise points you couldn't get.
 - **Fixed:** every tile now carries its own points through the whole look-ahead. Play or swap the boosted tile and the boost goes with it. Other copies, and ones you draw, have their usual points.

@@ -9,14 +9,16 @@ const wbList=t=>[...new Set(String(t||'').toUpperCase().split(/[^A-Z]+/).filter(
 const wbNum=v=>v===''||v==null||!Number.isFinite(+v)?null:Math.max(0,Math.min(2000,Math.round(+v)));
 const WB=(()=>{const s=store('board-solver')||{},o={n:s.n===11?11:15,b:{},q:{},qs:{},r:String(s.r||'').toUpperCase().replace(/[^A-Z?]/g,'').slice(0,7),yes:wbList(s.yes),seen:wbList(s.seen),no:wbList(s.no),ex:s.ex!==false&&(!s.b||s.ex===true),me:wbNum(s.me),op:wbNum(s.op),by:s.by==='value'?'value':'points',v:{},ice:{},rt:[],goal:wbNum(s.goal)||null,lay:{15:s.lay&&s.lay[15]==='S'?'S':15,11:11},nw:{15:[],11:[]},ml:wbNum(s.ml)||null}; // lay: which layout the 15 by 15 board has (S = Superscore)
  // boosted rack tiles from the last screenshot, as [letter or ?, points]
- if(Array.isArray(s.rt))o.rt=s.rt.filter(t=>Array.isArray(t)&&/^[A-Z?]$/.test(t[0])&&wbNum(t[1])).map(t=>[t[0],wbNum(t[1])]).slice(0,7);
+ const rt=a=>Array.isArray(a)?a.filter(t=>Array.isArray(t)&&/^[A-Z?]$/.test(t[0])&&wbNum(t[1])).map(t=>[t[0],wbNum(t[1])]).slice(0,7):[];o.rt=rt(s.rt);
+ // the game on the other board size, kept while you're not looking at it
+ o.g={};const on=26-o.n,g=s.g&&s.g[on];if(g&&typeof g==='object')o.g[on]={ex:g.ex===true,r:String(g.r||'').toUpperCase().replace(/[^A-Z?]/g,'').slice(0,7),me:wbNum(g.me),op:wbNum(g.op),ml:wbNum(g.ml)||null,goal:wbNum(g.goal)||null,rt:rt(g.rt)};
  for(const n of[15,11]){const b=s.b&&s.b[n],q=s.q&&s.q[n];o.b[n]=typeof b==='string'&&b.length===n*n?[...b].map(c=>/[A-Za-z]/.test(c)?c:''):Array(n*n).fill('');
   o.q[n]=Array.isArray(q)&&q.length===n*n&&q.every(x=>WBKINDS.includes(x))?q:wbBonus(n);
   // letters worth more than usual on the board (square: [letter, points]) and squares frozen for your opponent
   const v=s.v&&s.v[n];o.v[n]={};if(v&&typeof v==='object')for(const i in v){const[c,p]=v[i]||[];if(+i>=0&&+i<n*n&&/^[A-Z]$/.test(c)&&wbNum(p))o.v[n][i]=[c,wbNum(p)]}
   const ice=s.ice&&s.ice[n];o.ice[n]=Array.isArray(ice)?ice.filter(i=>Number.isInteger(i)&&i>=0&&i<n*n):[]}return o})();
 let wbT=null,wbRun=0,wbAll=[],wbTimer=0,wbMoves=[],wbSel=-1,wbN=8,wbAt=-1,wbDown=0,wbTyped='',wbPaint=null,wbHist=[],wbBad=new Set(),wbSoft=new Set(),wbNew=new Map();
-const wbSave=()=>store('board-solver',{ex:WB.ex,me:WB.me,op:WB.op,by:WB.by,n:WB.n,b:{15:WB.b[15].map(c=>c||'.').join(''),11:WB.b[11].map(c=>c||'.').join('')},q:WB.q,v:WB.v,ice:WB.ice,rt:WB.rt,lay:WB.lay,ml:WB.ml,goal:WB.goal,r:WB.r,yes:WB.yes.join(' '),seen:WB.seen.filter(w=>WB.yes.includes(w)).join(' '),no:WB.no.join(' ')});
+const wbSave=()=>store('board-solver',{ex:WB.ex,me:WB.me,op:WB.op,by:WB.by,n:WB.n,b:{15:WB.b[15].map(c=>c||'.').join(''),11:WB.b[11].map(c=>c||'.').join('')},q:WB.q,v:WB.v,ice:WB.ice,rt:WB.rt,lay:WB.lay,ml:WB.ml,goal:WB.goal,g:WB.g,r:WB.r,yes:WB.yes.join(' '),seen:WB.seen.filter(w=>WB.yes.includes(w)).join(' '),no:WB.no.join(' ')});
 // what the tiles are worth right now, for the solver: boosted tiles still on the board, and boosted letters still in your rack
 const wbPts=()=>{const n=WB.n,b=WB.b[n],cell=[];let any=false;for(const i in WB.v[n]){const[c,p]=WB.v[n][i];if(b[i]===c){cell[i]=p;any=true}}
  const tiles=[],left=WB.rt.slice();for(const c of WB.r){const j=left.findIndex(t=>t[0]===c);if(j<0){tiles.push([c,null]);continue}const p=left.splice(j,1)[0][1];tiles.push([c,p]);any=true}
@@ -262,7 +264,10 @@ $('wbundo').onclick=()=>{const h=wbHist.pop();if(!h)return;const{game,soft,short
 $('wbfix').onclick=()=>$('wbbon').onclick();
 $('wbbon').onclick=()=>{$('wbb').scrollIntoView({behavior:'smooth',block:'center'});wbPaint=wbPaint?null:{v:'DL'};wbAt=-1;wbTyped='';wbPanel();wbDraw()};
 $('wbclear').onclick=()=>{wbMark();wbFresh();WB.b[WB.n]=Array(WB.n*WB.n).fill('');WB.r='';$('wbr').value='';rkCheck();wbClose();wbSolve()};
-const wbSize=n=>{if(WB.n===n)return;wbSoft.clear();WB.n=n;wbPaint=null;wbClose();wbSolve();$('wbb').scrollIntoView({behavior:'smooth',block:'center'})};
+// each board size keeps its own game: score, moves left, target and letters, boosted ones included. Leaving a size puts its game away
+const wbPark=()=>{const{ex,r,me,op,ml,goal,rt}=WB;WB.g[WB.n]={ex,r,me,op,ml,goal,rt,soft:[...wbSoft],short:rkShort}};
+// going to a size brings its game back. One with no game yet starts empty, but letters you've typed come along
+const wbSize=n=>{if(WB.n===n)return;wbPark();const{soft,short,...g}=WB.g[n]||{r:WB.ex?'':WB.r};delete WB.g[n];Object.assign(WB,{ex:false,me:null,op:null,ml:null,goal:null,rt:[]},g,{n});wbSoft=new Set(soft);rkShort=short||0;wbScores();$('wbr').value=WB.r;rkCheck();wbPaint=null;wbClose();wbSolve();$('wbb').scrollIntoView({behavior:'smooth',block:'center'})};
 $('wb15').onclick=()=>wbSize(15);$('wb11').onclick=()=>wbSize(11);
 const wbExample=()=>{wbFresh();wbPaint=null;WB.ex=true;const n=WB.n,b=Array(n*n).fill(''),m=(n-1)/2,w=(s,r,c,d)=>[...s].forEach((x,i)=>b[(r+(d?i:0))*n+c+(d?0:i)]=x);
  w('PLANET',m,m-2,0);w('GARDEN',m-4,m+2,1);WB.b[n]=b;WB.r='RAISIN?';$('wbr').value=WB.r;rkCheck();wbClose();wbSolve()};
@@ -296,7 +301,7 @@ async function scanBoard(f,ready){ // ready: the answer, if it's already being r
  try{await new Promise(r=>setTimeout(r,30));const o=await(ready||SCAN.read(f,WBQ));if(my!==scanNo)return;
   if(o.zoomed){say('Your board is zoomed in, so part of it is cut off. Zoom back out in the game, tap Recall if you placed any letters, then take the screenshot again.');return}
   if(o.placed){say('Some of your letters are on the board but not played yet. In the game, tap Recall, then take the screenshot again.');return}
-  wbMark();wbPaint=null;WB.n=o.n;WB.b[o.n]=o.cells.slice();WB.r=o.rack.slice(0,7);
+  const ex=WB.ex;wbMark();wbPaint=null;if(WB.n!==o.n){wbPark();WB.g[WB.n].ex=ex;delete WB.g[o.n]}WB.n=o.n;WB.b[o.n]=o.cells.slice();WB.r=o.rack.slice(0,7);
   // the squares as the picture shows them (some boards have their own layout, and CT squares), and letters worth more than usual
   const odd=wbFromScan(o);$('wbr').value=WB.r;[WB.me,WB.op]=o.scores||[null,null];wbScores();wbSoft=new Set(o.soft.filter(i=>o.cells[i]));wbClose();
   // every word on a real board was accepted by the game, so learn the new ones whose letters were all read clearly,

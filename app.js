@@ -46,7 +46,13 @@ const wbFromScan=o=>{wbSuper(o);const n=o.n;WB.lay[n]=o.lay==='S'?'S':n;const gr
 const wbOwnSet=()=>WB.n===11&&!!WB.goal||WB.n===15&&WB.lay[15]==='S'||WB.q[WB.n].some(x=>x==='QL'||x==='QW');
 const wbNeed=()=>WB.goal&&WB.me!==null?Math.max(0,WB.goal-WB.me):0;
 const wbNow=()=>wbMoves[wbSel].all[wbMoves[wbSel].at];
-const wbMark=()=>{WB.ex=false;wbHist.push(JSON.stringify([WB.n,WB.b[WB.n],WB.r,WB.me,WB.op,WB.q[WB.n],WB.ice[WB.n]]));if(wbHist.length>40)wbHist.shift()};
+// undo keeps everything about the game, for both board sizes, since a scan can switch size. Only your word lists and the sort order are left out:
+// undoing a move shouldn't forget a word. A new field on WB is covered without adding it here
+const wbMark=()=>{const{yes,seen,no,by,...game}=WB;wbHist.push(JSON.stringify({game,soft:[...wbSoft],short:rkShort}));if(wbHist.length>40)wbHist.shift();WB.ex=false};
+// the standard squares for a board: on 11 by 11, the pink Solo Challenge ones unless it has QL or QW squares
+const wbStd=n=>n===11&&!WB.q[11].some(x=>x==='QL'||x==='QW')?wbSolo():wbBonus(n,WB.lay[n]);
+// a new game on this board size: nothing carries over from the last one, its layout and tile set included
+const wbFresh=()=>{const n=WB.n;WB.lay[n]=n;WB.q[n]=wbStd(n);delete WB.qs[n];WB.v[n]={};WB.ice[n]=[];WB.nw[n]=[];WB.rt=[];WB.me=WB.op=WB.ml=WB.goal=null;wbSoft.clear();rkShort=0;wbScores()};
 // the squares a typed word would cover, or null if it runs off the board
 const wbFit=()=>{const n=WB.n,L=wbDown?Math.floor(wbAt/n):wbAt%n;return L+wbTyped.length>n?null:[...wbTyped].map((c,i)=>[wbAt+i*(wbDown?n:1),c])};
 function wbDraw(){
@@ -242,7 +248,7 @@ $('wbpan').onclick=e=>{const c=e.target.closest('button');if(!c||c.id==='wbadd')
  else if(a==='across'||a==='down'){wbDown=a==='down'?1:0;wbPanel(true);wbDraw()}
  else if(a==='done'){wbPaint=null;wbPanel();wbDraw()}
  else if(a==='shot'){wbMark();WB.q[n]=WB.qs[n].slice();wbSolve()}
- else if(a==='std'){wbMark();WB.q[n]=n===11&&!WB.q[11].some(x=>x==='QL'||x==='QW')?wbSolo():wbBonus(n,WB.lay[n]);WB.nw[n]=[];WB.ice[n]=[];wbSolve()}
+ else if(a==='std'){wbMark();WB.q[n]=wbStd(n);WB.nw[n]=[];WB.ice[n]=[];wbSolve()}
  else if(a==='close'){wbClose();wbDraw()}
  else if(a==='blank'){wbMark();b[wbAt]=b[wbAt]>='a'?b[wbAt].toUpperCase():b[wbAt].toLowerCase();wbPanel();wbSolve()}
  else if(a==='del'){wbMark();b[wbAt]='';wbSoft.delete(wbAt);wbPanel();wbSolve()}};
@@ -250,14 +256,14 @@ $('wbwarn').onclick=e=>{const c=e.target.closest('button');if(!c)return;const ws
 // after a scan: while there are letters in the bag you always hold 7, so fewer means some weren't read
 let rkShort=0;const rkCheck=()=>{const n=WB.r.length,el=$('rkwarn');if(n>=7||!n)rkShort=0;const on=rkShort>0;el.hidden=!on;$('wbr').style.borderColor=on?'#e0533a':'';if(on)el.textContent=`I could only read ${n} of your 7 letters. Type in the missing ${7-n>1?`${7-n} letters`:'letter'} (use ? for a blank), or the moves will be wrong.`};
 $('wbr').oninput=()=>{const v=$('wbr').value.toUpperCase().replace(/[^A-Z?]/g,'').slice(0,7);if(v!==$('wbr').value)$('wbr').value=v;WB.r=v;WB.ex=false;rkCheck();wbSolve()};
-$('wbundo').onclick=()=>{const h=wbHist.pop();if(!h)return;const[n,b,r,me,op,q,ice]=JSON.parse(h);WB.me=me;WB.op=op;wbScores();WB.n=n;WB.b[n]=b;WB.r=r;if(q)WB.q[n]=q;if(ice)WB.ice[n]=ice;$('wbr').value=r;rkCheck();wbClose();wbSolve()};
+$('wbundo').onclick=()=>{const h=wbHist.pop();if(!h)return;const{game,soft,short}=JSON.parse(h);Object.assign(WB,game);wbSoft=new Set(soft);rkShort=short;wbScores();$('wbr').value=WB.r;rkCheck();wbClose();wbSolve()};
 $('wbfix').onclick=()=>$('wbbon').onclick();
 $('wbbon').onclick=()=>{$('wbb').scrollIntoView({behavior:'smooth',block:'center'});wbPaint=wbPaint?null:{v:'DL'};wbAt=-1;wbTyped='';wbPanel();wbDraw()};
-$('wbclear').onclick=()=>{wbMark();wbSoft.clear();WB.me=WB.op=null;WB.ml=null;WB.goal=null;wbScores();WB.b[WB.n]=Array(WB.n*WB.n).fill('');WB.v[WB.n]={};WB.ice[WB.n]=[];WB.nw[WB.n]=[];WB.rt=[];WB.r='';$('wbr').value='';rkCheck();wbClose();wbSolve()};
+$('wbclear').onclick=()=>{wbMark();wbFresh();WB.b[WB.n]=Array(WB.n*WB.n).fill('');WB.r='';$('wbr').value='';rkCheck();wbClose();wbSolve()};
 const wbSize=n=>{if(WB.n===n)return;wbSoft.clear();WB.n=n;wbPaint=null;wbClose();wbSolve();$('wbb').scrollIntoView({behavior:'smooth',block:'center'})};
 $('wb15').onclick=()=>wbSize(15);$('wb11').onclick=()=>wbSize(11);
-const wbExample=()=>{wbSoft.clear();wbPaint=null;WB.ex=true;WB.me=WB.op=null;wbScores();const n=WB.n,b=Array(n*n).fill(''),m=(n-1)/2,w=(s,r,c,d)=>[...s].forEach((x,i)=>b[(r+(d?i:0))*n+c+(d?0:i)]=x);
- w('PLANET',m,m-2,0);w('GARDEN',m-4,m+2,1);WB.b[n]=b;WB.r='RAISIN?';$('wbr').value=WB.r;wbClose();wbSolve()};
+const wbExample=()=>{wbFresh();wbPaint=null;WB.ex=true;const n=WB.n,b=Array(n*n).fill(''),m=(n-1)/2,w=(s,r,c,d)=>[...s].forEach((x,i)=>b[(r+(d?i:0))*n+c+(d?0:i)]=x);
+ w('PLANET',m,m-2,0);w('GARDEN',m-4,m+2,1);WB.b[n]=b;WB.r='RAISIN?';$('wbr').value=WB.r;rkCheck();wbClose();wbSolve()};
 $('wbex').onclick=()=>{wbMark();wbExample()};
 const wbScores=()=>{$('sme').value=WB.me??'';$('sop').value=WB.op??'';$('sml').value=WB.ml??''};
 $('sme').oninput=$('sop').oninput=$('sml').oninput=()=>{WB.me=wbNum($('sme').value);WB.op=wbNum($('sop').value);WB.ml=Math.min(20,wbNum($('sml').value)||0)||null;WB.ex=false;wbSave();clearTimeout(smTimer);smTimer=setTimeout(()=>{if(wbAll.length||smEmpty)smStart(wbAll)},500)};

@@ -2,6 +2,12 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.55 · 2 Jan 2027: Undo puts everything back, and Clear really starts again
+- **Fixed:** Undo only brought back the letters, scores, bonus squares and frozen squares. It lost the rest: boosted letters on the board and rack, moves left, the Ladder target, the board's layout, the yellow Confetti rings and the screenshot's own squares. After undoing a scan you could be looking at one game with another game's settings. Undo now keeps the whole game, for both board sizes, along with the letters marked as hard to read, the missing-letters warning and the "This is an example" note. Words you've added are left alone.
+- **Fixed:** Clear board kept the Superscore layout, so a normal game typed in afterwards was counted with 95 tiles, not 104. Clear now goes back to the standard squares and tile set.
+- **Fixed:** the example board could show the last game's boosted letters, frozen squares, moves left, target or "I could only read 5 of your 7 letters" warning. It now starts clean.
+- **Checked:** 8 kinds of change on a Superscore board and a Legendary Ladder board, each undone and compared with how it was before, plus several changes undone one by one.
+
 ## 0.54 · 2 Jan 2027: a button back to the top
 - **Added** a round arrow button at the bottom of the screen: in the middle on phones, so it doesn't cover the points, and on the right on wide screens. It shows up once you've scrolled down about a screen, and a tap takes you back to the top. It hides while you're typing so it doesn't cover the box.
 

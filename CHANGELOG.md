@@ -2,6 +2,9 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.63 · 2 Jan 2027: the Android app can't start the popup twice
+- The newest-screenshot popup has one start for the Android app and one for the website. If the app were ever loaded from the website's address, both would run: the page would listen twice for you coming back to it, and the website's install card and offline copy would turn up inside the app. Now only the app's own start runs. Nobody has seen this happen, because the app loads from its own address.
+
 ## 0.62 · 2 Jan 2027: easier to install from Chrome
 Chrome only shows its one-tap install after you've used the page for a while (a tap and about 30 seconds), so on a first visit from Android the install card stayed hidden and there was nothing to tap.
 - The card now shows on Android straight away, with where to find it: tap ⋮ at the top right of Chrome, then Add to home screen, then Install.

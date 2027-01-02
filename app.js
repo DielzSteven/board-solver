@@ -332,7 +332,8 @@ addEventListener('paste',e=>{const f=[...(e.clipboardData||{}).files||[]].find(x
 const fromShot=async(f,r)=>{scrollTo(0,0);if(await scanBoard(f,r))$('wbb').scrollIntoView({block:'start'})};
 if(window.BoardApp)SHOTS.start({q:WBQ,solve:fromShot});
 // ---- on its own web address: installs like an app, works offline, and takes a screenshot shared from the game ----
-if('serviceWorker'in navigator&&/(^localhost|\.github\.io)$/.test(location.hostname)){
+// The Android app does all of that itself, so none of this may run there, whatever address it loads from
+else if('serviceWorker'in navigator&&/(^localhost|\.github\.io)$/.test(location.hostname)){
  const link=(rel,href)=>{const l=document.createElement('link');l.rel=rel;l.href=href;document.head.appendChild(l)},app=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
  link('manifest','manifest.webmanifest');link('apple-touch-icon','icons/apple-180.png');navigator.serviceWorker.register('sw.js').catch(()=>{});
  let ask=null;const tell=(t,b)=>{$('link').hidden=false;$('linkt').innerHTML=t;$('linkb').hidden=!b};

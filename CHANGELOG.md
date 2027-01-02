@@ -2,6 +2,10 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.65 · 2 Jan 2027: 57 more words
+- **Added** to the built-in list, so every copy of the app has them: ATRETIC, BANC, BARFIS, BEGEM, CATRIGGED, CAURI, CHEUGY, CHICALOTE, COLBY, COLBYS, DATINGS, DEP, DEVI, DIVULSED, DOMA, ERUVS, EXOME, FAM, FAV, FAVS, FIDDLINGS, FUBAR, GACH, GALED, GAUCHERS, GITCH, GORDITA, GOY, HORSIE, HOTLINERS, HOUSIEST, JARGONY, JIAOS, LOR, LOTTER, LUN, MES, MEWSES, OFFA, ONCET, PERC, RAVIER, REKNOT, SHAMBLY, SHHH, TEC, TRACHL, UNBURY, UNTRACKS, VAX, VOGS, VOLKS, WAGYU, WELP, YEET, YEETS, ZAIDA.
+- **Checked** that the solver finds all 57 as moves.
+
 ## 0.64 · 2 Jan 2027: leftover debug code is gone from the screenshot reader
 - Removed VDUMP, FLAMES, BARV and BARR from scan.js, and the lists that were only there to fill them. They collected number shapes while the reader was learning to read tile points. The app never turned them on, so boards are read exactly as before.
 - To collect those shapes again, the code is in 0.63's scan.js.

@@ -28,6 +28,8 @@ function wbTree(com,rar){
 // The game doesn't publish the odds: each is taken as equally likely, except QW, which players say is rare (a fifth as likely)
 const WBMQ=.2,WBMN=8+WBMQ,WBMW=1+(1+2+3*WBMQ)/WBMN,WBML=1+(1+2+3)/WBMN/WBMW; // average word and letter multipliers
 const WBMNOW=10/WBMN,WBMLATER=20/WBMN; // average flat points: now (+10), and later from the rack boosts (about 9 and 11, since not every boosted letter gets played in time)
+// ? squares at their average: bx is the board to score on, and add gives the flat points for a move. The rack boosts only count if that player moves again
+const wbMyst=(bon,on=bon.includes('MY'))=>({on,bx:on?bon.map(x=>x==='MY'?'MV':x):bon,add:(put,again)=>on?put.filter(([i])=>bon[i]==='MY').length*(WBMNOW+(again?WBMLATER:0)):0});
 const wbLM=x=>x==='DL'?2:x==='TL'?3:x==='QL'?4:x==='MV'?WBML:1,wbWM=x=>x==='DW'?2:x==='TW'?3:x==='QW'?4:x==='MV'?WBMW:1;
 function wbPrep(n,b,bon,T,pts){
  const N=n*n,L=new Int8Array(N),val=new Uint8Array(N),MA=bon.includes('MV')?Float64Array:Uint8Array,lm=new MA(N),wm=new MA(N),cv=pts&&pts.cell;let empty=true;
@@ -208,7 +210,7 @@ const wbSwaps=(rack,bag)=>{const r=[...rack],seen=new Map();for(let m=1;m<1<<r.l
 // left (optional): how many moves you have left in an event game (the pink board, Superscore). The game ends on your last move,
 // so after this one your opponent has left-1 turns and so do you: 2*left-2 turns to go. On your last move that's none, so it's simply points.
 // Letters still held at the end are worth nothing
-// Defence: where your opponent could score big on the board as it is now. Their letters are dealt at random from the ones you can't see
+// Defence: where your opponent could score big on the board as it is now. T: the words they might play. Their letters are dealt at random from the ones you can't see
 // (so the S's and blanks still out are counted), and their best move each time is found. A bonus square their best move often lands on
 // is a hot square. Moves that take it are looked at by Smart pick too, even when they score little, so the look-ahead can weigh
 // the points you give up against what it stops them scoring
@@ -231,16 +233,16 @@ async function wbSmart({n,b,bon,rack,moves,level=1,lead=null,limit=5000,pts=null
  const cold=ice&&ice.length?new Uint8Array(n*n):null;if(cold)ice.forEach(i=>cold[i]=1); // frozen squares: only you can play there for now
  const tiles=Object.values(wbBagOf(n,lad)).reduce((s,v)=>s+v,0),unseen=wbUnseen(b,rack,n,lad),mine=wbTok(rack,pts),endgame=unseen.length<=7,own=need>0&&!endgame;if(own)lead=null;if(b.filter(Boolean).length+rack.length+unseen.length<tiles||!unseen.length)return null; // more than 104 is fine: real games sometimes show one more of a letter than the usual set
  // ? squares count for what they're worth on average, for both players, except in the exact endgame
- const myst=!endgame&&bon.includes('MY'),bx=myst?bon.map(x=>x==='MY'?'MV':x):bon,flat=WBMNOW+(left===1?0:WBMLATER),nmy=put=>{let k=0;if(myst)for(const p of put)if(bon[p[0]]==='MY')k++;return k};
- const extra=m=>{const k=nmy(m.put);if(!k)return 0;const sum=q=>wbWords(n,b,q,m.put,m.d,pts,m.pv).reduce((t,x)=>t+x.p,0);return sum(bx)-sum(bon)+k*flat};
+ const{bx,add}=wbMyst(bon,!endgame&&bon.includes('MY')),To=T.op||T; // To: their moves may use words the game probably takes
+ const extra=m=>{const flat=add(m.put,left!==1);if(!flat)return 0;const sum=q=>wbWords(n,b,q,m.put,m.d,pts,m.pv).reduce((t,x)=>t+x.p,0);return sum(bx)-sum(bon)+flat};
  const pick=new Set(moves.slice(0,endgame?22:10));[...moves].slice(0,200).map(m=>[m.score+extra(m)+wbKeep(wbUse(mine,m.put,m.pv)),m]).sort((x,y)=>y[0]-x[0]).slice(0,endgame?10:11).forEach(x=>pick.add(x[1]));
  let hot=null; // the squares they'd most like to use, and the moves that take them
- if(!endgame&&!own&&!(left&&left<=1)){hot=wbHot(n,b,bx,T,pts,unseen,cold);if(hot.hot.length){const sq=new Set(hot.hot.map(h=>h.i)),key=m=>[m.w,m.d,m.r,m.c].join(),known=new Map(moves.map(m=>[key(m),m]));
+ if(!endgame&&!own&&!(left&&left<=1)){hot=wbHot(n,b,bx,To,pts,unseen,cold);if(hot.hot.length){const sq=new Set(hot.hot.map(h=>h.i)),key=m=>[m.w,m.d,m.r,m.c].join(),known=new Map(moves.map(m=>[key(m),m]));
   const bl=await wbFind(n,b,bon,rack,T,rest,pts,sq);if(bl===null)return null;
   for(const h of hot.hot){let k=0;for(const m of bl){if(k>=2)break;if(!m.put.some(p=>p[0]===h.i))continue;k++;const mm=known.get(key(m))||m;if(!pick.has(mm)){mm.block=true;pick.add(mm)}}}}}
  if(!endgame)wbSwaps(rack,unseen.length-7).slice(0,moves.length?2:8).forEach(x=>pick.add({swap:x,put:[],score:0,w:''}));
  if(!pick.size)return null;
- const all=[...pick].map(m=>{const nb=b.slice();m.put.forEach(([i,c])=>nb[i]=c);const pc=wbCell(pts,m.put,m.pv);return{m,nb,pc,ev:m.swap?0:extra(m),P:wbPrep(n,nb,bx,T,pc),left:m.swap?wbUse(mine,m.swap.map(c=>[0,c==='?'?'a':c])):wbUse(mine,m.put,m.pv),reply:0,next:0,win:0,reach:0,rel:0,obj:0,sq:0,oq:0,k:0}});let live=all;
+ const all=[...pick].map(m=>{const nb=b.slice();m.put.forEach(([i,c])=>nb[i]=c);const pc=wbCell(pts,m.put,m.pv);return{m,nb,pc,ev:m.swap?0:extra(m),P:wbPrep(n,nb,bx,To,pc),left:m.swap?wbUse(mine,m.swap.map(c=>[0,c==='?'?'a':c])):wbUse(mine,m.put,m.pv),reply:0,next:0,win:0,reach:0,rel:0,obj:0,sq:0,oq:0,k:0}});let live=all;
  const top=all.find(c=>c.m===moves[0])||all[0]; // everything is measured against the highest score
  let seed=12345;const rnd=()=>{seed=seed*1664525+1013904223|0;return(seed>>>0)/4294967296};
  // the pre-endgame: 10 or fewer letters in the bag. Every look-ahead then plays the game out to the very end
@@ -251,17 +253,17 @@ async function wbSmart({n,b,bon,rack,moves,level=1,lead=null,limit=5000,pts=null
  const deal=()=>{if(every)return every[dn++%every.length].slice();const u=unseen.slice();for(let i=u.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[u[i],u[j]]=[u[j],u[i]]}return u};
  const turns=left?2*left-2:Infinity; // after your move. Their last turn comes before your last one
  const play=(c,u)=>{ // how the game goes after this move with the letters dealt this way
-  const theirs=u.slice(0,Math.min(7,u.length)),bag=u.slice(theirs.length);let me=[...c.left,...bag.splice(0,mine.length-c.left.length)],you=theirs,diff=c.m.score+c.ev,nb=c.nb,pc=c.pc,P=c.P,ice=wbThaw(cold,c.m.put),turn=1,pass=0,reply=0,next=0,over=false,kept=[0,0];
+  const theirs=u.slice(0,Math.min(7,u.length)),bag=u.slice(theirs.length);let me=[...c.left,...bag.splice(0,mine.length-c.left.length)],you=theirs,diff=c.m.score+c.ev,nb=c.nb,pc=c.pc,ice=wbThaw(cold,c.m.put),turn=1,pass=0,reply=0,next=0,over=false,kept=[0,0];
   if(c.m.swap)bag.push(...c.m.swap);
   const line=endgame?[{you:true,w:c.m.w,score:c.m.score}]:null;
   if(!me.length&&turns>0){diff+=(own?1:2)*wbWorth(you);over=true;if(line)line[0].out=wbWorth(you)}
   let ply=0;
-  for(;!over&&ply<turns&&(ply<2||(!bag.length||pre)&&ply<30);ply++){const hand=turn?you:me,t=wbTop(P,hand,T,turn?ice:null);
-   if(!t){if(line)line.push({you:!turn,pass:true});if(++pass>1)break}else{pass=0;if(myst)t.score+=nmy(t.put)*flat;diff+=turn?own?0:-t.score:t.score;if(ply===0){reply=t.score;for(const[i]of t.put)if(WBHOTK[bon[i]]){const um=c.used||(c.used=new Map()),e=um.get(i)||{n:0,sum:0};e.n++;e.sum+=t.score;um.set(i,e)}}if(ply===1)next=t.score;
+  for(;!over&&ply<turns&&(ply<2||(!bag.length||pre)&&ply<30);ply++){const hand=turn?you:me,TT=turn?To:T,P=ply?wbPrep(n,nb,bx,TT,pc):c.P,t=wbTop(P,hand,TT,turn?ice:null);
+   if(!t){if(line)line.push({you:!turn,pass:true});if(++pass>1)break}else{pass=0;t.score+=add(t.put,ply+2<turns);diff+=turn?own?0:-t.score:t.score;if(ply===0){reply=t.score;for(const[i]of t.put)if(WBHOTK[bon[i]]){const um=c.used||(c.used=new Map()),e=um.get(i)||{n:0,sum:0};e.n++;e.sum+=t.score;um.set(i,e)}}if(ply===1)next=t.score;
     if(line){const tb=nb.slice();t.put.forEach(([i,x])=>tb[i]=x);line.push({you:!turn,w:wbMain(n,tb,t.put,t.d),score:t.score})}
     if(!turn)ice=wbThaw(ice,t.put);const held=wbUse(hand,t.put,t.pv);kept[turn]=bag.length?wbKeep(held):0;const rest=[...held,...bag.splice(0,t.put.length)];if(turn)you=rest;else me=rest;
     if(!rest.length&&ply+1<turns){diff+=(turn?-1:1)*(own?1:2)*wbWorth(turn?me:you);over=true;if(line)line[line.length-1].out=wbWorth(turn?me:you);break}
-    if(ply<1||!bag.length||pre){nb=nb===c.nb?nb.slice():nb;t.put.forEach(([i,x])=>nb[i]=x);pc=wbCell(pc,t.put,t.pv);P=wbPrep(n,nb,bx,T,pc)}}
+    if(ply<1||!bag.length||pre){nb=nb===c.nb?nb.slice():nb;t.put.forEach(([i,x])=>nb[i]=x);pc=wbCell(pc,t.put,t.pv)}}
    turn=1-turn}
   if(ply>=turns)over=true; // the moves ran out: what's still held counts for nothing
   else if(bag.length)diff+=kept[0]-(own?0:kept[1]);
@@ -291,30 +293,33 @@ async function wbSmart({n,b,bon,rack,moves,level=1,lead=null,limit=5000,pts=null
 // Swap check: what swapping these letters is likely to give you next turn. Many random draws from the letters you can't see
 // (the bag and your opponent's rack, which is the same thing to you), and the best move each time on today's board.
 // Playing your best move now is played forward the same way, so the two can be compared over this turn and the next.
-// out = the letters to swap, or null to try the likeliest swaps and rank them. Doesn't count what your opponent plays in between
-async function wbSwapCheck({n,b,bon,rack,out,pts,limit=2500,lad=false},T,rest,tell){
+// out = the letters to swap, or null to try the likeliest swaps and rank them. Doesn't count what your opponent plays in between,
+// so frozen squares make no difference here: they only stop your opponent. ? squares count at their average, like in Smart pick.
+// best = what your best move now is worth, bestPts = the least it scores. left = moves you have left, this one included: 2 or more, or there's no next turn
+async function wbSwapCheck({n,b,bon,rack,out,pts,limit=2500,lad=false,left=null},T,rest,tell){
  const unseen=wbUnseen(b,rack,n,lad),room=unseen.length-7;if(room<1)return{room:0};
- const P=wbPrep(n,b,bon,T,pts),hand=wbTok(rack,pts),now=wbTop(P,hand,T),best=now?now.score:0;
+ const{on,bx,add}=wbMyst(bon),P=wbPrep(n,b,bx,T,pts),hand=wbTok(rack,pts),now=wbTop(P,hand,T),best=now?now.score+add(now.put,true):0;
+ const bestPts=now?wbWords(n,b,bon,now.put,now.d,pts,now.pv).reduce((t,x)=>t+x.p,now.put.length===7?WBALL:0):0;
  let seed=987;const rnd=()=>{seed=seed*1664525+1013904223|0;return(seed>>>0)/4294967296};
  const draw=k=>{const u=unseen.slice(),o=[];for(let i=0;i<k;i++){const j=i+Math.floor(rnd()*(u.length-i));[u[i],u[j]]=[u[j],u[i]];o.push(u[i])}return o};
  // keep track of one option: best score next turn, how often it beats today's best, words and lengths
  const opt=(kept,k,P2)=>({kept,k,P2,n:0,sum:0,beat:0,all7:0,len:{},words:new Map()});
- const step=o=>{const r=[...o.kept,...draw(o.k)],t=wbTop(o.P2,r,T);o.n++;if(!t)return;o.sum+=t.score;if(t.score>best)o.beat++;if(t.put.length===7)o.all7++;
+ const step=o=>{const r=[...o.kept,...draw(o.k)],t=wbTop(o.P2,r,T);o.n++;if(!t)return;t.score+=add(t.put,left!==2);o.sum+=t.score;if(t.score>best)o.beat++;if(t.put.length===7)o.all7++;
   const bb=o.base.slice();t.put.forEach(([i,c])=>bb[i]=c);const w=wbMain(n,bb,t.put,t.d),L=w.length;o.len[L]=(o.len[L]||0)+1;
   const e=o.words.get(w)||{w,c:0,s:0};e.c++;e.s=Math.max(e.s,t.score);o.words.set(w,e)};
  const sum=o=>({n:o.n,avg:o.n?o.sum/o.n:0,beat:o.n?o.beat/o.n:0,all7:o.n?o.all7/o.n:0,len:o.len,words:[...o.words.values()].sort((x,y)=>y.c-x.c||y.s-x.s).slice(0,6)});
  // playing your best move now, then drawing
- let play=null;if(now){const nb=b.slice();now.put.forEach(([i,c])=>nb[i]=c);play=opt(wbUse(hand,now.put,now.pv),now.put.length,wbPrep(n,nb,bon,T,wbCell(pts,now.put,now.pv)));play.base=nb;play.w=wbMain(n,nb,now.put,now.d)}
+ let play=null;if(now){const nb=b.slice();now.put.forEach(([i,c])=>nb[i]=c);play=opt(wbUse(hand,now.put,now.pv),now.put.length,wbPrep(n,nb,bx,T,wbCell(pts,now.put,now.pv)));play.base=nb;play.w=wbMain(n,nb,now.put,now.d)}
  const mk=x=>{const o=opt(wbUse(hand,x.map(c=>[0,c==='?'?'a':c])),x.length,P);o.base=b;o.out=x;return o};
  const t0=performance.now();
  if(!out){// try the likeliest swaps briefly, best first by average score next turn
   const cands=wbSwaps(rack,room).slice(0,10).map(mk);if(!cands.length)return{room};
   while(performance.now()-t0<limit&&cands.some(o=>o.n<40)){for(const o of cands){step(o);if(await rest())return null}if(play){step(play)}tell&&tell((performance.now()-t0)/limit)}
-  return{room,best,bestWord:play&&play.w,play:play&&sum(play),rank:cands.map(o=>({out:o.out,...sum(o)})).sort((x,y)=>y.avg-x.avg)}}
+  return{room,my:on,best,bestPts,bestWord:play&&play.w,play:play&&sum(play),rank:cands.map(o=>({out:o.out,...sum(o)})).sort((x,y)=>y.avg-x.avg)}}
  if(out.length>room)return{room,tooMany:true};
  const sw=mk(out);
  while(performance.now()-t0<limit&&sw.n<600){step(sw);if(play)step(play);if(await rest())return null;if(sw.n%20===0&&tell)tell((performance.now()-t0)/limit)}
- return{room,best,bestWord:play&&play.w,out,swap:sum(sw),play:play&&sum(play)}}
+ return{room,my:on,best,bestPts,bestWord:play&&play.w,out,swap:sum(sw),play:play&&sum(play)}}
 // in the background: gets the words once, then one position at a time. A newer position stops the one before
 if(typeof document==='undefined'&&typeof importScripts==='function'){let T=null,now=0;
  onmessage=e=>{const d=e.data;if(d.words){T=wbTree(d.words[0],d.words[1]);T.op=d.words[2]&&d.words[2].length?wbTree([...d.words[0],...d.words[2]],d.words[1]):T;return}

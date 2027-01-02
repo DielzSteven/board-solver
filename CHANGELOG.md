@@ -2,6 +2,15 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.60 · 2 Jan 2027: a fairer swap check, and your opponent's likely plurals
+- **Fixed:** since 0.33, working out your opponent's moves was meant to allow about 5,500 likely plurals the word lists are missing. Only the end game did. Now the look-ahead before it does too, and so does the part that finds the squares they'd want most. What it tells you to play still uses only words it's sure of.
+- **Fixed** in Swap check: ? squares counted as no bonus, so on a Superscore board both playing and swapping looked worth less than they are. They now count at their average, like in Smart pick. On one board it called playing and swapping nearly even, 124 to 120. It's now 179 to 122 for playing.
+- When your best word lands on a ?, Swap check shows both numbers, for example "51, about 80 with its ? bonus".
+- **Fixed:** Swap check no longer shows on your last move. It was still adding up a next turn you don't have.
+- **Fixed** in Smart pick and Swap check: a ? square can boost the letters on your rack for later turns. That's no longer counted for a player who has no later turn.
+- Frozen squares still make no difference in Swap check, because they only stop your opponent and it only looks at your own words.
+- **Checked:** on the 8 test boards, Smart pick gives the same answers as 0.59 without the extra plurals, and the same picks with them. Swap check is unchanged on boards without ? squares. It was also tried on 6 Superscore screenshots.
+
 ## 0.59 · 2 Jan 2027: event boards scroll into view too
 After you pick a screenshot from the popup, the page goes to the solved board. On event boards it stayed at the top.
 - **Fixed:** it decided whether the scan had worked by checking that the message started with "Read". On Superscore, Solo Challenge and Legendary Ladder boards the message starts with a note, such as "4 of 5 moves left". The scan now says itself whether it read a board.

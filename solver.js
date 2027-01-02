@@ -94,45 +94,50 @@ async function wbFind(n,b,bon,rack,T,rest,pts,only){
 // pv: the points of each tile it puts down. ice: squares this player can't use
 function wbTop(P,rack,T,ice=null){const have=wbHand(rack),tv=wbTv(rack);let top=0,put=null,dir=0,pv=null;const out=(s,l,a,d,p,len,nd,v)=>{if(s>top){top=s;put=p.slice();pv=v.slice();dir=d}};
  for(let d=0;d<2;d++)for(let l=0;l<P.n;l++)wbLine(P,T,have,rack.length,d,l,out,ice,tv);return put&&{score:top,put:wbPut(put),pv,d:dir}}
+// Zynga's rule for Tile Freeze: playing on a frozen square yourself cancels the whole freeze
+const wbThaw=(ice,put)=>ice&&put.some(([i])=>ice[i])?null:ice;
 // ---- the exact endgame: the bag is empty, so both racks are known. Every plan is searched (all tiles at once, one at a time, passing),
 // each side choosing what's best for it, and the result is the final margin. For each set of tiles a move uses, the best few by score are tried
-function wbCands(P,rack,T,cap){const have=wbHand(rack),tv=wbTv(rack),by=new Map();
+function wbCands(P,rack,T,cap,ice=null){const have=wbHand(rack),tv=wbTv(rack),by=new Map();
  const out=(s,l,a,d,p,len,nd,pv)=>{let k='';for(const c of p)k+=c&32?'?':String.fromCharCode(65+(c&31));k=[...k].sort().join('');let g=by.get(k);if(!g){g=[];by.set(k,g)}
   // the same tiles on the same squares, with the dearer copy in the better spot, is the one to keep
   if(tv){const at=d+':'+p.join(),j=g.findIndex(x=>x.at===at);if(j>=0){if(g[j].score>=s)return;g.splice(j,1)}}
   if(g.length<cap||s>g[g.length-1].score){g.push({score:s,put:wbPut(p),pv:pv.slice(),d,key:k,at:tv?d+':'+p.join():''});g.sort((x,y)=>y.score-x.score);if(g.length>cap)g.pop()}};
- for(let d=0;d<2;d++)for(let l=0;l<P.n;l++)wbLine(P,T,have,rack.length,d,l,out,null,tv);return[...by.values()].flat()}
+ for(let d=0;d<2;d++)for(let l=0;l<P.n;l++)wbLine(P,T,have,rack.length,d,l,out,ice,tv);return[...by.values()].flat()}
 // what's left of a hand after a move. pv says which copy went, if some are boosted. Without it (a swap) the usual copies go first
 const wbLeft=(rack,put,pv)=>{const a=[...rack];put.forEach(([,c],j)=>{const l=c>='a'?'?':c,p=pv?pv[j]:wbBase(l);let k=a.indexOf(p!==wbBase(l)?l+p:l);if(k<0)k=a.findIndex(x=>x[0]===l);if(k>=0)a.splice(k,1)});return a};
-async function wbEnd(n,b,bon,T,pts,mine,theirs,moves,rest,until,deep=8){let tick=0;const To=T.op||T; // their moves may use words the game probably takes
+// ice: squares they can't play on. turns: how many turns the game has after your move (event games stop after a set number).
+// When the turns run out, letters still held count for nothing, and neither does going out on the very last turn
+async function wbEnd(n,b,bon,T,pts,mine,theirs,moves,rest,until,deep=8,ice=null,turns=Infinity){let tick=0;const To=T.op||T; // their moves may use words the game probably takes
 const capMe=deep>4?5:2,capYou=deep>4?6:1;
  // past the searched turns, each side plays its best-scoring move until someone goes out (or both pass)
- const tail=(nb,me,you,turn,pts)=>{let v=0,passes=0;const line=[];for(let k=0;k<16;k++){const TT=turn?T:To,P=wbPrep(n,nb,bon,TT,pts),hand=turn?me:you,t=wbTop(P,hand,TT);
-   if(!t){line.push({you:!!turn,pass:true});if(++passes>1)break}else{passes=0;nb=nb.slice();t.put.forEach(([i,c])=>nb[i]=c);pts=wbCell(pts,t.put,t.pv);const left=wbLeft(hand,t.put,t.pv);v+=(turn?1:-1)*t.score;const e={you:!!turn,w:wbMain(n,nb,t.put,t.d),score:t.score};line.push(e);
-    if(turn)me=left;else you=left;if(!left.length){const o=wbWorth(turn?you:me);v+=(turn?2:-2)*o;e.out=o;break}}turn=1-turn}return{v,line}};
+ const tail=(nb,me,you,turn,pts,ice,turns)=>{let v=0,passes=0;const line=[];for(let k=0;k<Math.min(16,turns);k++){const TT=turn?T:To,P=wbPrep(n,nb,bon,TT,pts),hand=turn?me:you,t=wbTop(P,hand,TT,turn?null:ice);
+   if(!t){line.push({you:!!turn,pass:true});if(++passes>1)break}else{passes=0;nb=nb.slice();t.put.forEach(([i,c])=>nb[i]=c);pts=wbCell(pts,t.put,t.pv);if(turn)ice=wbThaw(ice,t.put);const left=wbLeft(hand,t.put,t.pv);v+=(turn?1:-1)*t.score;const e={you:!!turn,w:wbMain(n,nb,t.put,t.d),score:t.score};line.push(e);
+    if(turn)me=left;else you=left;if(!left.length&&k+1<turns){const o=wbWorth(turn?you:me);v+=(turn?2:-2)*o;e.out=o;break}}turn=1-turn}return{v,line}};
  // value: (your points - theirs) from here to the end; turn 1 = yours
- const search=async(nb,me,you,turn,passes,depth,alpha,beta,pts)=>{if(++tick%40===0&&rest&&await rest())throw 0;if(performance.now()>until)throw 1;
-  if(depth===0)return tail(nb,me,you,turn,pts);const P=wbPrep(n,nb,bon,turn?T:To,pts),hand=turn?me:you,ms=turn?wbCands(P,hand,T,capMe):wbCands(P,hand,To,capYou);
+ const search=async(nb,me,you,turn,passes,depth,alpha,beta,pts,ice,turns)=>{if(turns<=0)return{v:0,line:[]};if(++tick%40===0&&rest&&await rest())throw 0;if(performance.now()>until)throw 1;
+  if(depth===0)return tail(nb,me,you,turn,pts,ice,turns);const P=wbPrep(n,nb,bon,turn?T:To,pts),hand=turn?me:you,ms=turn?wbCands(P,hand,T,capMe):wbCands(P,hand,To,capYou,ice);
   let best=turn?-1e9:1e9,bl=null;
   for(const m of[...ms.sort((x,y)=>y.score-x.score),null]){let v,line;
-   if(!m){if(passes>=1){v=0;line=[{you:!!turn,pass:true}]}else{const r=await search(nb,me,you,1-turn,passes+1,depth-1,alpha,beta,pts);v=r.v;line=[{you:!!turn,pass:true},...r.line]}}
+   if(!m){if(passes>=1){v=0;line=[{you:!!turn,pass:true}]}else{const r=await search(nb,me,you,1-turn,passes+1,depth-1,alpha,beta,pts,ice,turns-1);v=r.v;line=[{you:!!turn,pass:true},...r.line]}}
    else{const b2=nb.slice();m.put.forEach(([i,c])=>b2[i]=c);const left=wbLeft(hand,m.put,m.pv),sg=turn?1:-1,w=wbMain(n,b2,m.put,m.d);
-    if(!left.length){const o=wbWorth(turn?you:me);v=sg*(m.score+2*o);line=[{you:!!turn,w,score:m.score,out:o}]}
-    else{const r=await search(b2,turn?left:me,turn?you:left,1-turn,0,depth-1,alpha,beta,wbCell(pts,m.put,m.pv));v=sg*m.score+r.v;line=[{you:!!turn,w,score:m.score},...r.line]}}
+    if(!left.length&&turns>1){const o=wbWorth(turn?you:me);v=sg*(m.score+2*o);line=[{you:!!turn,w,score:m.score,out:o}]}
+    else{const r=await search(b2,turn?left:me,turn?you:left,1-turn,0,depth-1,alpha,beta,wbCell(pts,m.put,m.pv),turn?wbThaw(ice,m.put):ice,turns-1);v=sg*m.score+r.v;line=[{you:!!turn,w,score:m.score},...r.line]}}
    if(turn?v>best:v<best){best=v;bl=line}if(turn)alpha=Math.max(alpha,v);else beta=Math.min(beta,v);if(beta<=alpha)break}
   return{v:best,line:bl}};
  const res=[];let alpha=-1e9;
- for(const m of moves){const b2=b.slice();m.put.forEach(([i,c])=>b2[i]=c);const left=wbLeft(mine,m.put,m.pv),pc=wbCell(pts,m.put,m.pv);let v,line,plans=[];
-  if(!left.length){const o=wbWorth(theirs);v=m.score+2*o;line=[{you:true,w:m.w,score:m.score,out:o}]}
+ for(const m of moves){const b2=b.slice();m.put.forEach(([i,c])=>b2[i]=c);const left=wbLeft(mine,m.put,m.pv),pc=wbCell(pts,m.put,m.pv),cold=wbThaw(ice,m.put);let v,line,plans=[];
+  if(turns<=0){v=m.score;line=[{you:true,w:m.w,score:m.score}]}
+  else if(!left.length){const o=wbWorth(theirs);v=m.score+2*o;line=[{you:true,w:m.w,score:m.score,out:o}]}
   else{// each kind of plan they could follow: all their tiles at once, or starting with one set, or passing. Each is searched to the end
-   const P=wbPrep(n,b2,bon,To,pc),opp=wbCands(P,theirs,To,capYou),kinds=new Map();for(const o of opp){const k=o.key.length===theirs.length?'all':o.key;if(!kinds.has(k))kinds.set(k,[]);kinds.get(k).push(o)}
+   const P=wbPrep(n,b2,bon,To,pc),opp=wbCands(P,theirs,To,capYou,cold),kinds=new Map();for(const o of opp){const k=o.key.length===theirs.length?'all':o.key;if(!kinds.has(k))kinds.set(k,[]);kinds.get(k).push(o)}
    // their biggest replies first: a move that's already worse than the best found so far is dropped early
    v=1e9;const order=[...kinds].sort((p,q2)=>Math.max(...q2[1].map(o=>o.score))-Math.max(...p[1].map(o=>o.score)));
    for(const[k,os]of[...order,['pass',[null]]]){if(v<alpha)break;let pv=1e9,pl=null;for(const o of os){let x,l;
-     if(!o){const r=await search(b2,left,theirs,1,1,deep-1,-1e9,1e9,pc);x=m.score+r.v;l=[{you:false,pass:true},...r.line]}
+     if(!o){const r=await search(b2,left,theirs,1,1,deep-1,-1e9,1e9,pc,cold,turns-1);x=m.score+r.v;l=[{you:false,pass:true},...r.line]}
      else{const b3=b2.slice();o.put.forEach(([i,c])=>b3[i]=c);const tl=wbLeft(theirs,o.put),w=wbMain(n,b3,o.put,o.d);
-      if(!tl.length){const ow=wbWorth(left);x=m.score-o.score-2*ow;l=[{you:false,w,score:o.score,out:ow}]}
-      else{const r=await search(b3,left,tl,1,0,deep-1,-1e9,1e9,pc);x=m.score-o.score+r.v;l=[{you:false,w,score:o.score},...r.line]}}
+      if(!tl.length&&turns>1){const ow=wbWorth(left);x=m.score-o.score-2*ow;l=[{you:false,w,score:o.score,out:ow}]}
+      else{const r=await search(b3,left,tl,1,0,deep-1,-1e9,1e9,pc,cold,turns-1);x=m.score-o.score+r.v;l=[{you:false,w,score:o.score},...r.line]}}
      if(x<pv){pv=x;pl=l}}
     plans.push({kind:k,v:pv,line:[{you:true,w:m.w,score:m.score},...pl]});if(pv<v){v=pv;line=plans[plans.length-1].line}}
    const rank=k=>k==='all'?0:k==='pass'?2:1;plans.sort((x,y)=>x.v-y.v||rank(x.kind)-rank(y.kind));line=plans[0].line}
@@ -244,20 +249,21 @@ async function wbSmart({n,b,bon,rack,moves,level=1,lead=null,limit=5000,pts=null
  let every=null,dn=0;if(pre&&inbag<=2){every=[];const u=unseen.length,pick=(st,ch)=>{if(ch.length===7){const rest=[...Array(u).keys()].filter(i=>!ch.includes(i)),th=ch.map(i=>unseen[i]);const perms=rest.length<2?[rest]:[rest,[rest[1],rest[0]]];for(const p of perms)every.push([...th,...p.map(i=>unseen[i])]);return}for(let i=st;i<u;i++)pick(i+1,[...ch,i])};pick(0,[]);
   for(let i=every.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[every[i],every[j]]=[every[j],every[i]]}}
  const deal=()=>{if(every)return every[dn++%every.length].slice();const u=unseen.slice();for(let i=u.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[u[i],u[j]]=[u[j],u[i]]}return u};
+ const turns=left?2*left-2:Infinity; // after your move. Their last turn comes before your last one
  const play=(c,u)=>{ // how the game goes after this move with the letters dealt this way
-  const theirs=u.slice(0,Math.min(7,u.length)),bag=u.slice(theirs.length);let me=[...c.left,...bag.splice(0,mine.length-c.left.length)],you=theirs,diff=c.m.score+c.ev,nb=c.nb,pc=c.pc,P=c.P,turn=1,pass=0,reply=0,next=0,over=false,kept=[0,0];
+  const theirs=u.slice(0,Math.min(7,u.length)),bag=u.slice(theirs.length);let me=[...c.left,...bag.splice(0,mine.length-c.left.length)],you=theirs,diff=c.m.score+c.ev,nb=c.nb,pc=c.pc,P=c.P,ice=wbThaw(cold,c.m.put),turn=1,pass=0,reply=0,next=0,over=false,kept=[0,0];
   if(c.m.swap)bag.push(...c.m.swap);
   const line=endgame?[{you:true,w:c.m.w,score:c.m.score}]:null;
-  if(!me.length){diff+=(own?1:2)*wbWorth(you);over=true;if(line)line[0].out=wbWorth(you)}
-  const stop=left?2*left-2:1e9;let ply=0;
-  for(;!over&&ply<stop&&(ply<2||(!bag.length||pre)&&ply<30);ply++){const hand=turn?you:me,t=wbTop(P,hand,T,turn?cold:null);
+  if(!me.length&&turns>0){diff+=(own?1:2)*wbWorth(you);over=true;if(line)line[0].out=wbWorth(you)}
+  let ply=0;
+  for(;!over&&ply<turns&&(ply<2||(!bag.length||pre)&&ply<30);ply++){const hand=turn?you:me,t=wbTop(P,hand,T,turn?ice:null);
    if(!t){if(line)line.push({you:!turn,pass:true});if(++pass>1)break}else{pass=0;if(myst)t.score+=nmy(t.put)*flat;diff+=turn?own?0:-t.score:t.score;if(ply===0){reply=t.score;for(const[i]of t.put)if(WBHOTK[bon[i]]){const um=c.used||(c.used=new Map()),e=um.get(i)||{n:0,sum:0};e.n++;e.sum+=t.score;um.set(i,e)}}if(ply===1)next=t.score;
     if(line){const tb=nb.slice();t.put.forEach(([i,x])=>tb[i]=x);line.push({you:!turn,w:wbMain(n,tb,t.put,t.d),score:t.score})}
-    const held=wbUse(hand,t.put,t.pv);kept[turn]=bag.length?wbKeep(held):0;const rest=[...held,...bag.splice(0,t.put.length)];if(turn)you=rest;else me=rest;
-    if(!rest.length){diff+=(turn?-1:1)*(own?1:2)*wbWorth(turn?me:you);over=true;if(line)line[line.length-1].out=wbWorth(turn?me:you);break}
+    if(!turn)ice=wbThaw(ice,t.put);const held=wbUse(hand,t.put,t.pv);kept[turn]=bag.length?wbKeep(held):0;const rest=[...held,...bag.splice(0,t.put.length)];if(turn)you=rest;else me=rest;
+    if(!rest.length&&ply+1<turns){diff+=(turn?-1:1)*(own?1:2)*wbWorth(turn?me:you);over=true;if(line)line[line.length-1].out=wbWorth(turn?me:you);break}
     if(ply<1||!bag.length||pre){nb=nb===c.nb?nb.slice():nb;t.put.forEach(([i,x])=>nb[i]=x);pc=wbCell(pc,t.put,t.pv);P=wbPrep(n,nb,bx,T,pc)}}
    turn=1-turn}
-  if(left&&ply>=stop)over=true; // the moves ran out: what's still held counts for nothing
+  if(ply>=turns)over=true; // the moves ran out: what's still held counts for nothing
   else if(bag.length)diff+=kept[0]-(own?0:kept[1]);
   // the other player is usually about 19 points ahead of the count when it's their turn next
   const u2=over?0:bag.length+(turn?me:you).length,win=lead===null?0:over?(lead+diff>0?1:lead+diff<0?0:.5):wbPhi((lead+diff-(over||!bag.length?0:turn?19:-19))/wbSwing(bag.length?u2:0));
@@ -266,10 +272,10 @@ async function wbSmart({n,b,bon,rack,moves,level=1,lead=null,limit=5000,pts=null
  if(endgame&&unseen.length<=7){try{const until=performance.now()+limit,cand=[...new Map(moves.slice(0,60).map(m=>[[m.w,m.r,m.c,m.d].join(),m])).values()].slice(0,40);
    // with few letters left every turn is searched to the end. With more, every reply of theirs is tried and the rest is played out simply
    // each depth is tried in turn while there's time; the deepest one that finishes is used (8 turns covers any small endgame completely)
-   let deep=0,ex=null;for(const dp of mine.length+unseen.length<=8?[8]:[2,3,4,6]){try{ex=await wbEnd(n,b,bon,T,pts,mine,unseen,dp>4?cand:cand.slice(0,12+4*dp),rest,until,dp);deep=dp}catch(x){if(x===0)throw x;break}}
-   if(!ex&&mine.length+unseen.length<=8){deep=2;ex=await wbEnd(n,b,bon,T,pts,mine,unseen,cand.slice(0,12),rest,performance.now()+limit,2)}if(!ex)throw 1;const z=ex.find(e=>e.m===moves[0])||ex[0];
+   let deep=0,ex=null;for(const dp of mine.length+unseen.length<=8?[8]:[2,3,4,6]){try{ex=await wbEnd(n,b,bon,T,pts,mine,unseen,dp>4?cand:cand.slice(0,12+4*dp),rest,until,dp,cold,turns);deep=dp}catch(x){if(x===0)throw x;break}}
+   if(!ex&&mine.length+unseen.length<=8){deep=2;ex=await wbEnd(n,b,bon,T,pts,mine,unseen,cand.slice(0,12),rest,performance.now()+limit,2,cold,turns)}if(!ex)throw 1;const z=ex.find(e=>e.m===moves[0])||ex[0];
    ex.sort((x,y)=>y.v-x.v||y.m.score-x.m.score);
-   return{endgame,exact:deep>4&&mine.length+unseen.length<=8,depth:deep,searched:true,them:unseen,list:ex.map(e=>({m:e.m,value:z.m.score+(e.v-z.v),reply:0,next:0,win:lead===null?null:(lead+e.v>0?1:lead+e.v<0?0:.5),left:wbLeft(mine,e.m.put,e.m.pv).map(c=>c[0]),line:e.line,plans:e.plans,margin:e.v}))}}
+   return{endgame,exact:deep>4&&(mine.length+unseen.length<=8||turns<=deep),depth:deep,searched:true,them:unseen,list:ex.map(e=>({m:e.m,value:z.m.score+(e.v-z.v),reply:0,next:0,win:lead===null?null:(lead+e.v>0?1:lead+e.v<0?0:.5),left:wbLeft(mine,e.m.put,e.m.pv).map(c=>c[0]),line:e.line,plans:e.plans,margin:e.v}))}}
   catch(x){if(x===0)return null}} // too slow: fall back to the quicker look below
  // look at every move a little, drop the weaker ones, then look harder at the rest
  const D=every?every.length:0,plan=endgame?[[99,1]]:every?[[99,Math.min(6,D)],[9,Math.min(10,Math.max(0,D-6))],[4,Math.max(0,D-16)]]:[[99,5],[9,7],[4,12]].map(([a,k])=>[a,Math.round(k*level)]);const t0=performance.now(),share=[.3,.65,1];let done=0,step=0;const total=plan.reduce((s,[a,k])=>s+Math.min(a+1,live.length)*k,0),rank=(x,y)=>y.obj/y.k-x.obj/x.k||y.rel/y.k-x.rel/x.k;

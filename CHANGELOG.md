@@ -2,6 +2,15 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.58 · 2 Jan 2027: the end game knows about ice and the last move
+Once the bag is empty, Smart pick searches every plan to the end. That search didn't know two rules of the event games.
+- **Fixed:** it ignored the moves left. It planned turns that would never happen and counted leftover letters, so on your last move it could pass up points. With Q U I T S on one board it picked QI for 11 when SUQ scored 26. Now it stops when the game does.
+- **Fixed:** it ignored frozen squares and let your opponent play on them.
+- **Fixed** in every look-ahead: if you play on a frozen square yourself, the freeze is cancelled. That's Zynga's rule for Tile Freeze, and the app assumed the ice stayed.
+- On the very last turn, playing your last letter no longer adds the other player's leftover letters. The move is worth its points.
+- **Checked** against a separate search of every reply: 110 small end games with and without ice, and with 1, 2, 3 or unlimited moves left, all the same. 0.57 was wrong on 30 of them. With nothing frozen and no move limit, all 8 test boards give the same answers as before.
+- **Not known:** how many turns a freeze lasts. It's treated as staying until you play on it.
+
 ## 0.57 · 2 Jan 2027: each board size keeps its own game
 - **Fixed:** the score, moves left and target were shared between the 15 × 15 and 11 × 11 boards. Going from a Legendary Ladder game to a 15 × 15 board took the Ladder's target along. Now each size keeps its own, and its letters and boosted letters too, so you can go back and forth between two games. They're still there after you close the app.
 - A size with no game yet starts empty, but letters you've already typed come along, in case you typed them before choosing the size.

@@ -2,6 +2,12 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.59 · 2 Jan 2027: event boards scroll into view too
+After you pick a screenshot from the popup, the page goes to the solved board. On event boards it stayed at the top.
+- **Fixed:** it decided whether the scan had worked by checking that the message started with "Read". On Superscore, Solo Challenge and Legendary Ladder boards the message starts with a note, such as "4 of 5 moves left". The scan now says itself whether it read a board.
+- **Fixed:** with a picture sent from Android's Share button on the website, the page scrolled down even when no board was found, past the message that says why. It now stays at the top.
+- **Checked** on 9 screenshots: 8 boards, 7 of them event boards, go to the board, and a picture with no board stays at the top.
+
 ## 0.58 · 2 Jan 2027: the end game knows about ice and the last move
 Once the bag is empty, Smart pick searches every plan to the end. That search didn't know two rules of the event games.
 - **Fixed:** it ignored the moves left. It planned turns that would never happen and counted leftover letters, so on your last move it could pass up points. With Q U I T S on one board it picked QI for 11 when SUQ scored 26. Now it stops when the game does.

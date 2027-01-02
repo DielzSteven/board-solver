@@ -294,7 +294,8 @@ function loadWords(){$('wbst').textContent='Loading the word list…';fetch('dic
 loadWords();
 // ---- read a screenshot ----
 let scanNo=0;
-async function scanBoard(f,ready){ // ready: the answer, if it's already being read
+// true once a board has been read. ready: the answer, if it's already being read
+async function scanBoard(f,ready){
  if(!f)return;const my=++scanNo,say=t=>{$('scst').textContent=t};
  if(f.type&&!/^image\//.test(f.type)){say('That file isn\'t a picture. Choose a screenshot of your game.');return}
  say('Reading your board…');$('learnt').hidden=true;$('drop').classList.add('busy');
@@ -316,14 +317,15 @@ async function scanBoard(f,ready){ // ready: the answer, if it's already being r
   wbSolve();
   rkShort=o.rack&&o.rack.length<7&&wbUnseen(WB.b[WB.n],WB.r,WB.n,wbOwnSet()).length>7?1:0;rkCheck();
   const k=o.cells.filter(Boolean).length,bl=o.cells.filter(c=>c>='a').length;
-  say(`${odd}Read ${k?`${k} letters on the board`:'an empty board'}${bl?` (${bl} blank ${bl>1?'tiles':'tile'})`:''}${o.scores?`, the score (${o.scores[0]} to ${o.scores[1]})`:''} and ${o.rack?`${rkShort?`only ${o.rack.length} of your 7 letters`:'your letters'}: ${o.rack}`:'no letters below it. Type yours in below'}.${o.scores?'':' The scores were hidden, maybe by a banner, so type them in below for the win chance.'}`);
+  say(`${odd}Read ${k?`${k} letters on the board`:'an empty board'}${bl?` (${bl} blank ${bl>1?'tiles':'tile'})`:''}${o.scores?`, the score (${o.scores[0]} to ${o.scores[1]})`:''} and ${o.rack?`${rkShort?`only ${o.rack.length} of your 7 letters`:'your letters'}: ${o.rack}`:'no letters below it. Type yours in below'}.${o.scores?'':' The scores were hidden, maybe by a banner, so type them in below for the win chance.'}`);return true;
  }catch(e){if(my===scanNo)say('Couldn\'t find a board in that picture. Use a full screenshot that shows the whole board, with the coloured DL, TL, DW and TW squares. You can also type the words in below.')}
  finally{if(my===scanNo)$('drop').classList.remove('busy')}
 }
 $('file').onchange=e=>{scanBoard(e.target.files[0]);e.target.value=''};
 for(const t of['dragover','dragleave','drop'])$('drop').addEventListener(t,e=>{e.preventDefault();$('drop').classList.toggle('over',t==='dragover');if(t==='drop')scanBoard(e.dataTransfer.files[0])});
 addEventListener('paste',e=>{const f=[...(e.clipboardData||{}).files||[]].find(x=>/^image\//.test(x.type));if(f)scanBoard(f)});
-const fromShot=async(f,r)=>{scrollTo(0,0);await scanBoard(f,r);if(/^Read/.test($('scst').textContent))$('wbb').scrollIntoView({block:'start'})};
+// go to the board once it's read. If it wasn't, stay at the top, where the message says why
+const fromShot=async(f,r)=>{scrollTo(0,0);if(await scanBoard(f,r))$('wbb').scrollIntoView({block:'start'})};
 if(window.BoardApp)SHOTS.start({q:WBQ,solve:fromShot});
 // ---- on its own web address: installs like an app, works offline, and takes a screenshot shared from the game ----
 if('serviceWorker'in navigator&&/(^localhost|\.github\.io)$/.test(location.hostname)){
@@ -338,7 +340,7 @@ if('serviceWorker'in navigator&&/(^localhost|\.github\.io)$/.test(location.hostn
  // copy a screenshot, then one tap here
  if(navigator.clipboard&&navigator.clipboard.read){$('paste').hidden=false;$('paste').onclick=async()=>{try{for(const it of await navigator.clipboard.read()){const t=it.types.find(x=>/^image\//.test(x));if(t)return scanBoard(await it.getType(t))}$('scst').textContent='There\'s no picture to paste. Copy your screenshot first.'}catch(e){$('scst').textContent='Your phone didn\'t allow pasting. Choose the screenshot instead.'}}}
  // a screenshot shared from the game is read at once
- const shared=async()=>{const c=await caches.open('board-solver'),k=new URL('shared-screenshot',location.href.split(/[?#]/)[0]).href,r=await c.match(k);if(!r)return;await c.delete(k);await scanBoard(await r.blob());$('wbb').scrollIntoView({block:'start'})},wasShared=/[?&]shared\b/.test(location.search);
+ const shared=async()=>{const c=await caches.open('board-solver'),k=new URL('shared-screenshot',location.href.split(/[?#]/)[0]).href,r=await c.match(k);if(!r)return;await c.delete(k);await fromShot(await r.blob())},wasShared=/[?&]shared\b/.test(location.search);
  if(wasShared){history.replaceState(null,'',location.pathname);shared().catch(()=>{}).finally(()=>{if(wbHold){wbHold=false;if(!wbAll.length)wbSolve()}})}
  SHOTS.start({q:WBQ,shared:wasShared,solve:fromShot});
  // it opens from the copy on this device, then checks for a newer version

@@ -2,6 +2,14 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.56 · 2 Jan 2027: a boost belongs to one tile
+A Fire Tile or Powerful Tile raises the points of particular tiles. The list of moves knew which copy was boosted, but everything that looks further ahead gave the boost to the letter: every copy you held, every copy you drew later, and even after you'd swapped the boosted tile away. So Smart pick, the end game and the swap check could promise points you couldn't get.
+- **Fixed:** every tile now carries its own points through the whole look-ahead. Play or swap the boosted tile and the boost goes with it. Other copies, and ones you draw, have their usual points.
+- **Fixed** after "I played this": the boosts of the tiles you'd just played stayed with your hand. On one Fire Tile board, drawing A, I, D and E after VIAND got you DACOIT at the top, with points from tiles already on the board.
+- **Fixed:** a boosted tile keeps its points on the board once it's played, so words built on it later are counted right. Undo puts it all back.
+- When you swap one of two copies, it's assumed you keep the boosted one.
+- **Checked** against a slow, separate calculation: 24 racks with boosted copies, duplicates and blanks, and 5 end games, all the same. Without boosts, Smart pick gives exactly the same answers as before on the 8 test boards.
+
 ## 0.55 · 2 Jan 2027: Undo puts everything back, and Clear really starts again
 - **Fixed:** Undo only brought back the letters, scores, bonus squares and frozen squares. It lost the rest: boosted letters on the board and rack, moves left, the Ladder target, the board's layout, the yellow Confetti rings and the screenshot's own squares. After undoing a scan you could be looking at one game with another game's settings. Undo now keeps the whole game, for both board sizes, along with the letters marked as hard to read, the missing-letters warning and the "This is an example" note. Words you've added are left alone.
 - **Fixed:** Clear board kept the Superscore layout, so a normal game typed in afterwards was counted with 95 tiles, not 104. Clear now goes back to the standard squares and tile set.

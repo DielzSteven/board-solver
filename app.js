@@ -19,8 +19,8 @@ let wbT=null,wbRun=0,wbAll=[],wbTimer=0,wbMoves=[],wbSel=-1,wbN=8,wbAt=-1,wbDown
 const wbSave=()=>store('board-solver',{ex:WB.ex,me:WB.me,op:WB.op,by:WB.by,n:WB.n,b:{15:WB.b[15].map(c=>c||'.').join(''),11:WB.b[11].map(c=>c||'.').join('')},q:WB.q,v:WB.v,ice:WB.ice,rt:WB.rt,lay:WB.lay,ml:WB.ml,goal:WB.goal,r:WB.r,yes:WB.yes.join(' '),seen:WB.seen.filter(w=>WB.yes.includes(w)).join(' '),no:WB.no.join(' ')});
 // what the tiles are worth right now, for the solver: boosted tiles still on the board, and boosted letters still in your rack
 const wbPts=()=>{const n=WB.n,b=WB.b[n],cell=[];let any=false;for(const i in WB.v[n]){const[c,p]=WB.v[n][i];if(b[i]===c){cell[i]=p;any=true}}
- const rack={},tiles=[],left=WB.rt.slice();for(const c of WB.r){const j=left.findIndex(t=>t[0]===c);if(j<0){tiles.push([c,null]);continue}const p=left.splice(j,1)[0][1];tiles.push([c,p]);rack[c]=Math.max(rack[c]||0,p);any=true}
- return any?{cell,rack,tiles}:null};
+ const tiles=[],left=WB.rt.slice();for(const c of WB.r){const j=left.findIndex(t=>t[0]===c);if(j<0){tiles.push([c,null]);continue}const p=left.splice(j,1)[0][1];tiles.push([c,p]);any=true}
+ return any?{cell,tiles}:null};
 // takes the bonus squares and tile points from a scan. Returns a note about anything unusual, for the message
 // Solo Challenge's own layout: the usual 11 by 11 one, with DL in place of the four inner TL squares
 const wbSolo=()=>{const q=wbBonus(11);for(const i of[24,30,90,96])q[i]='DL';return q};
@@ -231,7 +231,9 @@ $('wbout').onclick=e=>{smTouched=true;const m=e.target.closest('.wbm'),a=e.targe
  else if(alt){wbMoves[wbSel].at=+alt.dataset.alt;wbClose();wbDraw();wbOut();$('wbout').querySelector('.wbm[aria-pressed=true]').focus({preventScroll:true})}
  else if(no){const w=no.dataset.no;WB.no=wbList([...WB.no,w].join(' '));WB.yes=WB.yes.filter(x=>x!==w);wbLists();wbGrow();wbSolve()}
  else if(a&&a.dataset.a==='see'){wbClose();wbDraw();$('wbb').scrollIntoView({behavior:'smooth',block:'center'})}
- else if(a&&mv){wbMark();let r=WB.r;mv.put.forEach(([i,c])=>{WB.b[WB.n][i]=c;r=r.replace(c>='a'?'?':c,'')});WB.r=r;$('wbr').value=r;if(WB.me!==null){WB.me+=mv.score;wbScores()}wbClose();wbSolve();$('wbb').scrollIntoView({behavior:'smooth',block:'center'})}};
+ else if(a&&mv){wbMark();let r=WB.r;mv.put.forEach(([i,c],j)=>{const l=c>='a'?'?':c,p=mv.pv&&mv.pv[j],k=WB.rt.findIndex(t=>t[0]===l&&t[1]===p);WB.b[WB.n][i]=c;r=r.replace(l,'');
+  // a boosted tile takes its points with it onto the board, so the letters you keep or draw don't get them
+  if(k>=0){WB.rt.splice(k,1);if(c<'a')WB.v[WB.n][i]=[c,p]}});WB.r=r;$('wbr').value=r;if(WB.me!==null){WB.me+=mv.score;wbScores()}wbClose();wbSolve();$('wbb').scrollIntoView({behavior:'smooth',block:'center'})}};
 $('smart').onclick=()=>{smTouched=true;if(!smR||smR.list[0].m.swap)return;wbOpen(smR.list[0].m);wbPaint=null;wbClose();wbDraw();wbOut();const r=$('wbb').getBoundingClientRect();if(r.bottom<200)$('wbb').scrollIntoView({behavior:'smooth',block:'center'})};
 $('wbmore').onclick=()=>{wbN+=12;wbOut()};
 $('wbb').onclick=e=>{const c=e.target.closest('[data-i]');if(!c)return;const i=+c.dataset.i;

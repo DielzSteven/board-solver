@@ -338,9 +338,11 @@ if('serviceWorker'in navigator&&/(^localhost|\.github\.io)$/.test(location.hostn
  let ask=null;const tell=(t,b)=>{$('link').hidden=false;$('linkt').innerHTML=t;$('linkb').hidden=!b};
  if(ios)tell(app?'After a screenshot, tap its preview, then Share and Copy. Come back here and tap Paste screenshot.':'<b>Add it to your phone.</b> Tap your browser\'s Share button, then Add to Home Screen.',false);
  else if(app&&/Android/.test(navigator.userAgent))tell('<b>Quickest way:</b> after a screenshot, tap Send (or Share) under its preview, then Board Solver. It solves straight away, with no list to pick from.',false);
- addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;tell('<b>Link it to your game.</b> Install it, then share a screenshot to Board Solver and it reads the board straight away.',true)});
+ // Chrome only offers its one-tap install after you've used the page for a bit (a tap and about 30 seconds), so say where the menu item is until then
+ else if(/Android/.test(navigator.userAgent))tell('<b>Install it on your phone.</b> Tap ⋮ at the top right of Chrome, then <b>Add to home screen</b>, then <b>Install</b>. It updates itself, the same as this page.',false);
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;tell('<b>Install it on your phone.</b> It updates itself, and you can share a screenshot straight to Board Solver so it reads the board at once.',true)});
  addEventListener('appinstalled',()=>tell('<b>Installed.</b> After a screenshot, tap Send (or Share) under its preview, then Board Solver.',false));
- $('linkb').onclick=()=>{if(ask){ask.prompt();ask=null;$('linkb').hidden=true}};
+ $('linkb').onclick=async()=>{if(!ask)return;const a=ask;ask=null;$('linkb').hidden=true;a.prompt();if((await a.userChoice).outcome!=='accepted')tell('<b>Install it later</b> from Chrome\'s ⋮ menu: <b>Add to home screen</b>, then <b>Install</b>.',false)};
  // copy a screenshot, then one tap here
  if(navigator.clipboard&&navigator.clipboard.read){$('paste').hidden=false;$('paste').onclick=async()=>{try{for(const it of await navigator.clipboard.read()){const t=it.types.find(x=>/^image\//.test(x));if(t)return scanBoard(await it.getType(t))}$('scst').textContent='There\'s no picture to paste. Copy your screenshot first.'}catch(e){$('scst').textContent='Your phone didn\'t allow pasting. Choose the screenshot instead.'}}}
  // a screenshot shared from the game is read at once

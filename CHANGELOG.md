@@ -2,6 +2,13 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.62 · 2 Jan 2027: easier to install from Chrome
+Chrome only shows its one-tap install after you've used the page for a while (a tap and about 30 seconds), so on a first visit from Android the install card stayed hidden and there was nothing to tap.
+- The card now shows on Android straight away, with where to find it: tap ⋮ at the top right of Chrome, then Add to home screen, then Install.
+- Once Chrome allows it, the card switches to a one-tap Install button. If you tap "not now", it says where to find it later.
+- The installed version updates itself. It opens from the copy on your phone, checks for a newer version, and shows "New version ready. Tap to update" when there is one. The Android test app doesn't update itself, so this is the one to keep.
+- Checked in Chrome at Android phone size: no install problems reported, the steps show on first visit, and the button works.
+
 ## 0.61 · 2 Jan 2027: end-game results you can trust
 With the bag empty, the search stopped looking at a move as soon as one reply made it worse than the best move so far. That's fine for choosing the pick, but the page still said "Every plan of theirs" and showed the unfinished margin as the result. So a move could be marked green and really lose.
 - **Fixed:** the pick is shown first, then the other moves are finished in the background: first whether each one wins or loses, then by how much. A move only says "every plan" once every plan has been searched.

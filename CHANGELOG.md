@@ -2,6 +2,15 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.61 · 2 Jan 2027: end-game results you can trust
+With the bag empty, the search stopped looking at a move as soon as one reply made it worse than the best move so far. That's fine for choosing the pick, but the page still said "Every plan of theirs" and showed the unfinished margin as the result. So a move could be marked green and really lose.
+- **Fixed:** the pick is shown first, then the other moves are finished in the background: first whether each one wins or loses, then by how much. A move only says "every plan" once every plan has been searched.
+- If there isn't time to finish a move, it says so. "Win by 5+" and "Lose by 5+" mean at least 5. A move that could go either way gets no colour.
+- **Fixed:** deeper in the search, the limits that decide which replies can be skipped didn't allow for the points just played, so some good replies were skipped by mistake. In 28 test end games, 134 of 685 margins were wrong before, from this and from stopping early. The pick was right every time.
+- **Faster:** tighter limits, and positions that come up again in another order aren't searched twice. With few letters left, the pick takes about half as long.
+- With 6 or fewer letters left between you, every spot is now tried for every word. With more, it's the best few spots for each set of letters, and the page says that.
+- **Checked** against a search with no shortcuts: the same margin and plans for all 685 moves, and for another 1,596 with frozen squares or only a few turns left. Boosted tiles were checked too, on 266 moves.
+
 ## 0.60 · 2 Jan 2027: a fairer swap check, and your opponent's likely plurals
 - **Fixed:** since 0.33, working out your opponent's moves was meant to allow about 5,500 likely plurals the word lists are missing. Only the end game did. Now the look-ahead before it does too, and so does the part that finds the squares they'd want most. What it tells you to play still uses only words it's sure of.
 - **Fixed** in Swap check: ? squares counted as no bonus, so on a Superscore board both playing and swapping looked worth less than they are. They now count at their average, like in Smart pick. On one board it called playing and swapping nearly even, 124 to 120. It's now 179 to 122 for playing.

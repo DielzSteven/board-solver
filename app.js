@@ -3,6 +3,7 @@ const $=id=>document.getElementById(id);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let CL=[],RL=[],XL=[],wbHold=/[?&]shared\b/.test(location.search)&&self===top; // opened by a shared screenshot: wait for it instead of solving the last board
+const FEEDBACK='wordwise.fb@gmail.com'; // where problems, ideas and new words are sent
 const LEVEL=3; // how hard Smart pick thinks
 const WBKINDS=['','DL','TL','DW','TW','QL','QW','CT','MY']; // CT gives no bonus itself; ? (MY) is a Mystery Tile, which gives a surprise bonus
 const wbList=t=>[...new Set(String(t||'').toUpperCase().split(/[^A-Z]+/).filter(w=>w.length>1&&w.length<16))];
@@ -287,7 +288,7 @@ function wordsMail(){if(!CL.length)return; // the word list isn't in yet, so the
  if(src){src.hidden=!n;src.textContent=n?`Words you've added that the list doesn't have. Read from your boards: ${board.join(', ')||'none'}. Added by hand, not checked: ${hand.join(', ')||'none'}.`:''}
  if(!a)return;a.hidden=!n;if(!n)return;a.textContent=`Send ${n} new word${n>1?'s':''}`;
  const body=`${board.length?`READ FROM A BOARD (${board.length})\n${board.join(' ')}\n\nPlease attach the game screenshot that shows ${board.length>1?'each word':'the word'}. A word is only added for everyone once it's been seen on a real board.\n\n`:''}${hand.length?`ADDED BY HAND, NOT CHECKED (${hand.length})\n${hand.join(' ')}\n\nIf your game accepted ${hand.length>1?'any of these':'this'}, please attach a screenshot with the word on the board. Without one, ${hand.length>1?'they wait':'it waits'} until ${hand.length>1?'they turn':'it turns'} up on a real board.\n`:''}`;
- a.href=`mailto:wordwise.fb@gmail.com?subject=${encodeURIComponent('Board Solver: new words')}&body=${encodeURIComponent(body.replace(/\n/g,'\r\n'))}`}
+ a.href=`mailto:${FEEDBACK}?subject=${encodeURIComponent('Board Solver: new words')}&body=${encodeURIComponent(body.replace(/\n/g,'\r\n'))}`}
 // every word on the board whose letters were all read clearly
 function wbClear(){const n=WB.n,b=WB.b[n],out=new Set();for(let d=0;d<2;d++)for(let l=0;l<n;l++)for(let k=0,w='',ok=true;k<=n;k++){const i=d?k*n+l:l*n+k,c=k<n?b[i]:'';if(c){w+=c.toUpperCase();if(wbSoft.has(i))ok=false}else{if(w.length>1&&ok)out.add(w);w='';ok=true}}return out}
 $('wbyes').onchange=$('wbno').onchange=()=>{WB.no=wbList($('wbno').value);WB.yes=wbList($('wbyes').value).filter(w=>!WB.no.includes(w));wbLists();if(wbT){wbGrow();wbSolve()}else wbSave()};
@@ -360,7 +361,6 @@ else if(self===top){
  SHOTS.start({q:WBQ,shared:wasShared,solve:fromShot});
 }
 // Report a problem / Suggest an improvement: each opens an email, with the details that help fix it filled in
-const FEEDBACK='wordwise.fb@gmail.com';
 const reportMail=()=>{const st=$('scst')?$('scst').textContent:'',sm=$('smart')&&!$('smart').hidden?$('smart').innerText.replace(/\s+/g,' ').slice(0,300):'';
  const body=`What went wrong?\n\n\n\n(Please attach your screenshot to this email.)\n\n--- Details that help us fix it ---\nApp: Board Solver\nBoard: ${WB.n} by ${WB.n}${WB.r?`, your letters ${WB.r}`:''}\n${st?`The page said: ${st}\n`:''}${sm?`Smart pick said: ${sm}\n`:''}${(({board,hand})=>`${board.length?`New words read from your boards (${board.length}): ${board.slice(-150).join(' ')}\n`:''}${hand.length?`New words added by hand, not checked (${hand.length}): ${hand.slice(-150).join(' ')}\n`:''}`)(wbAdded())}Screen: ${innerWidth} x ${innerHeight}\nPage updated: ${document.lastModified}\nBrowser: ${navigator.userAgent}`;
  return`mailto:${FEEDBACK}?subject=${encodeURIComponent('Board Solver problem')}&body=${encodeURIComponent(body.replace(/\n/g,'\r\n'))}`};

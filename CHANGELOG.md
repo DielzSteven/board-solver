@@ -2,6 +2,13 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.69 · 2 Jan 2027: a proper card when the link is shared
+- **Added** a description for search engines, and a title, text and logo for the card that shows when the link is pasted in a chat or a post. The two web addresses in it are written out in full, so they need changing if the site moves.
+- The page's styles are all in its head now. They were spread over 6 places in the body, which browsers allow but HTML doesn't.
+- The feedback email address is written in one place in app.js. It was in two, so changing one would have sent new words and problem reports to different places.
+- The claude:search tag stays, with a comment. Claude uses it to describe the copy of the app on claude.ai.
+- **Checked** on a phone and a wide screen, in light and dark: the same 175 style rules in the same order, and all 550 elements look the same as before.
+
 ## 0.68 · 2 Jan 2027: cut-off boards get a warning
 - **Fixed:** if a picture had the top or bottom of the board cut off, the app suggested moves from the part it could see. It now says part of the board is cut off, as it already did for the sides.
 - **Fixed:** squares that fell outside the picture were filled in as Mystery Tiles (?). They're left empty now.

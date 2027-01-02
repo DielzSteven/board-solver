@@ -1,7 +1,13 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Board Solver</title>
+<!-- Claude's own search reads this one for the copy of the app on claude.ai. Nothing else uses it -->
 <meta name="claude:search" content="A move finder for tile board games such as Words With Friends. Choose a screenshot and it reads the board and your letters, then lists the highest-scoring moves with bonus squares counted, a strategic value, swap advice and a win chance, and shows each move on the board. A violet header above a working game board, with a letters box and a list of moves. Also known as a word game helper or board solver.">
+<meta name="description" content="Share a screenshot of your Words With Friends board and see the moves that score the most. Pictures are read on your device and never uploaded.">
+<!-- the card shown when the link is shared. The two addresses have to be written out in full, so change them if the site moves -->
+<meta property="og:type" content="website"><meta property="og:title" content="Board Solver"><meta property="og:description" content="Share a screenshot of your Words With Friends board and see the moves that score the most. Pictures are read on your device and never uploaded.">
+<meta property="og:url" content="https://dielzsteven.github.io/board-solver/"><meta property="og:image" content="https://dielzsteven.github.io/board-solver/icons/icon-512.png"><meta property="og:image:width" content="512"><meta property="og:image:height" content="512"><meta property="og:image:alt" content="Board Solver logo">
+<meta name="twitter:card" content="summary">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#12111a);--ink:light-dark(#17162a,#f1effa);--mute:light-dark(#5b5970,#aeabc6);--soft:light-dark(#f0edff,#211f36);--line:light-dark(#dcd7ee,#34324a);--acc:#5b4bff;--link:light-dark(#4a3be0,#b5acff);--hot:#e4481f}@supports not (color:light-dark(#000,#fff)){:root{--bg:#fff;--ink:#17162a;--mute:#5b5970;--soft:#f0edff;--line:#dcd7ee;--link:#4a3be0}}@supports not (color:light-dark(#000,#fff)){@media(prefers-color-scheme:dark){:root{--bg:#12111a;--ink:#f1effa;--mute:#aeabc6;--soft:#211f36;--line:#34324a;--link:#b5acff}}}
@@ -18,8 +24,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
 input[type=text],textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 12px;font-size:16px;text-transform:uppercase}
 label{font-weight:700}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
-<style>
+/* header */
 header{background:var(--acc);color:#fff;padding:24px 16px 28px}
 header>div{max-width:1120px;margin:auto;display:grid;gap:16px}
 h1{font-size:clamp(32px,7vw,44px);margin-bottom:6px}header p{font-size:17px;max-width:46ch}
@@ -30,16 +35,7 @@ h1{font-size:clamp(32px,7vw,44px);margin-bottom:6px}header p{font-size:17px;max-
 #paste{min-height:48px;border:2px solid #fff;border-radius:16px;background:none;color:#fff;font-weight:800}
 .card{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;background:#4536d6;border-radius:14px;padding:12px 16px}.card p{flex:1 1 220px;font-size:16px}.card button{min-height:44px;border:0;border-radius:12px;background:#ffd45e;color:#2b1c00;font-weight:800;padding:0 20px}
 @media(min-width:860px){header>div{grid-template-columns:1fr auto;align-items:center}#scst,.card,#upd{grid-column:1/-1}}
-</style>
-<header><div><div><h1>Board Solver</h1><p>Screenshot your Words With Friends game and see the moves that score the most.</p></div>
-<div id="get"><button id="latest" hidden>Newest screenshot</button>
-<label id="drop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Choose a screenshot<input type="file" id="file" accept="image/*"></label>
-<button id="paste" hidden>Paste screenshot</button></div>
-<p id="scst" aria-live="polite">Pictures are read on your device and never uploaded.</p>
-<button id="upd" hidden>New version ready. Tap to update</button>
-<div class="card" id="folder" hidden><p id="foldert"><b>Bring up your newest screenshot by itself.</b> Choose your Screenshots folder once. It's usually inside Pictures or DCIM. Pictures stay on your device.</p><button id="pickdir">Choose folder</button></div>
-<div class="card" id="link" hidden><p id="linkt"></p><button id="linkb" hidden>Install</button></div></div></header>
-<style>
+/* board */
 main{max-width:1152px;margin:auto;padding:14px 8px 40px;display:grid;gap:22px}main>*>*{margin-inline:8px}
 @media(min-width:860px){main{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;padding:24px 16px 56px;align-items:start}}
 main .wbb{--n:15;margin-inline:0;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:2px;background:light-dark(#cbc4e6,#08070d);padding:3px;border-radius:10px;touch-action:manipulation}@supports not (color:light-dark(#000,#fff)){main .wbb{background:#cbc4e6}}@supports not (color:light-dark(#000,#fff)){@media(prefers-color-scheme:dark){main .wbb{background:#08070d}}}
@@ -57,16 +53,7 @@ main .wbb{--n:15;margin-inline:0;display:grid;grid-template-columns:repeat(var(-
 .tip{color:var(--mute);margin-top:10px}.wbpan .chip[data-v][aria-pressed=true]{outline:3px solid currentColor;outline-offset:2px;font-weight:800}.tools{margin-top:12px}
 .wbpan,.wbwarn{border-radius:14px;padding:12px 14px;margin-top:12px;display:grid;gap:10px;background:var(--soft)}
 .wbwarn{background:light-dark(#ffeeda,#3b2512)}@supports not (color:light-dark(#000,#fff)){.wbwarn{background:#ffeeda}}@supports not (color:light-dark(#000,#fff)){@media(prefers-color-scheme:dark){.wbwarn{background:#3b2512}}}.wbpan input{flex:1 1 130px;width:auto;min-height:44px;font-weight:800;letter-spacing:3px}.wbpan .nud{width:44px;padding:0;font-size:18px}
-</style>
-<main><div>
-<p class="tip" id="exnote" style="margin:0 8px 10px" hidden><b>This is an example.</b> Choose your own screenshot above, or tap Clear board to type one in.</p>
-<div class="wbb" id="wbb" role="group" aria-label="Your board"></div>
-<div class="scroll" id="strip" role="group" aria-label="Best moves" hidden></div>
-<p class="tip" id="wbtip">Tap the square where a word starts, then type the word.</p>
-<div class="wbpan" id="wbpan" hidden></div><div class="wbwarn" id="wbwarn" hidden></div><div class="wbpan" id="learnt" hidden></div>
-<div class="ln tools"><button class="btn" id="game" hidden>Back to the game</button><button class="chip" id="wbundo" hidden>Undo</button><button class="chip" id="wbfix" aria-pressed="false">Fix squares</button><button class="chip" id="wbclear">Clear board</button><button class="chip" id="wbex">Load example</button></div>
-</div>
-<style>
+/* letters, moves and help */
 #wbr{font-weight:800;letter-spacing:8px;font-size:26px;margin-top:6px;min-height:58px;border:2px solid var(--acc)}#wbr::placeholder{letter-spacing:0;font-size:16px;text-transform:none;font-weight:500}
 #wbst{font-size:24px;font-weight:800;line-height:1.2;margin-top:20px}
 .wbm{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-top:1.5px solid var(--line);background:none;padding:10px 4px;min-height:60px}
@@ -82,7 +69,41 @@ mark{border-radius:7px;padding:1px 7px;font-weight:800;white-space:nowrap;color:
 h2{font-size:19px}
 details{border-top:1.5px solid var(--line);margin-top:20px}details+details{margin-top:0}summary{min-height:52px;display:flex;align-items:center;font-weight:700;cursor:pointer}details ul{margin:0 0 14px;padding-left:20px}details li{margin-bottom:6px}textarea{min-height:76px;margin:6px 0 12px}
 footer{border-top:1.5px solid var(--line);color:var(--mute);font-size:14px;padding:20px 16px 32px;text-align:center}
-</style>
+/* screenshots popup */
+#shots{border:0;border-radius:20px;padding:16px;width:min(420px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--bg);color:var(--ink)}#shots::backdrop{background:#0d0b1acc}
+#shots .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}#shots h2{font-size:21px}
+#simgb{display:block;border:0;padding:0;background:none;margin:0 auto;border-radius:14px;overflow:hidden}#simg{display:block;max-width:100%;height:min(52dvh,480px);object-fit:contain;border-radius:14px}
+#sago{text-align:center;color:var(--mute);font-size:15px;margin:8px 0 10px}#sone .btn,#sask .btn{width:100%;min-height:56px;font-size:18px;border-radius:14px}#sone .chip,#smany .chip{width:100%;margin-top:8px}
+#shots label{display:flex;gap:10px;align-items:center;min-height:44px;margin-top:6px;font-weight:500;font-size:15px}#shots input{width:22px;height:22px;flex:none;accent-color:var(--acc)}
+#sgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#sgrid button{border:0;padding:0;border-radius:10px;overflow:hidden;background:var(--soft);aspect-ratio:9/16}#sgrid img{width:100%;height:100%;object-fit:cover;display:block}#sask p{margin-bottom:14px}
+/* "supports not" rules: older browsers, such as a phone whose web view was never updated. Same colours, square board */
+@supports not (aspect-ratio:1){.wbb button{height:calc((100vw - 50px)/var(--n))}#sgrid button{height:calc(min(100vw,420px)*.5)}}
+/* feedback */
+.report{width:calc(100% - 40px);max-width:760px;margin:14px auto 0;display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;background:var(--bg);border:1.5px solid var(--line);border-radius:24px;padding:16px 20px;scroll-margin-top:20px}
+.report>div{flex:1 1 260px;min-width:0}.report b{display:block;font-size:17px}
+.report p{margin:2px 0 0;color:var(--mute);font-size:14px;overflow-wrap:anywhere}
+.report p button{border:0;background:none;color:var(--acc);font:inherit;font-weight:800;cursor:pointer;padding:8px 4px;min-height:40px}
+.rpb{display:flex;flex-direction:column;gap:10px;flex:none}.rpb a{text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center}
+@media(max-width:620px){.rpb{flex:1 1 100%}}
+/* back to the top */
+#top{position:fixed;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:5;width:52px;height:52px;padding:0;border:2px solid #fff;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;box-shadow:0 3px 12px rgba(0,0,0,.4)}#top svg{width:24px}/* in the middle on phones, so it doesn't cover the points and the win or lose labels */@media(max-width:859px){#top{right:auto;left:calc(50% - 26px)}}footer{padding-bottom:88px}
+</style></head><body>
+<header><div><div><h1>Board Solver</h1><p>Screenshot your Words With Friends game and see the moves that score the most.</p></div>
+<div id="get"><button id="latest" hidden>Newest screenshot</button>
+<label id="drop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Choose a screenshot<input type="file" id="file" accept="image/*"></label>
+<button id="paste" hidden>Paste screenshot</button></div>
+<p id="scst" aria-live="polite">Pictures are read on your device and never uploaded.</p>
+<button id="upd" hidden>New version ready. Tap to update</button>
+<div class="card" id="folder" hidden><p id="foldert"><b>Bring up your newest screenshot by itself.</b> Choose your Screenshots folder once. It's usually inside Pictures or DCIM. Pictures stay on your device.</p><button id="pickdir">Choose folder</button></div>
+<div class="card" id="link" hidden><p id="linkt"></p><button id="linkb" hidden>Install</button></div></div></header>
+<main><div>
+<p class="tip" id="exnote" style="margin:0 8px 10px" hidden><b>This is an example.</b> Choose your own screenshot above, or tap Clear board to type one in.</p>
+<div class="wbb" id="wbb" role="group" aria-label="Your board"></div>
+<div class="scroll" id="strip" role="group" aria-label="Best moves" hidden></div>
+<p class="tip" id="wbtip">Tap the square where a word starts, then type the word.</p>
+<div class="wbpan" id="wbpan" hidden></div><div class="wbwarn" id="wbwarn" hidden></div><div class="wbpan" id="learnt" hidden></div>
+<div class="ln tools"><button class="btn" id="game" hidden>Back to the game</button><button class="chip" id="wbundo" hidden>Undo</button><button class="chip" id="wbfix" aria-pressed="false">Fix squares</button><button class="chip" id="wbclear">Clear board</button><button class="chip" id="wbex">Load example</button></div>
+</div>
 <div>
 <div><label for="wbr">Your letters</label><input type="text" id="wbr" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Up to 7. Use ? for a blank"><p id="rkwarn" role="alert" hidden style="margin-top:8px;padding:10px 12px;border-radius:10px;background:#c73a22;color:#fff;font-weight:700"></p></div>
 <div class="ln sc"><label for="sme">Score: you <input type="number" id="sme" min="0" max="2000" inputmode="numeric" placeholder="?"></label><label for="sop">them <input type="number" id="sop" min="0" max="2000" inputmode="numeric" placeholder="?"></label><label for="sml">moves left <input type="number" id="sml" min="1" max="20" inputmode="numeric" placeholder="–"></label></div>
@@ -110,35 +131,14 @@ footer{border-top:1.5px solid var(--line);color:var(--mute);font-size:14px;paddi
 <details><summary>Words your game accepts or refuses</summary><p>The list starts from ENABLE, the public list Words With Friends was built on, plus newer words. The game keeps its full list private, so a few will be missing. New words on the boards you scan go in by themselves. You can also type them here. Both count from then on, on this device.</p><p id="wbsrc" style="margin-top:12px" hidden></p>
 <label for="wbyes" style="display:block;margin-top:12px">My game accepts</label><textarea id="wbyes" spellcheck="false" autocomplete="off"></textarea><label for="wbno">My game refuses</label><textarea id="wbno" spellcheck="false" autocomplete="off"></textarea></details>
 </div></main>
-<style>
-#shots{border:0;border-radius:20px;padding:16px;width:min(420px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--bg);color:var(--ink)}#shots::backdrop{background:#0d0b1acc}
-#shots .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}#shots h2{font-size:21px}
-#simgb{display:block;border:0;padding:0;background:none;margin:0 auto;border-radius:14px;overflow:hidden}#simg{display:block;max-width:100%;height:min(52dvh,480px);object-fit:contain;border-radius:14px}
-#sago{text-align:center;color:var(--mute);font-size:15px;margin:8px 0 10px}#sone .btn,#sask .btn{width:100%;min-height:56px;font-size:18px;border-radius:14px}#sone .chip,#smany .chip{width:100%;margin-top:8px}
-#shots label{display:flex;gap:10px;align-items:center;min-height:44px;margin-top:6px;font-weight:500;font-size:15px}#shots input{width:22px;height:22px;flex:none;accent-color:var(--acc)}
-#sgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#sgrid button{border:0;padding:0;border-radius:10px;overflow:hidden;background:var(--soft);aspect-ratio:9/16}#sgrid img{width:100%;height:100%;object-fit:cover;display:block}#sask p{margin-bottom:14px}
-/* "supports not" rules: older browsers, such as a phone whose web view was never updated. Same colours, square board */
-@supports not (aspect-ratio:1){.wbb button{height:calc((100vw - 50px)/var(--n))}#sgrid button{height:calc(min(100vw,420px)*.5)}}
-</style>
 <dialog id="shots" aria-labelledby="sh">
 <div class="top"><h2 id="sh">Your screenshots</h2><button class="chip" data-x>Close</button></div>
 <div id="sone"><button id="simgb" aria-label="Solve this screenshot"><img id="simg" alt="Your newest screenshot"></button><p id="sago"></p><button class="btn" id="suse">Solve this one</button><button class="chip" id="sother">Other screenshots</button><label><input type="checkbox" id="sauto">Next time, solve the newest one without asking</label></div>
 <div id="smany" hidden><div id="sgrid"></div><button class="chip" id="smore" hidden>Show more</button><button class="chip" id="schange">Use a different folder</button></div>
 <div id="sask" hidden><p>Chrome needs your OK before the app can look in your Screenshots folder again. If it offers <b>Allow on every visit</b>, choose that.</p><button class="btn" id="sok">Show my newest screenshot</button></div>
 </dialog>
-<style>
-.report{width:calc(100% - 40px);max-width:760px;margin:14px auto 0;display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;background:var(--bg);border:1.5px solid var(--line);border-radius:24px;padding:16px 20px;scroll-margin-top:20px}
-.report>div{flex:1 1 260px;min-width:0}.report b{display:block;font-size:17px}
-.report p{margin:2px 0 0;color:var(--mute);font-size:14px;overflow-wrap:anywhere}
-.report p button{border:0;background:none;color:var(--acc);font:inherit;font-weight:800;cursor:pointer;padding:8px 4px;min-height:40px}
-.rpb{display:flex;flex-direction:column;gap:10px;flex:none}.rpb a{text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center}
-@media(max-width:620px){.rpb{flex:1 1 100%}}
-</style>
 <div class="report" id="report"><div><b>Found a problem or have an idea?</b><p>For a problem, please attach your screenshot. You can also write to <span id="rpaddr"></span> <button id="rpcopy">Copy address</button></p></div><span class="rpb"><a class="btn" id="rpgo" href="#report">Report a problem</a><a class="chip" id="rpidea" href="#report">Suggest an improvement</a><a class="chip" id="rpwords" href="#report" hidden>Send new words</a></span></div>
 <footer>Not connected with Zynga or Words With Friends.</footer>
-<style>
-#top{position:fixed;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:5;width:52px;height:52px;padding:0;border:2px solid #fff;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;box-shadow:0 3px 12px rgba(0,0,0,.4)}#top svg{width:24px}/* in the middle on phones, so it doesn't cover the points and the win or lose labels */@media(max-width:859px){#top{right:auto;left:calc(50% - 26px)}}footer{padding-bottom:88px}
-</style>
 <button id="top" aria-label="Back to the top" title="Back to the top" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5M5 12l7-7 7 7"/></svg></button>
 <script src="scan.js"></script><script src="shots.js"></script><script src="solver.js"></script><script src="app.js"></script>
 </body></html>

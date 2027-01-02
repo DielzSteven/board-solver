@@ -434,7 +434,7 @@ function wbCands(P, rack, T, cap, ice = null) {
     for (let l = 0; l < P.n; l++) wbLine(P, T, have, rack.length, d, l, out, ice, tv);
   return [...by.values()].flat();
 }
-// what's left of a hand after a move. pv says which copy went, if some are boosted. Without it (a swap) the usual copies go first
+// what's left of a hand after a move. pv says which copy went, if some are boosted. Without it the usual copies go first
 const wbLeft = (rack, put, pv) => {
   const a = [...rack];
   put.forEach(([, c], j) => {
@@ -444,6 +444,24 @@ const wbLeft = (rack, put, pv) => {
     if (k < 0) k = a.findIndex(x => x[0] === l);
     if (k >= 0) a.splice(k, 1);
   });
+  return a;
+};
+// the copies to give up when swapping these letters. With two E's, the one worth less goes
+const wbGive = (hand, letters) => {
+  const a = [...hand],
+    worth = t => (t.length > 1 ? +t.slice(1) : wbBase(t));
+  return letters.map(c => {
+    let k = -1;
+    a.forEach((t, i) => {
+      if (t[0] === c && (k < 0 || worth(t) < worth(a[k]))) k = i;
+    });
+    return a.splice(k, 1)[0];
+  });
+};
+// what's left of a hand after swapping exactly these copies
+const wbKept = (hand, out) => {
+  const a = [...hand];
+  for (const t of out) a.splice(a.indexOf(t), 1);
   return a;
 };
 // Returns the moves in the order given. cut: a better move was already found, so the search stopped at a reply that makes this one worse.
@@ -1120,12 +1138,7 @@ async function wbSmart(
       pc,
       ev: m.swap ? 0 : extra(m),
       P: wbPrep(n, nb, bx, To, pc),
-      left: m.swap
-        ? wbUse(
-            mine,
-            m.swap.map(c => [0, c === '?' ? 'a' : c]),
-          )
-        : wbUse(mine, m.put, m.pv),
+      left: m.swap ? wbKept(mine, wbGive(mine, m.swap)) : wbUse(mine, m.put, m.pv),
       reply: 0,
       next: 0,
       win: 0,
@@ -1460,6 +1473,7 @@ async function wbSmart(
     win: lead === null ? null : c.win / c.k,
     reach: own && left && left <= 2 ? c.reach / c.k : null,
     left: c.left.map(x => x[0]),
+    kept: c.left, // the same, with boosted copies marked
     line: c.line || null,
     takes: hot ? hot.hot.filter(h => c.m.put.some(p => p[0] === h.i)) : [],
     opens: wbOpens(c, bon),
@@ -1487,7 +1501,7 @@ async function wbSmart(
 // Swap check: what swapping these letters is likely to give you next turn. Many random draws from the letters you can't see
 // (the bag and your opponent's rack, which is the same thing to you), and the best move each time on today's board.
 // Playing your best move now is played forward the same way, so the two can be compared over this turn and the next.
-// out = the letters to swap, or null to try the likeliest swaps and rank them. Doesn't count what your opponent plays in between,
+// out = the copies to swap as they are in the hand (from wbTok, so E15 is the boosted E and E the plain one), or null to try the likeliest swaps and rank them. Doesn't count what your opponent plays in between,
 // so frozen squares make no difference here: they only stop your opponent. ? squares count at their average, like in Smart pick.
 // best = what your best move now is worth, bestPts = the least it scores. left = moves you have left, this one included: 2 or more, or there's no next turn
 async function wbSwapCheck(
@@ -1568,14 +1582,7 @@ async function wbSwapCheck(
     play.w = wbMain(n, nb, now.put, now.d);
   }
   const mk = x => {
-    const o = opt(
-      wbUse(
-        hand,
-        x.map(c => [0, c === '?' ? 'a' : c]),
-      ),
-      x.length,
-      P,
-    );
+    const o = opt(wbKept(hand, x), x.length, P);
     o.base = b;
     o.out = x;
     return o;
@@ -1583,7 +1590,9 @@ async function wbSwapCheck(
   const t0 = performance.now();
   if (!out) {
     // try the likeliest swaps briefly, best first by average score next turn
-    const cands = wbSwaps(rack, room).slice(0, 10).map(mk);
+    const cands = wbSwaps(rack, room)
+      .slice(0, 10)
+      .map(x => mk(wbGive(hand, x)));
     if (!cands.length) return { room };
     while (performance.now() - t0 < limit && cands.some(o => o.n < 40)) {
       for (const o of cands) {

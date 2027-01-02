@@ -646,7 +646,7 @@
         : '');
     el.disabled = !!m.swap;
     if (m.swap) {
-      el.innerHTML = `<small>Smart pick</small><b>Swap ${m.swap.join(' ')}</b><span>${top ? `Scoring nothing this turn looks better than ${top.w} for ${top.score}, because of the letters you'd keep${a.left.length ? `: ${a.left.join(' ')}` : ''}.` : a.left.length ? `There's no move to play. Keep ${a.left.join(' ')} and swap the rest.` : `There's no move to play, so swap them all.`}${odds}</span>`;
+      el.innerHTML = `<small>Smart pick</small><b>Swap ${m.swap.join(' ')}</b><span>${top ? `Scoring nothing this turn looks better than ${top.w} for ${top.score}, because of the letters you'd keep${a.kept.length ? `: ${a.kept.map(swName).join(' ')}` : ''}.` : a.kept.length ? `There's no move to play. Keep ${a.kept.map(swName).join(' ')} and swap the rest.` : `There's no move to play, so swap them all.`}${odds}</span>`;
       return;
     }
     const same = !z || z === a,
@@ -782,6 +782,8 @@
     }`;
   }
   // Swap check: tap the letters you'd swap to see your chances of a better word next turn
+  const swHand = () => wbTok(WB.r, wbPts()); // your letters in rack order, boosted ones with their points (E15)
+  const swName = t => (t[0] === '?' ? 'blank' : t[0]) + (t.length > 1 ? `(${t.slice(1)})` : '');
   let swSel = [],
     swKey = '',
     swRes = null,
@@ -801,7 +803,8 @@
       el.hidden = true;
       return;
     } // on your last move there's no next turn to swap for
-    const key = WB.n + WB.r + b.join(',') + WB.q[WB.n].join(',') + WB.ml;
+    const key =
+      WB.n + WB.r + b.join(',') + WB.q[WB.n].join(',') + WB.ml + JSON.stringify([WB.rt, WB.v[WB.n]]);
     if (key !== swKey) {
       swKey = key;
       swSel = [];
@@ -814,10 +817,10 @@
   }
   function swDraw() {
     const el = $('wbswap'),
-      r = [...WB.r],
+      r = swHand(),
       R = Math.round;
     let h = `<h2>Thinking of swapping?</h2><p>Tap the letters you'd swap to see your chances of a better word next turn. Or let the app pick them.</p>
-<div class="swr" role="group" aria-label="Letters to swap">${r.map((c, i) => `<button class="swt" data-i="${i}" aria-pressed="${swSel.includes(i)}">${c === '?' ? '&nbsp;' : c}</button>`).join('')}</div>
+<div class="swr" role="group" aria-label="Letters to swap">${r.map((c, i) => `<button class="swt" data-i="${i}" aria-pressed="${swSel.includes(i)}">${c[0] === '?' ? '&nbsp;' : c[0]}${c.length > 1 ? `<small>${c.slice(1)}</small>` : ''}</button>`).join('')}</div>
 <div class="ln"><button class="chip" id="swpick">Pick the best letters to swap</button>${swSel.length ? '<button class="chip" id="swnone">Clear</button>' : ''}</div>`;
     if (swProg !== null) h += `<p>Trying hundreds of draws… ${R(100 * Math.min(1, swProg))}%</p>`;
     else if (swRes && swRes.tooMany)
@@ -826,7 +829,7 @@
       const x = swRes,
         s = x.swap,
         p = x.play,
-        out = x.out.map(c => (c === '?' ? 'blank' : c)).join(' ');
+        out = x.out.map(swName).join(' ');
       const lens = Object.entries(s.len).sort((a, b) => b[1] - a[1]),
         tot = s.n || 1;
       h +=
@@ -901,10 +904,11 @@
           return;
         }
         // select the best swap's letters in the rack, then look at it properly
-        const used = new Set();
+        const used = new Set(),
+          hand = swHand();
         swSel = top.out
           .map(c => {
-            const i = [...WB.r].findIndex((x, k) => x === c && !used.has(k));
+            const i = hand.findIndex((x, k) => x === c && !used.has(k));
             used.add(i);
             return i;
           })
@@ -928,17 +932,16 @@
       swProg = null;
       swDraw();
       clearTimeout(swTimer);
-      if (swSel.length)
-        swTimer = setTimeout(
-          () =>
-            swRun(
-              swSel
-                .slice()
-                .sort((a, b) => a - b)
-                .map(i => WB.r[i]),
-            ),
-          400,
+      swTimer = setTimeout(() => {
+        if (!swSel.length) return; // cleared, or the rack changed, since the tap
+        const hand = swHand();
+        swRun(
+          swSel
+            .slice()
+            .sort((a, b) => a - b)
+            .map(i => hand[i]),
         );
+      }, 400);
       return;
     }
     if (e.target.closest('#swpick')) {

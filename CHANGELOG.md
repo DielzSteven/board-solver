@@ -2,6 +2,13 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.74 · 2 Jan 2027: swapping the letter you tapped
+- **Fixed:** with two of the same letter and one of them boosted, such as an E worth 15 and a plain E, tapping the boosted one in "Thinking of swapping?" worked out swapping the plain one. The numbers looked as if you'd kept the good E. On a test board, the average next turn went from 82 to 36 points for that swap.
+- **Fixed:** "Pick the best letters to swap" could cross out the boosted letter when its numbers were for swapping the plain one. It now crosses out the one it means, which is always the copy worth less.
+- **Added** the points on boosted letters in the swap check, so you can tell the two apart. Smart pick says them too when it suggests a swap: "the letters you'd keep: E(15)".
+- **Fixed:** a new scan with the same letters but different boosts kept the old swap result on the screen. Tapping a letter and then Clear straight away ran a swap of nothing.
+- **Checked** in Chrome in the old and new versions. With no boosted letters, 24 swap checks gave the same numbers as before. 16 Smart picks, 8 of them with boosted letters, are the same too.
+
 ## 0.73 · 2 Jan 2027: the right squares on 11 × 11 boards
 - **Fixed:** after a Legendary Ladder game, "Clear board" and "Load example" went back to the Solo Challenge tiles but put TL on the four inner squares, where the game has DL. The app was working out the layout from the board it was about to replace. It now notes which game a board is from when you scan it.
 - **Fixed:** "Use the standard layout" on a Ladder board gives the Ladder's own squares. It used to turn them into squares no game has, without the QL ones. Painting a QL on a Solo Challenge board by mistake no longer confuses it either.

@@ -2,6 +2,9 @@
 
 Newest first. Times are UTC (the same as Accra).
 
+## 0.54 · 2 Jan 2027: a button back to the top
+- **Added** a round arrow button at the bottom of the screen: in the middle on phones, so it doesn't cover the points, and on the right on wide screens. It shows up once you've scrolled down about a screen, and a tap takes you back to the top. It hides while you're typing so it doesn't cover the box.
+
 ## 0.53 · 1 Jan 2027: HOWF is out
 - **Removed** HOWF and HOWFS from the list for everyone. The game turned HOWF down in a Letter dice game. It's noted in WORDS.md.
 

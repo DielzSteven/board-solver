@@ -344,4 +344,8 @@ $('rpaddr').textContent=FEEDBACK;$('rpgo').href=reportMail();$('rpidea').href=id
 $('rpgo').addEventListener('click',()=>{$('rpgo').href=reportMail()});
 $('rpcopy').onclick=async()=>{let ok=1;try{await navigator.clipboard.writeText(FEEDBACK)}catch(e){ok=0;const r=document.createRange();r.selectNodeContents($('rpaddr'));const z=getSelection();z.removeAllRanges();z.addRange(r)}
  $('rpcopy').textContent=ok?'Copied':'Selected, now copy';setTimeout(()=>{$('rpcopy').textContent='Copy address'},2500)};
+// back to the top: shows once you've scrolled down about a screen, and stays out of the way while you type
+const topBtn=()=>{$('top').hidden=scrollY<innerHeight*.8||/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName||'')};
+addEventListener('scroll',topBtn,{passive:true});addEventListener('resize',topBtn);addEventListener('focusin',topBtn);addEventListener('focusout',()=>setTimeout(topBtn));
+$('top').onclick=()=>scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
 }
